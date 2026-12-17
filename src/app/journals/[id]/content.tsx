@@ -11,6 +11,7 @@ import {
 import { JournalApi } from "@/modules/journals/presentation/api/journal.api";
 import { Collaborators } from "@/modules/journals/presentation/components/collaborator-avatars";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useMemo, useState } from "react";
 import { AccessTab } from "./access-tab";
 import { AccountTab } from "./account-tab";
@@ -71,10 +72,17 @@ export function FinanceJournalPageContent({
   const journalApi = useMemo(() => new JournalApi(), []);
   const router = useRouter();
   // Re-runs the server component so updated journal/accounts props arrive,
-  // then re-syncs the IndexedDB cache with the API.
+  // then re-syncs the IndexedDB cache with the API. A failed re-sync is
+  // reported here and swallowed: callers run it after a mutation already
+  // succeeded, so a refresh failure must never look like a mutation failure.
   const handleRefreshJournal = async () => {
     router.refresh();
-    await revalidate();
+    try {
+      await revalidate();
+    } catch (error) {
+      console.error("Failed to sync journal cache:", error);
+      toast.error(labels.refreshJournalFailed);
+    }
   };
   const handleRefreshAccounts = () => {};
 
