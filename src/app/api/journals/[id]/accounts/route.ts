@@ -5,6 +5,7 @@ import { AccountInput } from "@/modules/accounts/application/dto/dtos.types";
 import { getCurrentUserId } from "@/modules/auth/presentation/api/current-user";
 import { provideJournalServices } from "@/modules/journals/journal.module";
 import { NextRequest, NextResponse } from "next/server";
+import { invalidateJournalCache } from "../../invalidate-journal-cache";
 
 export type LinkJournalAccountRequest =
   | { account: AccountInput }
@@ -48,6 +49,7 @@ export async function POST(
       accountId,
       ownerId: userId,
     });
+    invalidateJournalCache(journalId);
     return created();
   } catch (err) {
     return handleError(err);
@@ -64,6 +66,7 @@ export async function DELETE(
   const journalService = provideJournalServices();
   try {
     await journalService.unlinkAccount(journalId, requestBody.accountId);
+    invalidateJournalCache(journalId);
     return noContent();
   } catch (err) {
     return handleError(err);

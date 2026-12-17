@@ -3,6 +3,7 @@ import { handleError } from "@/app/api/error-handler";
 import { getCurrentUserId } from "@/modules/auth/presentation/api/current-user";
 import { provideJournalServices } from "@/modules/journals/journal.module";
 import { NextRequest } from "next/server";
+import { invalidateJournalCache } from "../../invalidate-journal-cache";
 
 // GET /journals/{id}/collaborators -- get all collaborators of this account book
 export function GET() {}
@@ -26,6 +27,7 @@ export async function POST(
       email: requestBody.email,
       permission: requestBody.permission,
     });
+    invalidateJournalCache(journalId);
     return created();
   } catch (err) {
     return handleError(err);
@@ -44,6 +46,7 @@ export async function DELETE(
   const journalService = provideJournalServices();
   try {
     await journalService.removeCollaborator(journalId, userId);
+    invalidateJournalCache(journalId);
     return noContent();
   } catch (err) {
     return handleError(err);

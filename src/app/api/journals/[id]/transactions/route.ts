@@ -2,6 +2,7 @@ import { created } from "@/app/api/api-responses";
 import { TransactionCreateDto } from "@/modules/journals/application/dto/dtos.types";
 import { provideJournalServices } from "@/modules/journals/journal.module";
 import { NextRequest } from "next/server";
+import { invalidateJournalCache } from "../../invalidate-journal-cache";
 
 // POST /journals/{id}/transactions -- create transaction
 export async function POST(
@@ -15,5 +16,6 @@ export async function POST(
     journalId as string,
     body
   );
+  invalidateJournalCache(journalId);
   return created({ transaction });
 }

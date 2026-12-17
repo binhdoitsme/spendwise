@@ -4,6 +4,7 @@ import { provideUserServices } from "@/modules/users/users.module";
 import { NextRequest } from "next/server";
 import { ok, unauthorized } from "../api-responses";
 import { handleError } from "../error-handler";
+import { invalidateJournalCache } from "../journals/invalidate-journal-cache";
 
 // GET /api/me -- get current user basic info
 export async function GET(request: NextRequest) {
@@ -30,6 +31,7 @@ export async function PATCH(request: NextRequest) {
   const body = (await request.json()) as UserProfileDto;
   try {
     await userService.updateUserProfile(userId, body);
+    invalidateJournalCache(undefined, [`user:${userId}`]);
     return ok({ userId });
   } catch (err) {
     return handleError(err);

@@ -1,6 +1,7 @@
 import { noContent, ok } from "@/app/api/api-responses";
 import { provideSpendingCategoryServices } from "@/modules/spending-categories/spending-category.module";
 import { NextRequest } from "next/server";
+import { invalidateJournalCache } from "../../invalidate-journal-cache";
 
 export async function POST(
   request: NextRequest,
@@ -16,6 +17,7 @@ export async function POST(
     limit,
     currency
   );
+  invalidateJournalCache(journalId);
   return ok(result);
 }
 
@@ -36,5 +38,6 @@ export async function DELETE(request: NextRequest) {
   console.log({categoryId})
   const spendingCategoryServices = provideSpendingCategoryServices();
   await spendingCategoryServices.deleteSpendingCategory(categoryId);
+  invalidateJournalCache(undefined, [`category:${categoryId}`]);
   return noContent();
 }
