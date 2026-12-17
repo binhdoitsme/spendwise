@@ -34,26 +34,20 @@ export class DrizzleJournalRepository implements JournalRepository {
     journalId: JournalId,
     transactionOptions?: ListingOptions
   ): Promise<RichJournal | undefined> {
-    // returning all transactions for brevity
     const journalSchema = await this.dbInstance.query.journals.findFirst({
       where: eq(journals.id, journalId.value),
       with: {
-        transactions: {
-          // limit: transactionOptions?.limit,
-          // offset: transactionOptions?.offset,
-          // orderBy: [
-          //   (transactionOptions?.orderDesc ? desc : asc)(
-          //     transactions[transactionOptions?.orderBy]
-          //   ),
-          // ],
-        },
         accounts: true,
         collaborators: true,
         tags: true,
         repayments: true,
       },
     });
+    if (!journalSchema) {
+      return undefined;
+    }
     const transactions = await this.dbInstance.query.transactions.findMany({
+      where: eq(schema.transactions.journalId, journalId.value),
       limit: transactionOptions?.limit,
       offset: transactionOptions?.offset,
       orderBy: transactionOptions?.orderBy
@@ -66,9 +60,6 @@ export class DrizzleJournalRepository implements JournalRepository {
           ]
         : undefined,
     });
-    if (!journalSchema) {
-      return undefined;
-    }
     const journal = mapJournalToDomain(journalSchema);
     const transactionList = transactions
       .map((row) => mapTransactionToDomain(row))
@@ -183,20 +174,22 @@ export class DrizzleJournalRepository implements JournalRepository {
           )
       );
       const repayments = journal.repayments.map(mapRepaymentFromDomain);
-      // TODO: do NOT insert duplicate rows w.r.t [account_id, journal_id, statement_period]
-      promises.push(
-        tx
-          .insert(schema.repayments)
-          .values(repayments)
-          .onConflictDoUpdate({
-            target: [
-              schema.repayments.accountId,
-              schema.repayments.journalId,
-              schema.repayments.statementPeriodStart,
-            ],
-            set: { amount: schema.repayments.amount },
-          })
-      );
+      if (repayments.length) {
+        // TODO: do NOT insert duplicate rows w.r.t [account_id, journal_id, statement_period]
+        promises.push(
+          tx
+            .insert(schema.repayments)
+            .values(repayments)
+            .onConflictDoUpdate({
+              target: [
+                schema.repayments.accountId,
+                schema.repayments.journalId,
+                schema.repayments.statementPeriodStart,
+              ],
+              set: { amount: schema.repayments.amount },
+            })
+        );
+      }
       await Promise.all(promises);
     });
   }

@@ -26,6 +26,7 @@ export interface JournalAccountBasicDto {
   ownerId: string;
   displayName: string;
   type: string;
+  isActive: boolean;
   owner: {
     userId: string;
     firstName: string;
@@ -46,6 +47,16 @@ export interface TransactionDetailedDto {
   notes?: string;
   tags: string[];
   categoryId?: string;
+}
+
+export interface RepaymentDto {
+  id: string;
+  accountId: string;
+  currency: string;
+  amount: number;
+  date: string;
+  statementPeriodStart: string;
+  statementPeriodEnd: string;
 }
 
 export interface JournalUserBasicDto {
@@ -80,6 +91,7 @@ export interface JournalDetailedDto {
   accounts: JournalAccountBasicDto[];
   collaborators: CollaboratorBasicDto[];
   transactions: TransactionDetailedDto[];
+  repayments: RepaymentDto[];
 }
 
 export interface JournalEditDto {
@@ -125,4 +137,3 @@ export {
   mapJournalToJournalBasicWithTransactionsDto,
   mapRichJournalToJournalDetailedDto
 } from "./mappers";
-

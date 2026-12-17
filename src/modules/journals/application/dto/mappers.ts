@@ -8,8 +8,17 @@ import {
   JournalBasicWithTransactionsDto,
   JournalDetailedDto,
   JournalUserBasicDto,
+  RepaymentDto,
   TransactionDetailedDto,
 } from "./dtos.types";
+
+function byString<T>(get: (item: T) => string) {
+  return (a: T, b: T) => {
+    const left = get(a);
+    const right = get(b);
+    return left < right ? -1 : left > right ? 1 : 0;
+  };
+}
 
 function mapUserBasicToDto(user: JournalUserBasic): JournalUserBasicDto {
   return {
@@ -42,7 +51,7 @@ export function mapRichJournalToJournalDetailedDto(
     {}
   );
 
-  return {
+  const dto: JournalDetailedDto = {
     id: journal.id.value,
     ownerId: journal.ownerId.value,
     ownerEmail: journal.ownerEmail.toString(),
@@ -60,18 +69,30 @@ export function mapRichJournalToJournalDetailedDto(
       id: tag.id,
       name: tag.name,
     })),
-    accounts: Array.from(journal.accounts.values()).map((account) => ({
-      accountId: account.accountId.value,
-      ownerId: account.ownerId.value,
-      displayName: accountsById[account.accountId.value].displayName,
-      type: accountsById[account.accountId.value].type,
-      owner: {
-        userId: usersById[account.ownerId.value].id.value,
-        email: usersById[account.ownerId.value].email.value,
-        firstName: usersById[account.ownerId.value].firstName,
-        lastName: usersById[account.ownerId.value].lastName,
-      },
-    })),
+    // journal_accounts has no FK to accounts, so a link can survive the
+    // account's deletion; skip unresolvable links instead of crashing.
+    accounts: Array.from(journal.accounts.values()).flatMap((account) => {
+      const resolvedAccount = accountsById[account.accountId.value];
+      const owner = usersById[account.ownerId.value];
+      if (!resolvedAccount || !owner) {
+        return [];
+      }
+      return [
+        {
+          accountId: account.accountId.value,
+          ownerId: account.ownerId.value,
+          displayName: resolvedAccount.displayName,
+          type: resolvedAccount.type,
+          isActive: resolvedAccount.isActive,
+          owner: {
+            userId: owner.id.value,
+            email: owner.email.value,
+            firstName: owner.firstName,
+            lastName: owner.lastName,
+          },
+        },
+      ];
+    }),
     collaborators: Array.from(journal.collaborators.values()).map(
       (collaborator) => ({
         user: mapUserBasicToDto(usersById[collaborator.userId.value]),
@@ -91,7 +112,26 @@ export function mapRichJournalToJournalDetailedDto(
       tags: transaction.tags,
       categoryId: transaction.categoryId?.value,
     })),
+    repayments: journal.repayments.map(
+      (repayment): RepaymentDto => ({
+        id: repayment.id.value,
+        accountId: repayment.accountId.value,
+        currency: repayment.amount.currency,
+        amount: repayment.amount.amount,
+        date: repayment.date.toISODate()!,
+        statementPeriodStart: repayment.statementPeriod.start!.toISODate()!,
+        statementPeriodEnd: repayment.statementPeriod.end!.toISODate()!,
+      })
+    ),
   };
+
+  dto.tags.sort(byString((tag) => tag.id));
+  dto.accounts.sort(byString((account) => account.accountId));
+  dto.collaborators.sort(byString((collaborator) => collaborator.user.id));
+  dto.transactions.sort(byString((transaction) => transaction.id));
+  dto.repayments.sort(byString((repayment) => repayment.id));
+
+  return dto;
 }
 
 export function mapJournalToJournalBasicDto(journal: Journal): JournalBasicDto {
@@ -120,6 +160,7 @@ export function mapTransactionToDetailedDto(
     status: transaction.status,
     tags: transaction.tags,
     notes: transaction.notes,
+    categoryId: transaction.categoryId?.value,
   };
 }
 
