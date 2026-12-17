@@ -1,14 +1,19 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
-import { useJournalData } from "./hooks";
+import type { IndexedDbJournal } from "@/modules/shared/presentation/components/indexed-db";
+import type { JournalDetailedDto } from "@/modules/journals/application/dto/dtos.types";
+import type { JournalApi } from "@/modules/journals/presentation/api/journal.api";
+import { useJournalActions, useJournalData, useTransactionActions } from "./hooks";
 
 jest.mock(
   "../../../modules/journals/presentation/api/journal.api",
   () => {
     const getJournalById = jest.fn();
+    const addTags = jest.fn();
     return {
-      JournalApi: jest.fn().mockImplementation(() => ({ getJournalById })),
+      JournalApi: jest.fn().mockImplementation(() => ({ getJournalById, addTags })),
       __getJournalById: getJournalById,
+      __addTags: addTags,
     };
   }
 );
@@ -46,13 +51,17 @@ jest.mock("dexie-react-hooks", () => ({
   useLiveQuery: jest.fn(() => undefined),
 }));
 
-jest.mock("sonner", () => ({
-  toast: { error: jest.fn() },
-}));
+jest.mock("sonner", () => {
+  const toast = Object.assign(jest.fn(), { error: jest.fn() });
+  return { toast };
+});
 
-const { __getJournalById: getJournalById } = jest.requireMock(
+const { __getJournalById: getJournalById, __addTags: addTags } = jest.requireMock(
   "../../../modules/journals/presentation/api/journal.api"
-) as { __getJournalById: jest.Mock };
+) as {
+  __getJournalById: jest.Mock;
+  __addTags: jest.Mock;
+};
 
 const { __mocks } = jest.requireMock(
   "../../../modules/shared/presentation/components/indexed-db"
@@ -69,6 +78,16 @@ const { getCachedJournal, put, bulkPut, deleteTransactions } = __mocks;
 
 const labels = {
   refreshJournalFailed: "Could not refresh the journal. Showing cached data.",
+};
+
+const baseArgs = {
+  journal: { id: "journal-1" } as unknown as JournalDetailedDto,
+  journalApi: { addTags } as unknown as JournalApi,
+  labels,
+  setOpen: jest.fn(),
+  setDialogType: jest.fn(),
+  setSelectedTransaction: jest.fn(),
+  setSelectedAccountId: jest.fn(),
 };
 
 describe("useJournalData cache sync", () => {
@@ -151,5 +170,35 @@ describe("useJournalData cache sync", () => {
       expect(getJournalById).toHaveBeenCalledWith("journal-1", "e1")
     );
     expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("journal mutation refresh", () => {
+  beforeEach(() => {
+    addTags.mockReset().mockResolvedValue(undefined);
+  });
+
+  it("refreshes the journal after adding a tag", async () => {
+    const handleRefreshJournal = jest.fn();
+    const { result } = renderHook(() =>
+      useTransactionActions({ ...baseArgs, handleRefreshJournal })
+    );
+    await act(() => result.current.handleAddTag("food"));
+    expect(addTags).toHaveBeenCalledWith("journal-1", ["food"]);
+    expect(handleRefreshJournal).toHaveBeenCalled();
+  });
+
+  it("threads the refresh callback through useJournalActions", async () => {
+    const handleRefreshJournal = jest.fn();
+    const { result } = renderHook(() =>
+      useJournalActions({
+        journal: { id: "journal-1" } as unknown as IndexedDbJournal,
+        labels,
+        handleRefreshJournal,
+      })
+    );
+    await act(() => result.current.actions.handleAddTag("food"));
+    expect(addTags).toHaveBeenCalledWith("journal-1", ["food"]);
+    expect(handleRefreshJournal).toHaveBeenCalled();
   });
 });

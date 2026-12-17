@@ -78,6 +78,7 @@ export function TransactionTabV2({
   language,
   labels,
   journalApi,
+  handleRefreshJournal,
   ...props
 }: {
   journal: IndexedDbJournal;
@@ -89,6 +90,7 @@ export function TransactionTabV2({
   labels: JournalDetailsPageLabels;
   authContext: { user?: { email?: string } };
   accountSummary: AccountSummaryDto;
+  handleRefreshJournal: () => void | Promise<void>;
 }) {
   const [month, setMonth] = useState(DateTime.now().startOf("month"));
   const {
@@ -118,6 +120,7 @@ export function TransactionTabV2({
   } = useJournalActions({
     journal,
     labels: labels as unknown as Record<string, string>,
+    handleRefreshJournal,
   });
 
   const selectableAccounts =

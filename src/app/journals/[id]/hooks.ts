@@ -358,9 +358,11 @@ export function useJournalStates({
 export function useJournalActions({
   journal,
   labels,
+  handleRefreshJournal,
 }: {
   journal?: IndexedDbJournal;
   labels: Record<string, string>;
+  handleRefreshJournal: () => void | Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const [dialogType, setDialogType] = useState<TransactionDialogType | null>(
@@ -375,7 +377,7 @@ export function useJournalActions({
     journal: journal as unknown as JournalDetailedDto, // Use correct type for compatibility
     journalApi: new JournalApi(),
     labels,
-    handleRefreshJournal: async () => {}, // TODO: wire up
+    handleRefreshJournal,
     setOpen,
     setDialogType,
     setSelectedTransaction,

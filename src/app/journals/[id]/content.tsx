@@ -10,6 +10,7 @@ import {
 } from "@/modules/journals/application/dto/dtos.types";
 import { JournalApi } from "@/modules/journals/presentation/api/journal.api";
 import { Collaborators } from "@/modules/journals/presentation/components/collaborator-avatars";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { AccessTab } from "./access-tab";
 import { AccountTab } from "./account-tab";
@@ -31,7 +32,7 @@ export function FinanceJournalPageContent({
   const labels = journalDetailsPageLabels[language];
 
   // Fetch journal and transactions from indexedDB/cache
-  const { journal, transactions } = useJournalData(id, labels);
+  const { journal, transactions, revalidate } = useJournalData(id, labels);
 
   // Prepare collaborators as Record<string, JournalUserBasicDto>
   const collaborators: Record<string, JournalUserBasicDto> =
@@ -68,7 +69,13 @@ export function FinanceJournalPageContent({
   // Use real API instances or stubs
   const accountApi = useMemo(() => new AccountApi(), []);
   const journalApi = useMemo(() => new JournalApi(), []);
-  const handleRefreshJournal = () => {};
+  const router = useRouter();
+  // Re-runs the server component so updated journal/accounts props arrive,
+  // then re-syncs the IndexedDB cache with the API.
+  const handleRefreshJournal = async () => {
+    router.refresh();
+    await revalidate();
+  };
   const handleRefreshAccounts = () => {};
 
   // Tab state
@@ -127,6 +134,7 @@ export function FinanceJournalPageContent({
               labels={labels}
               authContext={authContext}
               accountSummary={accountSummary}
+              handleRefreshJournal={handleRefreshJournal}
             />
           )}
         </TabsContent>
