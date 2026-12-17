@@ -1,0 +1,71 @@
+/**
+ * @jest-environment node
+ */
+
+import { NextRequest } from "next/server";
+import { JournalDetailedDto } from "@/modules/journals/application/dto/dtos.types";
+import { provideJournalServices } from "@/modules/journals/journal.module";
+import { GET } from "./route";
+
+jest.mock("../../../../modules/journals/journal.module", () => ({
+  provideJournalServices: jest.fn(),
+}));
+
+const journal: JournalDetailedDto = {
+  id: "journal-1",
+  ownerId: "user-1",
+  ownerEmail: "owner@example.com",
+  ownerFirstName: "Owner",
+  ownerLastName: "User",
+  title: "Trip",
+  currency: "VND",
+  isArchived: false,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  tags: [],
+  accounts: [],
+  collaborators: [],
+  transactions: [],
+  repayments: [],
+};
+
+function req(headers: Record<string, string> = {}) {
+  return new NextRequest("http://localhost/api/journals/journal-1", {
+    headers,
+  });
+}
+
+function ctx(id: string) {
+  return { params: Promise.resolve({ id }) };
+}
+
+describe("GET /api/journals/[id]", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.mocked(provideJournalServices).mockReturnValue({
+      getJournalById: jest.fn().mockResolvedValue(journal),
+    } as unknown as ReturnType<typeof provideJournalServices>);
+  });
+
+  it("returns 200 with an ETag when no If-None-Match is sent", async () => {
+    const res = await GET(req({}), ctx("journal-1"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("etag")).toMatch(/^"[0-9a-f]{64}"$/);
+    expect(res.headers.get("cache-control")).toBe("no-cache");
+  });
+
+  it("returns 304 with no body when If-None-Match matches", async () => {
+    const first = await GET(req({}), ctx("journal-1"));
+    const etag = first.headers.get("etag")!;
+    const second = await GET(req({ "if-none-match": etag }), ctx("journal-1"));
+    expect(second.status).toBe(304);
+    expect(await second.text()).toBe("");
+    expect(second.headers.get("etag")).toBe(etag);
+    expect(second.headers.get("cache-control")).toBe("no-cache");
+  });
+
+  it("returns 200 when If-None-Match does not match", async () => {
+    const res = await GET(req({ "if-none-match": '"stale"' }), ctx("journal-1"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("etag")).toMatch(/^"[0-9a-f]{64}"$/);
+  });
+});
