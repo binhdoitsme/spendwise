@@ -4,16 +4,23 @@ import { cacheLife, cacheTag } from "next/cache";
 import { JournalDetailedDto } from "../../application/dto/dtos.types";
 import { provideJournalServices } from "../../journal.module";
 
+function isNotFoundError(error: unknown): boolean {
+  return (error as { code?: unknown } | null)?.code === 404;
+}
+
 export async function getCachedJournalDetailed(
   journalId: string,
   userId: string
 ): Promise<JournalDetailedDto | undefined> {
   cacheLife({ revalidate: 60, expire: 3600 });
-  const journal = await provideJournalServices()
-    .getJournalById(journalId)
-    .catch(() => undefined);
-  if (!journal) {
-    return undefined;
+  let journal: JournalDetailedDto;
+  try {
+    journal = await provideJournalServices().getJournalById(journalId);
+  } catch (error) {
+    if (isNotFoundError(error)) {
+      return undefined;
+    }
+    throw error;
   }
   cacheTag(
     `journal:${journalId}`,

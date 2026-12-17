@@ -87,4 +87,16 @@ describe("GET /api/journals/[id]", () => {
       message: "Journal not found: missing",
     });
   });
+
+  it("returns 500 when the journal read fails for a non-404 reason", async () => {
+    jest.mocked(provideJournalServices).mockReturnValue({
+      getJournalById: jest.fn().mockRejectedValue(new Error("database down")),
+    } as unknown as ReturnType<typeof provideJournalServices>);
+    const res = await GET(req({}), ctx("journal-1"));
+    expect(res.status).toBe(500);
+    expect(await res.json()).toMatchObject({
+      statusCode: 500,
+      error: "Internal Server Error",
+    });
+  });
 });

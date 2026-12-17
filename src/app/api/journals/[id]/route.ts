@@ -1,8 +1,10 @@
 import { ETAG_VERSION, computeEtag, etagMatches } from "@/lib/etag";
 import { getCurrentUserId } from "@/modules/auth/presentation/api/current-user";
+import { JournalDetailedDto } from "@/modules/journals/application/dto/dtos.types";
 import { getCachedJournalDetailed } from "@/modules/journals/infrastructure/cache/journal-cache";
 import { NextRequest } from "next/server";
 import { notFound, notModified, ok } from "../../api-responses";
+import { handleError } from "../../error-handler";
 
 // GET /journals/{id} -- get journal details by ID
 export async function GET(
@@ -11,7 +13,12 @@ export async function GET(
 ) {
   const journalId = (await params).id;
   const userId = (await getCurrentUserId(request.headers)) ?? "";
-  const journal = await getCachedJournalDetailed(journalId, userId);
+  let journal: JournalDetailedDto | undefined;
+  try {
+    journal = await getCachedJournalDetailed(journalId, userId);
+  } catch (err) {
+    return handleError(err);
+  }
   if (!journal) {
     return notFound("Journal", journalId);
   }

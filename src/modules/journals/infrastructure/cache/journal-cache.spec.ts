@@ -33,6 +33,14 @@ describe("getCachedJournalDetailed", () => {
     expect(cacheTag).not.toHaveBeenCalled();
   });
 
+  it("rethrows a non-404 rejection instead of swallowing it", async () => {
+    getJournalById.mockRejectedValue(new Error("database unavailable"));
+    await expect(
+      getCachedJournalDetailed("journal-1", "user-1")
+    ).rejects.toThrow("database unavailable");
+    expect(cacheTag).not.toHaveBeenCalled();
+  });
+
   it("tags the entry with the journal, user, accounts and categories", async () => {
     const journal = {
       id: "journal-1",
