@@ -188,15 +188,25 @@ export function useJournalData(
       return;
     }
     const { journal: remote, etag } = result;
-    await spendwiseIDb.journals.put({ ...remote, etag });
-    // Replace this journal's cached transactions wholesale so deletions
-    // made on the server disappear from the cache too.
-    await spendwiseIDb.transactions.where("journalId").equals(id).delete();
-    if (remote.transactions?.length) {
-      await spendwiseIDb.transactions.bulkPut(
-        remote.transactions.map((t) => ({ ...t, journalId: id }))
-      );
-    }
+    // Journal and transactions must be replaced atomically: if the etag were
+    // stored but the transactions were not, every later load would get a 304
+    // and keep the stale transaction set forever.
+    await spendwiseIDb.transaction(
+      "rw",
+      spendwiseIDb.journals,
+      spendwiseIDb.transactions,
+      async () => {
+        await spendwiseIDb.journals.put({ ...remote, etag });
+        // Replace this journal's cached transactions wholesale so deletions
+        // made on the server disappear from the cache too.
+        await spendwiseIDb.transactions.where("journalId").equals(id).delete();
+        if (remote.transactions?.length) {
+          await spendwiseIDb.transactions.bulkPut(
+            remote.transactions.map((t) => ({ ...t, journalId: id }))
+          );
+        }
+      }
+    );
   }, [id]);
 
   useEffect(() => {

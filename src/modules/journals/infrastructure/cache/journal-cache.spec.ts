@@ -30,7 +30,8 @@ describe("getCachedJournalDetailed", () => {
     await expect(
       getCachedJournalDetailed("missing", "user-1")
     ).resolves.toBeUndefined();
-    expect(cacheTag).not.toHaveBeenCalled();
+    // The cached 404 is tagged so a collaborator invite can invalidate it.
+    expect(cacheTag).toHaveBeenCalledWith("journal:missing", "user:user-1");
   });
 
   it("rethrows a non-404 rejection instead of swallowing it", async () => {

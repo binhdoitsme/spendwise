@@ -26,6 +26,7 @@ jest.mock(
       put: jest.fn(),
       bulkPut: jest.fn(),
       deleteTransactions: jest.fn(),
+      transaction: jest.fn(),
     };
     return {
       spendwiseIDb: {
@@ -41,6 +42,9 @@ jest.mock(
           }),
           bulkPut: mocks.bulkPut,
         },
+        // Runs the callback immediately, like a real Dexie transaction that
+        // succeeds; rejects (without running it) when told to fail.
+        transaction: mocks.transaction,
       },
       __mocks: mocks,
     };
@@ -71,10 +75,12 @@ const { __mocks } = jest.requireMock(
     put: jest.Mock;
     bulkPut: jest.Mock;
     deleteTransactions: jest.Mock;
+    transaction: jest.Mock;
   };
 };
 
-const { getCachedJournal, put, bulkPut, deleteTransactions } = __mocks;
+const { getCachedJournal, put, bulkPut, deleteTransactions, transaction } =
+  __mocks;
 
 const labels = {
   refreshJournalFailed: "Could not refresh the journal. Showing cached data.",
@@ -96,6 +102,16 @@ describe("useJournalData cache sync", () => {
     put.mockReset().mockResolvedValue(undefined);
     bulkPut.mockReset().mockResolvedValue(undefined);
     deleteTransactions.mockReset().mockResolvedValue(undefined);
+    transaction
+      .mockReset()
+      .mockImplementation(
+        async (
+          _mode: string,
+          _journals: unknown,
+          _transactions: unknown,
+          callback: () => Promise<void>
+        ) => callback()
+      );
     getCachedJournal
       .mockReset()
       .mockResolvedValue({ id: "journal-1", etag: "e1" });
@@ -145,6 +161,29 @@ describe("useJournalData cache sync", () => {
     expect(bulkPut).toHaveBeenCalledWith([
       expect.objectContaining({ id: "t2", journalId: "journal-1" }),
     ]);
+    // The replacement must be one atomic Dexie transaction.
+    expect(transaction).toHaveBeenCalledWith(
+      "rw",
+      expect.anything(),
+      expect.anything(),
+      expect.any(Function)
+    );
+  });
+
+  it("does not persist a new etag when the cache transaction fails", async () => {
+    getJournalById.mockResolvedValue({
+      journal: { id: "journal-1", transactions: [{ id: "t2" }] },
+      etag: "e2",
+    });
+    transaction.mockRejectedValue(new Error("quota exceeded"));
+
+    renderHook(() => useJournalData("journal-1", labels));
+
+    await waitFor(() => expect(transaction).toHaveBeenCalled());
+    // The callback never ran, so the etag was not written without its
+    // transactions.
+    expect(put).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(labels.refreshJournalFailed);
   });
 
   it("shows an error toast instead of an unhandled rejection when the fetch fails", async () => {

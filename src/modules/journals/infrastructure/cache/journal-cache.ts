@@ -18,6 +18,9 @@ export async function getCachedJournalDetailed(
     journal = await provideJournalServices().getJournalById(journalId);
   } catch (error) {
     if (isNotFoundError(error)) {
+      // Tag the cached 404 too: inviting a collaborator invalidates
+      // journal/user tags, which should drop this entry as well.
+      cacheTag(`journal:${journalId}`, `user:${userId}`);
       return undefined;
     }
     throw error;

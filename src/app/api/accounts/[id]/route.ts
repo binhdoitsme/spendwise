@@ -1,19 +1,27 @@
 import { provideAccountServices } from "@/modules/accounts/account.module";
+import { getCurrentUserId } from "@/modules/auth/presentation/api/current-user";
 import { NextRequest } from "next/server";
-import { noContent, ok } from "../../api-responses";
+import { noContent, notFound, ok, unauthorized } from "../../api-responses";
 import { handleError } from "../../error-handler";
 import { invalidateJournalCache } from "../../journals/invalidate-journal-cache";
 
+// GET /api/accounts/{id} -- get an account the caller owns
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const accountId = (await params).id;
+  const userId = await getCurrentUserId(request.headers);
+  if (!userId) {
+    return unauthorized();
+  }
   const accountService = provideAccountServices();
   try {
-    const account = await accountService.getAccount(accountId);
+    const account = await accountService.getAccount(accountId, userId);
     if (!account) {
-      return handleError({ code: 404, message: "Account not found" });
+      // Same response for a missing account and one owned by somebody
+      // else, so ids cannot be probed.
+      return notFound("Account", accountId);
     }
     return ok({ account });
   } catch (error) {
