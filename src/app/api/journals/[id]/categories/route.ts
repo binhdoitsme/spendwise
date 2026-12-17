@@ -10,7 +10,6 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  console.log("POST /api/journals/[id]/categories");
   const journalId = (await params).id;
   const userId = await getCurrentUserId(request.headers);
   if (!userId) {

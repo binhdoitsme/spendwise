@@ -96,21 +96,6 @@ export class JournalServices {
     return journals.map(mapJournalToJournalBasicDto);
   }
 
-  async getJournalMeta(id: string): Promise<{ id: string; etag: string }> {
-    const journalId = new JournalId(id);
-    const journal = await this.journalRepository.findById(journalId);
-    if (!journal) {
-      throw this.journalNotFound;
-    }
-    const etag = Buffer.from(
-      `${id}|${journal.updatedAt.toFormat("yyyyMMddHHmmss")}`
-    ).toString("base64");
-    return {
-      id,
-      etag,
-    };
-  }
-
   async getJournalById(
     id: string,
     userId?: string,
@@ -225,7 +210,7 @@ export class JournalServices {
     const journal = await this.getAccessibleJournal(id, userId, {
       write: true,
     });
-    journal.isArchived = true;
+    journal.archive();
     await this.journalRepository.save(journal);
   }
 
@@ -233,7 +218,7 @@ export class JournalServices {
     const journal = await this.getAccessibleJournal(id, userId, {
       write: true,
     });
-    journal.isArchived = false;
+    journal.unarchive();
     await this.journalRepository.save(journal);
   }
 

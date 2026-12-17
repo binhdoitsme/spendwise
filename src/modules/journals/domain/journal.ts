@@ -156,6 +156,16 @@ export class Journal {
     this.updatedAt = at;
   }
 
+  archive() {
+    this.isArchived = true;
+    this.updated();
+  }
+
+  unarchive() {
+    this.isArchived = false;
+    this.updated();
+  }
+
   static create(props: JournalCreate) {
     const id = new JournalId();
     return new Journal(

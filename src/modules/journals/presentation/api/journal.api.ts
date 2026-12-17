@@ -61,7 +61,7 @@ export class JournalApi extends ApiClientWrapper {
     data: { title?: string; currency?: string }
   ) {
     const resp = await this.client.request({
-      method: "PATCH",
+      method: "PUT",
       url: `/api/journals/${journalId}`,
       data,
     });

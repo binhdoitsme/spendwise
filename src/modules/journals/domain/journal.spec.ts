@@ -219,4 +219,27 @@ describe("Journal", () => {
       }).toThrow();
     });
   });
+
+  describe("archive", () => {
+    it("should archive the journal and bump updatedAt", () => {
+      const past = DateTime.utc().minus({ days: 1 });
+      journal.updated(past);
+
+      journal.archive();
+
+      expect(journal.isArchived).toBe(true);
+      expect(journal.updatedAt.toMillis()).toBeGreaterThan(past.toMillis());
+    });
+
+    it("should unarchive the journal and bump updatedAt", () => {
+      journal.archive();
+      const past = DateTime.utc().minus({ days: 1 });
+      journal.updated(past);
+
+      journal.unarchive();
+
+      expect(journal.isArchived).toBe(false);
+      expect(journal.updatedAt.toMillis()).toBeGreaterThan(past.toMillis());
+    });
+  });
 });

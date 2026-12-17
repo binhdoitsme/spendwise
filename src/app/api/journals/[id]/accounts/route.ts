@@ -26,14 +26,11 @@ export async function POST(
   let accountId;
   try {
     if ("account" in requestBody) {
-      // Authorize before creating anything: a rejected guard must not leave
-      // a persisted orphan account behind.
+      // new account: authorize before creating anything, so a rejected
+      // guard never leaves a persisted orphan account behind.
       await journalService.ensureJournalAccess(journalId, userId, {
         write: true,
       });
-    }
-    if ("account" in requestBody) {
-      // new account
       const accountService = provideAccountServices();
       const { id } = await accountService.createAccount({
         ...requestBody.account,
