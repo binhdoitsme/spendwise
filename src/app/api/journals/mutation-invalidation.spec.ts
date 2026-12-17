@@ -62,11 +62,13 @@ const mockJournalService = {
   inviteCollaborator: jest.fn(),
   removeCollaborator: jest.fn(),
   createRepayment: jest.fn(),
+  ensureJournalAccess: jest.fn(),
 };
 
 const mockAccountService = {
   editAccount: jest.fn(),
   deleteAccount: jest.fn(),
+  createAccount: jest.fn(),
 };
 
 const mockSpendingCategoryServices = {
@@ -349,6 +351,25 @@ describe("journal mutation cache invalidation", () => {
     });
   });
 
+  it("does not create an account when the journal write guard rejects", async () => {
+    mockJournalService.ensureJournalAccess.mockRejectedValue({
+      code: 403,
+      message: "You do not have write access to this journal",
+    });
+
+    const res = await journalAccountsRoute.POST(
+      request("/api/journals/journal-1/accounts", "POST", {
+        account: { type: "cash", name: "Wallet", userId: "user-1" },
+      }),
+      journalCtx()
+    );
+
+    expect(res.status).toBe(403);
+    expect(mockAccountService.createAccount).not.toHaveBeenCalled();
+    expect(mockJournalService.linkAccount).not.toHaveBeenCalled();
+    expect(revalidateTag).not.toHaveBeenCalled();
+  });
+
   it("invalidates the journal after unlinking an account", async () => {
     mockJournalService.unlinkAccount.mockResolvedValue(undefined);
 
@@ -525,7 +546,7 @@ describe("journal mutation cache invalidation", () => {
     expect(res.status).toBe(200);
     expect(
       mockSpendingCategoryServices.addSpendingCategory
-    ).toHaveBeenCalledWith("journal-1", "Food", 100, "VND");
+    ).toHaveBeenCalledWith("journal-1", "Food", 100, "VND", "user-1");
     expect(revalidateTag).toHaveBeenCalledWith("journal:journal-1", {
       expire: 0,
     });
@@ -543,7 +564,7 @@ describe("journal mutation cache invalidation", () => {
     expect(res.status).toBe(204);
     expect(
       mockSpendingCategoryServices.deleteSpendingCategory
-    ).toHaveBeenCalledWith("category-1");
+    ).toHaveBeenCalledWith("category-1", "user-1");
     expect(revalidateTag).toHaveBeenCalledWith("category:category-1", {
       expire: 0,
     });

@@ -77,6 +77,18 @@ export class JournalServices {
     return journal;
   }
 
+  /**
+   * Guard-only entry point for other contexts that need to authorize an
+   * action on a journal before doing their own work.
+   */
+  async ensureJournalAccess(
+    id: string,
+    userId: string,
+    options: { write?: boolean } = {}
+  ): Promise<void> {
+    await this.getAccessibleJournal(id, userId, options);
+  }
+
   async listJournals(userId: string) {
     const journals = await this.journalRepository.findByUser(
       new UserId(userId)
