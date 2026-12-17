@@ -29,14 +29,23 @@ export async function GET(
   }
 }
 
+// PATCH /api/accounts/{id} -- update an account the caller owns
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const accountId = (await params).id;
+  const userId = await getCurrentUserId(request.headers);
+  if (!userId) {
+    return unauthorized();
+  }
   const accountService = provideAccountServices();
   try {
-    await accountService.editAccount(accountId, await request.json());
+    await accountService.editAccount(
+      accountId,
+      await request.json(),
+      userId
+    );
     invalidateJournalCache(undefined, [`account:${accountId}`]);
     return noContent();
   } catch (error) {
@@ -44,15 +53,22 @@ export async function PATCH(
   }
 }
 
+// DELETE /api/accounts/{id} -- delete an account the caller owns
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const accountId = (await params).id;
-  // const headerStore = request.headers;
-  // const userId = await getCurrentUserId(headerStore);
+  const userId = await getCurrentUserId(request.headers);
+  if (!userId) {
+    return unauthorized();
+  }
   const accountService = provideAccountServices();
-  await accountService.deleteAccount(accountId);
-  invalidateJournalCache(undefined, [`account:${accountId}`]);
-  return noContent();
+  try {
+    await accountService.deleteAccount(accountId, userId);
+    invalidateJournalCache(undefined, [`account:${accountId}`]);
+    return noContent();
+  } catch (error) {
+    return handleError(error);
+  }
 }

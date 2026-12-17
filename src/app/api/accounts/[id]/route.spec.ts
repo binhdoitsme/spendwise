@@ -5,10 +5,15 @@
 import { AccountDetailedDto } from "@/modules/accounts/application/dto/dtos.types";
 import { provideAccountServices } from "@/modules/accounts/account.module";
 import { NextRequest } from "next/server";
-import { GET } from "./route";
+import { invalidateJournalCache } from "../../journals/invalidate-journal-cache";
+import { DELETE, GET, PATCH } from "./route";
 
 jest.mock("../../../../modules/accounts/account.module", () => ({
   provideAccountServices: jest.fn(),
+}));
+
+jest.mock("../../journals/invalidate-journal-cache", () => ({
+  invalidateJournalCache: jest.fn(),
 }));
 
 const account = {
@@ -35,20 +40,43 @@ function req(userId?: string) {
   });
 }
 
+function mutationReq(
+  method: "PATCH" | "DELETE",
+  body?: unknown,
+  userId?: string
+) {
+  const headers: Record<string, string> = {};
+  if (userId !== undefined) {
+    headers["X-User-ID"] = JSON.stringify({ userId });
+  }
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+  return new NextRequest("http://localhost/api/accounts/account-1", {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
 function ctx(id: string) {
   return { params: Promise.resolve({ id }) };
 }
 
+const getAccount = jest.fn();
+const editAccount = jest.fn();
+const deleteAccount = jest.fn();
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.mocked(provideAccountServices).mockReturnValue({
+    getAccount,
+    editAccount,
+    deleteAccount,
+  } as unknown as ReturnType<typeof provideAccountServices>);
+});
+
 describe("GET /api/accounts/[id]", () => {
-  const getAccount = jest.fn();
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-    jest.mocked(provideAccountServices).mockReturnValue({
-      getAccount,
-    } as unknown as ReturnType<typeof provideAccountServices>);
-  });
-
   it("returns 401 when the caller is not authenticated", async () => {
     const res = await GET(req(), ctx("account-1"));
     expect(res.status).toBe(401);
@@ -87,5 +115,82 @@ describe("GET /api/accounts/[id]", () => {
     getAccount.mockRejectedValue(new Error("database down"));
     const res = await GET(req("user-1"), ctx("account-1"));
     expect(res.status).toBe(500);
+  });
+});
+
+describe("PATCH /api/accounts/[id]", () => {
+  it("returns 401 when the caller is not authenticated", async () => {
+    const res = await PATCH(
+      mutationReq("PATCH", { name: "x" }),
+      ctx("account-1")
+    );
+    expect(res.status).toBe(401);
+    expect(editAccount).not.toHaveBeenCalled();
+    expect(invalidateJournalCache).not.toHaveBeenCalled();
+  });
+
+  it("returns 204 and invalidates the account cache on success", async () => {
+    editAccount.mockResolvedValue(undefined);
+    const res = await PATCH(
+      mutationReq("PATCH", { name: "Wallet" }, "user-1"),
+      ctx("account-1")
+    );
+    expect(res.status).toBe(204);
+    expect(editAccount).toHaveBeenCalledWith(
+      "account-1",
+      { name: "Wallet" },
+      "user-1"
+    );
+    expect(invalidateJournalCache).toHaveBeenCalledWith(undefined, [
+      "account:account-1",
+    ]);
+  });
+
+  it("404s when patching an account owned by someone else", async () => {
+    editAccount.mockRejectedValue({ code: 404, message: "Account not found" });
+    const res = await PATCH(
+      mutationReq("PATCH", { name: "x" }, "user-2"),
+      ctx("other-account")
+    );
+    expect(res.status).toBe(404);
+    expect(editAccount).toHaveBeenCalledWith(
+      "other-account",
+      { name: "x" },
+      "user-2"
+    );
+    expect(invalidateJournalCache).not.toHaveBeenCalled();
+  });
+});
+
+describe("DELETE /api/accounts/[id]", () => {
+  it("401s when deleting without a caller", async () => {
+    const res = await DELETE(mutationReq("DELETE"), ctx("account-1"));
+    expect(res.status).toBe(401);
+    expect(deleteAccount).not.toHaveBeenCalled();
+    expect(invalidateJournalCache).not.toHaveBeenCalled();
+  });
+
+  it("returns 204 and invalidates the account cache on success", async () => {
+    deleteAccount.mockResolvedValue(undefined);
+    const res = await DELETE(
+      mutationReq("DELETE", undefined, "user-1"),
+      ctx("account-1")
+    );
+    expect(res.status).toBe(204);
+    expect(deleteAccount).toHaveBeenCalledWith("account-1", "user-1");
+    expect(invalidateJournalCache).toHaveBeenCalledWith(undefined, [
+      "account:account-1",
+    ]);
+  });
+
+  it("returns 404 and does not invalidate when the account is foreign", async () => {
+    deleteAccount.mockRejectedValue({ code: 404, message: "Account not found" });
+    const res = await DELETE(
+      mutationReq("DELETE", undefined, "user-2"),
+      ctx("other-account")
+    );
+    expect(res.status).toBe(404);
+    expect(deleteAccount).toHaveBeenCalledWith("other-account", "user-2");
+    expect(invalidateJournalCache).not.toHaveBeenCalled();
   });
 });

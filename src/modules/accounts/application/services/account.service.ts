@@ -54,11 +54,21 @@ export class AccountService {
     return { id: account.id.value };
   }
 
-  async editAccount(id: string, input: AccountEditInput): Promise<void> {
-    const current = await this.accountRepository.findById(new AccountId(id));
-    if (!current) {
+  private async getOwnAccount(id: string, userId: string): Promise<Account> {
+    const account = await this.accountRepository.findById(new AccountId(id));
+    // Missing and foreign accounts share one response so ids cannot be probed.
+    if (!account || !account.userId.equals(new UserId(userId))) {
       throw { code: 404, message: "Account not found" };
     }
+    return account;
+  }
+
+  async editAccount(
+    id: string,
+    input: AccountEditInput,
+    userId: string
+  ): Promise<void> {
+    const current = await this.getOwnAccount(id, userId);
     // AccountInput describes account data only; id/isActive are carried
     // alongside it (id is passed to the factory, isActive to the constructor).
     const merged = {
@@ -146,7 +156,8 @@ export class AccountService {
     }
   }
 
-  async deleteAccount(id: string): Promise<void> {
+  async deleteAccount(id: string, userId: string): Promise<void> {
+    await this.getOwnAccount(id, userId);
     return this.accountRepository.delete(new AccountId(id));
   }
 

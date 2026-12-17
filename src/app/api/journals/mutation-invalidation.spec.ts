@@ -506,9 +506,13 @@ describe("journal mutation cache invalidation", () => {
     );
 
     expect(res.status).toBe(204);
-    expect(mockAccountService.editAccount).toHaveBeenCalledWith("account-1", {
-      name: "Wallet",
-    });
+    expect(mockAccountService.editAccount).toHaveBeenCalledWith(
+      "account-1",
+      {
+        name: "Wallet",
+      },
+      "user-1"
+    );
     expect(revalidateTag).toHaveBeenCalledWith("account:account-1", {
       expire: 0,
     });
@@ -523,7 +527,10 @@ describe("journal mutation cache invalidation", () => {
     );
 
     expect(res.status).toBe(204);
-    expect(mockAccountService.deleteAccount).toHaveBeenCalledWith("account-1");
+    expect(mockAccountService.deleteAccount).toHaveBeenCalledWith(
+      "account-1",
+      "user-1"
+    );
     expect(revalidateTag).toHaveBeenCalledWith("account:account-1", {
       expire: 0,
     });
