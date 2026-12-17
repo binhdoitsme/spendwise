@@ -15,7 +15,7 @@ export async function getCachedJournalDetailed(
   cacheLife({ revalidate: 60, expire: 3600 });
   let journal: JournalDetailedDto;
   try {
-    journal = await provideJournalServices().getJournalById(journalId);
+    journal = await provideJournalServices().getJournalById(journalId, userId);
   } catch (error) {
     if (isNotFoundError(error)) {
       // Tag the cached 404 too: inviting a collaborator invalidates

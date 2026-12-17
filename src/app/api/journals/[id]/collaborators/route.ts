@@ -1,4 +1,4 @@
-import { created, noContent } from "@/app/api/api-responses";
+import { created, noContent, unauthorized } from "@/app/api/api-responses";
 import { handleError } from "@/app/api/error-handler";
 import { getCurrentUserId } from "@/modules/auth/presentation/api/current-user";
 import { provideJournalServices } from "@/modules/journals/journal.module";
@@ -14,11 +14,14 @@ export async function POST(
   context: { params: Promise<{ id: string }> }
 ) {
   const journalId = (await context.params).id;
+  const userId = await getCurrentUserId(request.headers);
+  if (!userId) {
+    return unauthorized();
+  }
   const requestBody = (await request.json()) as {
     email: string;
     permission: string;
   };
-  const userId = (await getCurrentUserId(request.headers))!;
   const journalService = provideJournalServices();
   try {
     await journalService.inviteCollaborator({
@@ -40,12 +43,20 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id: journalId } = await context.params;
-  const { userId } = (await request.json()) as {
+  const callerUserId = await getCurrentUserId(request.headers);
+  if (!callerUserId) {
+    return unauthorized();
+  }
+  const { userId: collaboratorId } = (await request.json()) as {
     userId: string;
   };
   const journalService = provideJournalServices();
   try {
-    await journalService.removeCollaborator(journalId, userId);
+    await journalService.removeCollaborator(
+      journalId,
+      collaboratorId,
+      callerUserId
+    );
     invalidateJournalCache(journalId);
     return noContent();
   } catch (err) {

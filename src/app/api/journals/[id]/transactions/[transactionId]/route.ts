@@ -18,7 +18,7 @@ export async function PATCH(
   }
   try {
     const body = (await request.json()) as Record<string, unknown>;
-    await journalService.editTransaction(transactionId, body);
+    await journalService.editTransaction(transactionId, body, userId);
     invalidateJournalCache(journalId);
     return noContent();
   } catch (err) {

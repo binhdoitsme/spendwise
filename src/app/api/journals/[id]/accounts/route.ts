@@ -1,4 +1,4 @@
-import { created, noContent } from "@/app/api/api-responses";
+import { created, noContent, unauthorized } from "@/app/api/api-responses";
 import { handleError } from "@/app/api/error-handler";
 import { provideAccountServices } from "@/modules/accounts/account.module";
 import { AccountInput } from "@/modules/accounts/application/dto/dtos.types";
@@ -17,8 +17,11 @@ export async function POST(
   context: { params: Promise<{ id: string }> }
 ) {
   const journalId = (await context.params).id;
+  const userId = await getCurrentUserId(request.headers);
+  if (!userId) {
+    return unauthorized();
+  }
   const requestBody = (await request.json()) as LinkJournalAccountRequest;
-  const userId = (await getCurrentUserId(request.headers))!;
   const journalService = provideJournalServices();
   let accountId;
   try {
@@ -44,11 +47,14 @@ export async function POST(
         { status: 400 }
       );
     }
-    await journalService.linkAccount({
-      id: journalId,
-      accountId,
-      ownerId: userId,
-    });
+    await journalService.linkAccount(
+      {
+        id: journalId,
+        accountId,
+        ownerId: userId,
+      },
+      userId
+    );
     invalidateJournalCache(journalId);
     return created();
   } catch (err) {
@@ -62,10 +68,18 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   const journalId = (await context.params).id;
+  const userId = await getCurrentUserId(request.headers);
+  if (!userId) {
+    return unauthorized();
+  }
   const requestBody = (await request.json()) as { accountId: string };
   const journalService = provideJournalServices();
   try {
-    await journalService.unlinkAccount(journalId, requestBody.accountId);
+    await journalService.unlinkAccount(
+      journalId,
+      requestBody.accountId,
+      userId
+    );
     invalidateJournalCache(journalId);
     return noContent();
   } catch (err) {

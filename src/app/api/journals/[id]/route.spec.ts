@@ -33,9 +33,18 @@ const journal: JournalDetailedDto = {
   repayments: [],
 };
 
+const USER_HEADER = {
+  "X-User-ID": JSON.stringify({
+    userId: "member-1",
+    email: "member@example.com",
+    firstName: "Member",
+    lastName: "User",
+  }),
+};
+
 function req(headers: Record<string, string> = {}) {
   return new NextRequest("http://localhost/api/journals/journal-1", {
-    headers,
+    headers: { ...USER_HEADER, ...headers },
   });
 }
 
@@ -72,6 +81,24 @@ describe("GET /api/journals/[id]", () => {
     const res = await GET(req({ "if-none-match": '"stale"' }), ctx("journal-1"));
     expect(res.status).toBe(200);
     expect(res.headers.get("etag")).toMatch(/^"[0-9a-f]{64}"$/);
+  });
+
+  it("returns 404 without an ETag when the caller is not a member", async () => {
+    const getJournalById = jest
+      .fn()
+      .mockRejectedValue({ code: 404, message: "Journal not found" });
+    jest.mocked(provideJournalServices).mockReturnValue({
+      getJournalById,
+    } as unknown as ReturnType<typeof provideJournalServices>);
+
+    const res = await GET(
+      req({ "X-User-ID": JSON.stringify({ userId: "stranger-1" }) }),
+      ctx("journal-1")
+    );
+
+    expect(res.status).toBe(404);
+    expect(res.headers.get("etag")).toBeNull();
+    expect(getJournalById).toHaveBeenCalledWith("journal-1", "stranger-1");
   });
 
   it("returns 404 when the journal does not exist", async () => {

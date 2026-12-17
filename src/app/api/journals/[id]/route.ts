@@ -3,7 +3,7 @@ import { getCurrentUserId } from "@/modules/auth/presentation/api/current-user";
 import { JournalDetailedDto } from "@/modules/journals/application/dto/dtos.types";
 import { getCachedJournalDetailed } from "@/modules/journals/infrastructure/cache/journal-cache";
 import { NextRequest } from "next/server";
-import { notFound, notModified, ok } from "../../api-responses";
+import { notFound, notModified, ok, unauthorized } from "../../api-responses";
 import { handleError } from "../../error-handler";
 
 // GET /journals/{id} -- get journal details by ID
@@ -12,7 +12,10 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const journalId = (await params).id;
-  const userId = (await getCurrentUserId(request.headers)) ?? "";
+  const userId = await getCurrentUserId(request.headers);
+  if (!userId) {
+    return unauthorized();
+  }
   let journal: JournalDetailedDto | undefined;
   try {
     journal = await getCachedJournalDetailed(journalId, userId);

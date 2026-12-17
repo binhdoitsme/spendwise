@@ -58,7 +58,7 @@ describe("getCachedJournalDetailed", () => {
       getCachedJournalDetailed("journal-1", "user-1")
     ).resolves.toBe(journal);
 
-    expect(getJournalById).toHaveBeenCalledWith("journal-1");
+    expect(getJournalById).toHaveBeenCalledWith("journal-1", "user-1");
     expect(cacheLife).toHaveBeenCalledWith({ revalidate: 60, expire: 3600 });
     expect(cacheTag).toHaveBeenCalledWith(
       "journal:journal-1",
