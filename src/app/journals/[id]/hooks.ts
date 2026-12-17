@@ -173,26 +173,39 @@ export function useTransactionActions({
 }
 
 // 1. useJournalData: loads and syncs journal/transactions from indexedDB and API
-export function useJournalData(id: string, etag: string) {
-  useEffect(() => {
-    async function syncAndLoad() {
-      // Check for journal in indexedDB
-      const local = await spendwiseIDb.journals.where("id").equals(id).first();
-      if (!local || local.etag !== etag) {
-        console.log({ local, etag });
-        // Fetch from API and update indexedDB
-        const api = new JournalApi();
-        const remote = await api.getJournalById(id);
-        await spendwiseIDb.journals.put({ ...remote, etag });
-        if (remote.transactions?.length) {
-          await spendwiseIDb.transactions.bulkPut(
-            remote.transactions.map((t) => ({ ...t, journalId: id }))
-          );
-        }
-      }
+export function useJournalData(id: string) {
+  const revalidate = useCallback(async () => {
+    // Check for journal in indexedDB
+    const local = await spendwiseIDb.journals.where("id").equals(id).first();
+    // Always revalidate with the cached etag; a 304 keeps the cache as-is.
+    const api = new JournalApi();
+    const result = await api.getJournalById(id, local?.etag);
+    if ("notModified" in result) {
+      return;
     }
-    syncAndLoad();
-  }, [id, etag]);
+    const { journal: remote, etag } = result;
+    await spendwiseIDb.journals.put({ ...remote, etag });
+    // Replace this journal's cached transactions wholesale so deletions
+    // made on the server disappear from the cache too.
+    await spendwiseIDb.transactions.where("journalId").equals(id).delete();
+    if (remote.transactions?.length) {
+      await spendwiseIDb.transactions.bulkPut(
+        remote.transactions.map((t) => ({ ...t, journalId: id }))
+      );
+    }
+  }, [id]);
+
+  useEffect(() => {
+    revalidate().catch((error) => {
+      // A closed DB (e.g. cleared during sign-out) isn't worth alarming the
+      // user about; anything else means the offline cache may be stale.
+      if (error?.name === "DatabaseClosedError") {
+        return;
+      }
+      console.error("Failed to sync journal cache:", error);
+      toast.error("Could not refresh the journal. Showing cached data.");
+    });
+  }, [revalidate]);
 
   const journal = useLiveQuery(
     () => spendwiseIDb.journals.where("id").equals(id).first(),
@@ -210,7 +223,7 @@ export function useJournalData(id: string, etag: string) {
       type: tx.type as TransactionDetailedDto["type"],
     })) ?? [];
 
-  return { journal, transactions };
+  return { journal, transactions, revalidate };
 }
 
 // 2. useJournalCalculations: memoized calculations for UI

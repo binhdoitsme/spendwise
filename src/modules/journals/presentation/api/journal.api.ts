@@ -36,14 +36,24 @@ export class JournalApi extends ApiClientWrapper {
     return resp.data;
   }
 
-  async getJournalById(journalId: string) {
+  async getJournalById(
+    journalId: string,
+    etag?: string
+  ): Promise<
+    { notModified: true } | { journal: JournalDetailedDto; etag: string }
+  > {
     const resp = await this.client.request<
       ResponseWithData<JournalDetailedDto>
     >({
       method: "GET",
       url: `/api/journals/${journalId}`,
+      headers: etag ? { "If-None-Match": etag } : undefined,
+      validateStatus: (status) => status === 200 || status === 304,
     });
-    return resp.data.data;
+    if (resp.status === 304) {
+      return { notModified: true };
+    }
+    return { journal: resp.data.data, etag: resp.headers["etag"] };
   }
 
   async editJournal(

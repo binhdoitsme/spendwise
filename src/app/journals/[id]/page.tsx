@@ -1,4 +1,3 @@
-import { provideJournalServices } from "@/modules/journals/journal.module";
 import { provideReportServices } from "@/modules/reports/reports.module";
 import { DateTime } from "luxon";
 import { FinanceJournalPageContent } from "./content";
@@ -9,7 +8,6 @@ export default async function FinanceJournalPage({
   params: Promise<{ id: string }>;
 }) {
   const id = (await params).id;
-  const journalServices = provideJournalServices();
   const accountReportServices = provideReportServices();
   const now = DateTime.now();
   const recent2Months = {
@@ -21,12 +19,5 @@ export default async function FinanceJournalPage({
     period: recent2Months,
     accountTypes: ["credit", "loan"],
   });
-  const { etag } = await journalServices.getJournalMeta(id);
-  return (
-    <FinanceJournalPageContent
-      etag={etag}
-      id={id}
-      accountSummary={accountSummary}
-    />
-  );
+  return <FinanceJournalPageContent id={id} accountSummary={accountSummary} />;
 }
