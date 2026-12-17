@@ -1,3 +1,4 @@
+import { spendingCategories } from "@/modules/spending-categories/infrastructure/db/schemas";
 import { UserId } from "@/modules/shared/domain/identifiers";
 import { ListingOptions } from "@/modules/shared/domain/specs";
 import { and, asc, desc, eq, inArray, notInArray, or } from "drizzle-orm";
@@ -12,7 +13,14 @@ import {
   mapTransactionToDomain,
 } from "../mappers";
 import * as schema from "../schemas";
-import { collaborators, journalAccounts, journals, tags } from "../schemas";
+import {
+  collaborators,
+  journalAccounts,
+  journals,
+  repayments,
+  tags,
+  transactions,
+} from "../schemas";
 
 export class DrizzleJournalRepository implements JournalRepository {
   constructor(private readonly dbInstance: NodePgDatabase<typeof schema>) {}
@@ -191,6 +199,28 @@ export class DrizzleJournalRepository implements JournalRepository {
         );
       }
       await Promise.all(promises);
+    });
+  }
+
+  async delete(journalId: JournalId): Promise<void> {
+    await this.dbInstance.transaction(async (tx) => {
+      await tx
+        .delete(transactions)
+        .where(eq(transactions.journalId, journalId.value));
+      await tx
+        .delete(spendingCategories)
+        .where(eq(spendingCategories.journalId, journalId.value));
+      await tx
+        .delete(repayments)
+        .where(eq(repayments.journalId, journalId.value));
+      await tx.delete(tags).where(eq(tags.journalId, journalId.value));
+      await tx
+        .delete(collaborators)
+        .where(eq(collaborators.journalId, journalId.value));
+      await tx
+        .delete(journalAccounts)
+        .where(eq(journalAccounts.journalId, journalId.value));
+      await tx.delete(journals).where(eq(journals.id, journalId.value));
     });
   }
 }

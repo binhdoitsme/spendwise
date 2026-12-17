@@ -2,14 +2,28 @@
  * @jest-environment node
  */
 
+import { DateTime } from "luxon";
+import { revalidateTag } from "next/cache";
 import { NextRequest } from "next/server";
 import { JournalDetailedDto } from "@/modules/journals/application/dto/dtos.types";
+import { JournalServices } from "@/modules/journals/application/services/journal.service";
+import { JournalUserResolver } from "@/modules/journals/application/contracts/user-resolver";
+import { JournalAccountResolver } from "@/modules/journals/application/contracts/account-resolver";
+import { Collaborator } from "@/modules/journals/domain/collaborator";
+import { Journal, JournalId } from "@/modules/journals/domain/journal";
+import {
+  JournalRepository,
+  TransactionRepository,
+} from "@/modules/journals/domain/repositories";
 import { provideJournalServices } from "@/modules/journals/journal.module";
-import { GET } from "./route";
+import { UserId } from "@/modules/shared/domain/identifiers";
+import { Email } from "@/modules/shared/domain/value-objects";
+import { DELETE, GET, PUT } from "./route";
 
 jest.mock("next/cache", () => ({
   cacheTag: jest.fn(),
   cacheLife: jest.fn(),
+  revalidateTag: jest.fn(),
 }));
 
 jest.mock("../../../../modules/journals/journal.module", () => ({
@@ -42,14 +56,67 @@ const USER_HEADER = {
   }),
 };
 
-function req(headers: Record<string, string> = {}) {
+function req(
+  headers: Record<string, string> = {},
+  init: { method?: string; body?: unknown } = {}
+) {
   return new NextRequest("http://localhost/api/journals/journal-1", {
+    method: init.method,
     headers: { ...USER_HEADER, ...headers },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
   });
+}
+
+function userHeader(userId: string) {
+  return {
+    "X-User-ID": JSON.stringify({
+      userId,
+      email: `${userId}@example.com`,
+      firstName: "Test",
+      lastName: "User",
+    }),
+  };
 }
 
 function ctx(id: string) {
   return { params: Promise.resolve({ id }) };
+}
+
+function makeJournalServices() {
+  const now = DateTime.utc();
+  const journal = Journal.restore({
+    id: new JournalId("journal-1"),
+    ownerId: new UserId("owner-1"),
+    ownerEmail: Email.from("owner@example.com"),
+    title: "Trip",
+    currency: "VND",
+    repayments: [],
+    tags: new Map(),
+    accounts: new Map(),
+    collaborators: new Map<string, Collaborator>([
+      ["owner-1", new Collaborator(new UserId("owner-1"), "owner")],
+      ["writer-1", new Collaborator(new UserId("writer-1"), "write")],
+      ["reader-1", new Collaborator(new UserId("reader-1"), "read")],
+    ]),
+    requiresApproval: false,
+    isArchived: false,
+    createdAt: now,
+    updatedAt: now,
+  });
+  const journalRepository = {
+    findById: jest.fn().mockResolvedValue(journal),
+    findByIdWithTransactions: jest.fn().mockResolvedValue(undefined),
+    findByUser: jest.fn(),
+    save: jest.fn().mockResolvedValue(undefined),
+    delete: jest.fn().mockResolvedValue(undefined),
+  };
+  const service = new JournalServices(
+    journalRepository as unknown as JournalRepository,
+    {} as unknown as TransactionRepository,
+    {} as unknown as JournalUserResolver,
+    {} as unknown as JournalAccountResolver
+  );
+  return { journal, journalRepository, service };
 }
 
 describe("GET /api/journals/[id]", () => {
@@ -125,5 +192,127 @@ describe("GET /api/journals/[id]", () => {
       statusCode: 500,
       error: "Internal Server Error",
     });
+  });
+});
+
+describe("PUT /api/journals/[id]", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it("returns 200 when a write collaborator updates the journal", async () => {
+    const { journal, journalRepository, service } = makeJournalServices();
+    jest
+      .mocked(provideJournalServices)
+      .mockReturnValue(
+        service as unknown as ReturnType<typeof provideJournalServices>
+      );
+
+    const res = await PUT(
+      req(userHeader("writer-1"), {
+        method: "PUT",
+        body: { title: "Renamed" },
+      }),
+      ctx("journal-1")
+    );
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      statusCode: 200,
+      data: { id: "journal-1", title: "Renamed" },
+    });
+    expect(journal.title).toBe("Renamed");
+    expect(journalRepository.save).toHaveBeenCalledTimes(1);
+    expect(revalidateTag).toHaveBeenCalledWith("journal:journal-1", {
+      expire: 0,
+    });
+  });
+
+  it("returns 403 and saves nothing when a read collaborator updates the journal", async () => {
+    const { journal, journalRepository, service } = makeJournalServices();
+    jest
+      .mocked(provideJournalServices)
+      .mockReturnValue(
+        service as unknown as ReturnType<typeof provideJournalServices>
+      );
+
+    const res = await PUT(
+      req(userHeader("reader-1"), {
+        method: "PUT",
+        body: { title: "Nope" },
+      }),
+      ctx("journal-1")
+    );
+
+    expect(res.status).toBe(403);
+    expect(journal.title).toBe("Trip");
+    expect(journalRepository.save).not.toHaveBeenCalled();
+    expect(revalidateTag).not.toHaveBeenCalled();
+  });
+});
+
+describe("DELETE /api/journals/[id]", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it("returns 204 and deletes the journal for its owner", async () => {
+    const { journalRepository, service } = makeJournalServices();
+    jest
+      .mocked(provideJournalServices)
+      .mockReturnValue(
+        service as unknown as ReturnType<typeof provideJournalServices>
+      );
+
+    const res = await DELETE(
+      req(userHeader("owner-1"), { method: "DELETE" }),
+      ctx("journal-1")
+    );
+
+    expect(res.status).toBe(204);
+    expect(journalRepository.delete).toHaveBeenCalledTimes(1);
+    const deletedId = journalRepository.delete.mock
+      .calls[0][0] as JournalId;
+    expect(deletedId).toBeInstanceOf(JournalId);
+    expect(deletedId.value).toBe("journal-1");
+    expect(revalidateTag).toHaveBeenCalledWith("journal:journal-1", {
+      expire: 0,
+    });
+  });
+
+  it("returns 403 and deletes nothing when a write collaborator deletes", async () => {
+    const { journalRepository, service } = makeJournalServices();
+    jest
+      .mocked(provideJournalServices)
+      .mockReturnValue(
+        service as unknown as ReturnType<typeof provideJournalServices>
+      );
+
+    const res = await DELETE(
+      req(userHeader("writer-1"), { method: "DELETE" }),
+      ctx("journal-1")
+    );
+
+    expect(res.status).toBe(403);
+    expect(journalRepository.delete).not.toHaveBeenCalled();
+    expect(revalidateTag).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 and deletes nothing when a non-member deletes", async () => {
+    const { journalRepository, service } = makeJournalServices();
+    jest
+      .mocked(provideJournalServices)
+      .mockReturnValue(
+        service as unknown as ReturnType<typeof provideJournalServices>
+      );
+
+    const res = await DELETE(
+      req(userHeader("stranger-1"), { method: "DELETE" }),
+      ctx("journal-1")
+    );
+
+    expect(res.status).toBe(404);
+    expect(journalRepository.delete).not.toHaveBeenCalled();
+    expect(revalidateTag).not.toHaveBeenCalled();
   });
 });

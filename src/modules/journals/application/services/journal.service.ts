@@ -216,6 +216,11 @@ export class JournalServices {
     return mapJournalToJournalBasicDto(journal);
   }
 
+  async deleteJournal(id: string, userId: string) {
+    const journal = await this.getOwnJournal(id, userId);
+    await this.journalRepository.delete(journal.id);
+  }
+
   async archiveJournal(id: string, userId?: string) {
     const journal = await this.getAccessibleJournal(id, userId, {
       write: true,

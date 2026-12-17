@@ -1,9 +1,18 @@
 import { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
+import { spendingCategories } from "@/modules/spending-categories/infrastructure/db/schemas";
 import { UserId } from "@/modules/shared/domain/identifiers";
 import { Email } from "@/modules/shared/domain/value-objects";
 import { DateTime } from "luxon";
 import { Journal, JournalId } from "../../../domain/journal";
+import {
+  collaborators,
+  journalAccounts,
+  journals,
+  repayments,
+  tags,
+  transactions,
+} from "../schemas";
 import { DrizzleJournalRepository } from "./journal.repository";
 
 describe("DrizzleJournalRepository.save", () => {
@@ -56,6 +65,51 @@ describe("DrizzleJournalRepository.save", () => {
     // Non-empty guard: the repayments insert must never be called with []
     expect(insertChain.values).not.toHaveBeenCalledWith([]);
     expect(journal.createdAt).toBeInstanceOf(DateTime);
+  });
+});
+
+describe("DrizzleJournalRepository.delete", () => {
+  it("deletes all journal-owned rows child-first for only the given journal", async () => {
+    const dialect = new PgDialect();
+    const statements: { table: unknown; sql: string; params: unknown[] }[] =
+      [];
+
+    const tx = {
+      delete: jest.fn((table: unknown) => ({
+        where: jest.fn((condition: SQL) => {
+          const { sql, params } = dialect.sqlToQuery(condition);
+          statements.push({ table, sql, params });
+          return Promise.resolve();
+        }),
+      })),
+    };
+    const dbInstance = {
+      transaction: jest.fn(async (cb: (tx: unknown) => Promise<void>) =>
+        cb(tx)
+      ),
+    };
+    const repository = new DrizzleJournalRepository(dbInstance as never);
+
+    await expect(
+      repository.delete(new JournalId("journal-1"))
+    ).resolves.toBeUndefined();
+
+    expect(dbInstance.transaction).toHaveBeenCalledTimes(1);
+    expect(statements.map(({ table }) => table)).toEqual([
+      transactions,
+      spendingCategories,
+      repayments,
+      tags,
+      collaborators,
+      journalAccounts,
+      journals,
+    ]);
+    for (const statement of statements) {
+      expect(statement.params).toEqual(["journal-1"]);
+      expect(statement.sql).not.toContain("journal-2");
+    }
+    expect(statements[0].sql).toContain('"transactions"."journal_id" = $1');
+    expect(statements[6].sql).toContain('"journals"."id" = $1');
   });
 });
 
