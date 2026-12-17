@@ -67,6 +67,10 @@ const { __mocks } = jest.requireMock(
 
 const { getCachedJournal, put, bulkPut, deleteTransactions } = __mocks;
 
+const labels = {
+  refreshJournalFailed: "Could not refresh the journal. Showing cached data.",
+};
+
 describe("useJournalData cache sync", () => {
   beforeEach(() => {
     getJournalById.mockReset();
@@ -86,7 +90,7 @@ describe("useJournalData cache sync", () => {
   });
 
   it("sends the cached etag", async () => {
-    renderHook(() => useJournalData("journal-1"));
+    renderHook(() => useJournalData("journal-1", labels));
     await waitFor(() =>
       expect(getJournalById).toHaveBeenCalledWith("journal-1", "e1")
     );
@@ -94,7 +98,7 @@ describe("useJournalData cache sync", () => {
 
   it("fetches without an etag when nothing is cached", async () => {
     getCachedJournal.mockResolvedValue(undefined);
-    renderHook(() => useJournalData("journal-1"));
+    renderHook(() => useJournalData("journal-1", labels));
     await waitFor(() =>
       expect(getJournalById).toHaveBeenCalledWith("journal-1", undefined)
     );
@@ -102,7 +106,7 @@ describe("useJournalData cache sync", () => {
 
   it("keeps the cache on 304", async () => {
     getJournalById.mockResolvedValue({ notModified: true });
-    renderHook(() => useJournalData("journal-1"));
+    renderHook(() => useJournalData("journal-1", labels));
     await waitFor(() => expect(getJournalById).toHaveBeenCalled());
     expect(put).not.toHaveBeenCalled();
   });
@@ -112,7 +116,7 @@ describe("useJournalData cache sync", () => {
       journal: { id: "journal-1", transactions: [{ id: "t2" }] },
       etag: "e2",
     });
-    renderHook(() => useJournalData("journal-1"));
+    renderHook(() => useJournalData("journal-1", labels));
     await waitFor(() =>
       expect(put).toHaveBeenCalledWith(
         expect.objectContaining({ id: "journal-1", etag: "e2" })
@@ -127,11 +131,11 @@ describe("useJournalData cache sync", () => {
   it("shows an error toast instead of an unhandled rejection when the fetch fails", async () => {
     getJournalById.mockRejectedValue(new Error("network down"));
 
-    renderHook(() => useJournalData("journal-1"));
+    renderHook(() => useJournalData("journal-1", labels));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    expect(String((toast.error as jest.Mock).mock.calls[0][0])).toMatch(
-      /journal/i
+    expect((toast.error as jest.Mock).mock.calls[0][0]).toBe(
+      labels.refreshJournalFailed
     );
   });
 
@@ -141,7 +145,7 @@ describe("useJournalData cache sync", () => {
       etag: "e2",
     });
 
-    renderHook(() => useJournalData("journal-1"));
+    renderHook(() => useJournalData("journal-1", labels));
 
     await waitFor(() =>
       expect(getJournalById).toHaveBeenCalledWith("journal-1", "e1")

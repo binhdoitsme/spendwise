@@ -50,6 +50,8 @@ export interface JournalDetailsPageLabels {
   filterByAccount: string;
 
   addCategory: string;
+
+  refreshJournalFailed: string;
 }
 
 export const journalDetailsPageLabels: Record<
@@ -101,6 +103,8 @@ export const journalDetailsPageLabels: Record<
     creditRepayment: "Credit Repayment",
     filterByAccount: "Filter by Account",
     addCategory: "Add Category",
+    refreshJournalFailed:
+      "Could not refresh the journal. Showing cached data.",
   },
   vi: {
     title: "Sổ chi tiêu",
@@ -147,5 +151,7 @@ export const journalDetailsPageLabels: Record<
     creditRepayment: "Thanh toán tín dụng",
     filterByAccount: "Lọc theo tài khoản",
     addCategory: "Thêm quỹ",
+    refreshJournalFailed:
+      "Không thể làm mới sổ chi tiêu. Đang hiển thị dữ liệu đã lưu.",
   },
 };

@@ -15,6 +15,7 @@ import { DateTime, Interval } from "luxon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { TransactionDialogType } from "../transaction-dialogs";
+import { JournalDetailsPageLabels } from "./labels";
 
 export function useTransactionActions({
   journal,
@@ -173,7 +174,10 @@ export function useTransactionActions({
 }
 
 // 1. useJournalData: loads and syncs journal/transactions from indexedDB and API
-export function useJournalData(id: string) {
+export function useJournalData(
+  id: string,
+  labels: Pick<JournalDetailsPageLabels, "refreshJournalFailed">
+) {
   const revalidate = useCallback(async () => {
     // Check for journal in indexedDB
     const local = await spendwiseIDb.journals.where("id").equals(id).first();
@@ -203,9 +207,9 @@ export function useJournalData(id: string) {
         return;
       }
       console.error("Failed to sync journal cache:", error);
-      toast.error("Could not refresh the journal. Showing cached data.");
+      toast.error(labels.refreshJournalFailed);
     });
-  }, [revalidate]);
+  }, [revalidate, labels]);
 
   const journal = useLiveQuery(
     () => spendwiseIDb.journals.where("id").equals(id).first(),
