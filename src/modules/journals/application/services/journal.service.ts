@@ -52,6 +52,31 @@ export class JournalServices {
     return { code: 404, message: "Journal not found" };
   }
 
+  private async getAccessibleJournal(
+    id: string,
+    userId?: string,
+    options: { write?: boolean } = {}
+  ): Promise<Journal> {
+    const journal = await this.journalRepository.findById(new JournalId(id));
+    if (!journal) {
+      throw this.journalNotFound;
+    }
+    if (!userId) {
+      return journal;
+    }
+    const collaborator = journal.collaborators.get(userId);
+    if (!collaborator) {
+      throw this.journalNotFound;
+    }
+    if (options.write && collaborator.permission === "read") {
+      throw {
+        code: 403,
+        message: "You do not have write access to this journal",
+      };
+    }
+    return journal;
+  }
+
   async listJournals(userId: string) {
     const journals = await this.journalRepository.findByUser(
       new UserId(userId)
@@ -76,11 +101,13 @@ export class JournalServices {
 
   async getJournalById(
     id: string,
+    userId?: string,
     transactionOptions: ListingOptions = {
       orderBy: "date",
       orderDesc: true,
     }
   ) {
+    await this.getAccessibleJournal(id, userId);
     const journalId = new JournalId(id);
     const journal = await this.journalRepository.findByIdWithTransactions(
       journalId,
@@ -108,10 +135,11 @@ export class JournalServices {
     options: ListingOptions = {
       orderBy: "date",
       orderDesc: true,
-    }
+    },
+    userId?: string
   ) {
     const journalId = new JournalId(id);
-    const journal = await this.getBasicJournal(id);
+    const journal = await this.getAccessibleJournal(id, userId);
     const accounts = await this.accountResolver.resolveMany(
       [...journal.accounts.keys()].map((id) => new AccountId(id))
     );
@@ -141,19 +169,8 @@ export class JournalServices {
     return transactions.map(mapTransactionToDetailedDto);
   }
 
-  private async getBasicJournal(id: string) {
-    const journal = await this.journalRepository.findById(new JournalId(id));
-    if (!journal) {
-      throw this.journalNotFound;
-    }
-    return journal;
-  }
-
   private async getOwnJournal(id: string, userId: string) {
-    const journal = await this.journalRepository.findById(new JournalId(id));
-    if (!journal) {
-      throw this.journalNotFound;
-    }
+    const journal = await this.getAccessibleJournal(id, userId);
     if (journal.ownerId.value !== userId) {
       throw { code: 403, message: "You are not the owner of this journal" };
     }
@@ -171,12 +188,14 @@ export class JournalServices {
     return mapJournalToJournalBasicDto(journal);
   }
 
-  async editJournal(id: string, data: JournalEditDto) {
+  async editJournal(id: string, data: JournalEditDto, userId?: string) {
+    const journal = await this.getAccessibleJournal(id, userId, {
+      write: true,
+    });
     const detailedJournal =
       await this.journalRepository.findByIdWithTransactions(new JournalId(id), {
         limit: 1,
       });
-    const journal = await this.getBasicJournal(id);
     if (data.title) journal.title = data.title;
     if (data.currency && !detailedJournal?.transactions?.length) {
       journal.currency = data.currency; // Added currency field
@@ -185,33 +204,45 @@ export class JournalServices {
     return mapJournalToJournalBasicDto(journal);
   }
 
-  async archiveJournal(id: string) {
-    const journal = await this.getBasicJournal(id);
+  async archiveJournal(id: string, userId?: string) {
+    const journal = await this.getAccessibleJournal(id, userId, {
+      write: true,
+    });
     journal.isArchived = true;
     await this.journalRepository.save(journal);
   }
 
-  async unarchiveJournal(id: string) {
-    const journal = await this.getBasicJournal(id);
+  async unarchiveJournal(id: string, userId?: string) {
+    const journal = await this.getAccessibleJournal(id, userId, {
+      write: true,
+    });
     journal.isArchived = false;
     await this.journalRepository.save(journal);
   }
 
-  async linkAccount({
-    id,
-    accountId,
-    ownerId,
-  }: {
-    id: string;
-    accountId: string;
-    ownerId: string;
-  }) {
-    const journal = await this.getBasicJournal(id);
+  async linkAccount(
+    {
+      id,
+      accountId,
+      ownerId,
+    }: {
+      id: string;
+      accountId: string;
+      ownerId: string;
+    },
+    userId?: string
+  ) {
+    const journal = await this.getAccessibleJournal(id, userId, {
+      write: true,
+    });
     journal.linkAccount(new AccountId(accountId), new UserId(ownerId));
     await this.journalRepository.save(journal);
   }
 
-  async unlinkAccount(id: string, accountId: string) {
+  async unlinkAccount(id: string, accountId: string, userId?: string) {
+    const journal = await this.getAccessibleJournal(id, userId, {
+      write: true,
+    });
     const richJournal = await this.journalRepository.findByIdWithTransactions(
       new JournalId(id)
     );
@@ -221,7 +252,6 @@ export class JournalServices {
     if (richJournal.transactions.some((t) => t.account.value === accountId)) {
       throw journalErrors.accountAlreadyInUse;
     }
-    const journal = await this.getBasicJournal(id);
     journal.unlinkAccount(new AccountId(accountId));
     await this.journalRepository.save(journal);
   }
@@ -254,13 +284,14 @@ export class JournalServices {
     await this.journalRepository.save(journal);
   }
 
-  async createTransaction(journalId: string, data: TransactionCreateDto) {
-    const journal = await this.journalRepository.findById(
-      new JournalId(journalId)
-    );
-    if (!journal) {
-      throw this.journalNotFound;
-    }
+  async createTransaction(
+    journalId: string,
+    data: TransactionCreateDto,
+    userId?: string
+  ) {
+    const journal = await this.getAccessibleJournal(journalId, userId, {
+      write: true,
+    });
     const transaction = TransactionFactory.createTransaction(journal, {
       title: data.title,
       amount: data.amount,
@@ -282,19 +313,22 @@ export class JournalServices {
     return mapTransactionToDetailedDto(transaction);
   }
 
-  async editTransaction(transactionId: string, data: TransactionEditDto) {
+  async editTransaction(
+    transactionId: string,
+    data: TransactionEditDto,
+    userId?: string
+  ) {
     const transaction = await this.transactionRepository.findById(
       new TransactionId(transactionId)
     );
     if (!transaction) {
       throw { code: 404, message: "Transaction not found" };
     }
-    const journal = await this.journalRepository.findById(
-      transaction.journalId
+    const journal = await this.getAccessibleJournal(
+      transaction.journalId.value,
+      userId,
+      { write: true }
     );
-    if (!journal) {
-      throw this.journalNotFound;
-    }
     transaction.edit({
       title: data.title,
       amount: data.amount,
@@ -315,8 +349,13 @@ export class JournalServices {
     ]);
   }
 
-  async createRepayment(payload: RepaymentPayload) {
+  async createRepayment(payload: RepaymentPayload, userId?: string) {
     const { accountId, statementMonth } = payload;
+    const journal = await this.getAccessibleJournal(
+      payload.journalId,
+      userId,
+      { write: true }
+    );
     const account = await this.accountResolver.resolveOne(
       new AccountId(accountId)
     );
@@ -327,7 +366,6 @@ export class JournalServices {
       zone: "utc",
     }).set({ day: account?.statementDay });
     const statementMonthEnd = statementMonthStart.plus({ months: 1 });
-    const journal = await this.getBasicJournal(payload.journalId);
     const transactions = await this.transactionRepository.findBy(journal.id, {
       accountIds: [account.id],
       dateRange: {
@@ -348,48 +386,68 @@ export class JournalServices {
     return { id: repayment.id.value };
   }
 
-  async addCollaborator(journalId: string, userId: string, permission: string) {
-    const journal = await this.getBasicJournal(journalId);
+  async addCollaborator(
+    journalId: string,
+    collaboratorId: string,
+    permission: string,
+    userId?: string
+  ) {
+    const journal = await this.getAccessibleJournal(journalId, userId, {
+      write: true,
+    });
     journal.addCollaborator(
-      new UserId(userId),
+      new UserId(collaboratorId),
       permission as JournalCollaboratorPermission
     );
     await this.journalRepository.save(journal);
   }
 
-  async removeCollaborator(journalId: string, userId: string) {
-    const journal = await this.getBasicJournal(journalId);
-    journal.removeCollaborator(new UserId(userId));
+  async removeCollaborator(
+    journalId: string,
+    collaboratorId: string,
+    userId?: string
+  ) {
+    const journal = await this.getAccessibleJournal(journalId, userId, {
+      write: true,
+    });
+    journal.removeCollaborator(new UserId(collaboratorId));
     await this.journalRepository.save(journal);
   }
 
-  async addTags(journalId: string, tags: string[]) {
-    const journal = await this.getBasicJournal(journalId);
+  async addTags(journalId: string, tags: string[], userId?: string) {
+    const journal = await this.getAccessibleJournal(journalId, userId, {
+      write: true,
+    });
     journal.addTags(tags);
     await this.journalRepository.save(journal);
   }
 
-  async removeTags(journalId: string, tags: string[]) {
-    const journal = await this.getBasicJournal(journalId);
+  async removeTags(journalId: string, tags: string[], userId?: string) {
+    const journal = await this.getAccessibleJournal(journalId, userId, {
+      write: true,
+    });
     journal.removeTags(tags);
     await this.journalRepository.save(journal);
   }
 
-  async deleteTransaction(userId: string, transactionId: string) {
+  async deleteTransaction(
+    callerUserId: string,
+    transactionId: string,
+    userId?: string
+  ) {
     const transaction = await this.transactionRepository.findById(
       new TransactionId(transactionId)
     );
     if (!transaction) {
       throw { code: 404, message: "Transaction not found" };
     }
-    const journal = await this.journalRepository.findById(
-      transaction.journalId
+    const journal = await this.getAccessibleJournal(
+      transaction.journalId.value,
+      userId ?? callerUserId,
+      { write: true }
     );
-    if (!journal) {
-      throw this.journalNotFound;
-    }
     await this.transactionRepository.delete(transaction.id);
-    journal?.updated();
+    journal.updated();
     await this.journalRepository.save(journal);
   }
 }
