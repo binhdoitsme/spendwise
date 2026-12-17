@@ -7,6 +7,11 @@ import { JournalDetailedDto } from "@/modules/journals/application/dto/dtos.type
 import { provideJournalServices } from "@/modules/journals/journal.module";
 import { GET } from "./route";
 
+jest.mock("next/cache", () => ({
+  cacheTag: jest.fn(),
+  cacheLife: jest.fn(),
+}));
+
 jest.mock("../../../../modules/journals/journal.module", () => ({
   provideJournalServices: jest.fn(),
 }));
@@ -67,5 +72,19 @@ describe("GET /api/journals/[id]", () => {
     const res = await GET(req({ "if-none-match": '"stale"' }), ctx("journal-1"));
     expect(res.status).toBe(200);
     expect(res.headers.get("etag")).toMatch(/^"[0-9a-f]{64}"$/);
+  });
+
+  it("returns 404 when the journal does not exist", async () => {
+    jest.mocked(provideJournalServices).mockReturnValue({
+      getJournalById: jest
+        .fn()
+        .mockRejectedValue({ code: 404, message: "Journal not found" }),
+    } as unknown as ReturnType<typeof provideJournalServices>);
+    const res = await GET(req({}), ctx("missing"));
+    expect(res.status).toBe(404);
+    expect(await res.json()).toMatchObject({
+      statusCode: 404,
+      message: "Journal not found: missing",
+    });
   });
 });
