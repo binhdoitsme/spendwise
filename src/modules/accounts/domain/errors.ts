@@ -9,4 +9,9 @@ export const accountErrors = {
     code: "ACC-002",
     message: "Invalid account type: {accountType}",
   } as ApplicationError,
+  accountInUse: {
+    code: "ACC-003",
+    message:
+      "This account is still used by {journalCount} journal(s) or has transactions. Unlink it first.",
+  } as ApplicationError,
 } as const;

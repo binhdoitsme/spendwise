@@ -193,4 +193,25 @@ describe("DELETE /api/accounts/[id]", () => {
     expect(deleteAccount).toHaveBeenCalledWith("other-account", "user-2");
     expect(invalidateJournalCache).not.toHaveBeenCalled();
   });
+
+  it("returns 409 when the account is still in use", async () => {
+    deleteAccount.mockRejectedValue({
+      code: "ACC-003",
+      message:
+        "This account is still used by 2 journal(s) or has transactions. Unlink it first.",
+    });
+    const res = await DELETE(
+      mutationReq("DELETE", undefined, "user-1"),
+      ctx("account-1")
+    );
+    expect(res.status).toBe(409);
+    expect(deleteAccount).toHaveBeenCalledWith("account-1", "user-1");
+    expect(await res.json()).toMatchObject({
+      statusCode: 409,
+      message:
+        "This account is still used by 2 journal(s) or has transactions. Unlink it first.",
+      error: "Conflict",
+    });
+    expect(invalidateJournalCache).not.toHaveBeenCalled();
+  });
 });

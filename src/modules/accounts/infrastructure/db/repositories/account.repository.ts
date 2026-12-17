@@ -1,9 +1,15 @@
 import { AccountId, UserId } from "@/modules/shared/domain/identifiers";
 import { ListingOptions } from "@/modules/shared/domain/specs";
-import { and, asc, desc, eq, inArray, SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql, SQL } from "drizzle-orm";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Account, AccountType } from "../../../domain/account";
+import { accountErrors } from "../../../domain/errors";
 import { AccountRepository } from "../../../domain/repositories";
+import { formatError } from "@/modules/shared/base/errors";
+import {
+  journalAccounts,
+  transactions,
+} from "@/modules/journals/infrastructure/db/schemas";
 import * as schema from "../schemas";
 import { accounts, mapAccountFromDomain, mapAccountToDomain } from "../schemas";
 
@@ -92,6 +98,24 @@ export class DrizzleAccountRepository implements AccountRepository {
   }
 
   async delete(id: AccountId): Promise<void> {
-    await this.dbInstance.delete(accounts).where(eq(accounts.id, id.value));
+    await this.dbInstance.transaction(async (tx) => {
+      const [{ count: linkCount }] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(journalAccounts)
+        .where(eq(journalAccounts.accountId, id.value));
+      const [{ count: txCount }] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(transactions)
+        .where(eq(transactions.account, id.value));
+      if (linkCount > 0 || txCount > 0) {
+        throw formatError(accountErrors.accountInUse, {
+          journalCount: linkCount,
+        });
+      }
+      await tx
+        .delete(journalAccounts)
+        .where(eq(journalAccounts.accountId, id.value));
+      await tx.delete(accounts).where(eq(accounts.id, id.value));
+    });
   }
 }

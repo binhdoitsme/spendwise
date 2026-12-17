@@ -1,6 +1,6 @@
 import { provideAccountServices } from "@/modules/accounts/account.module";
 import { getCurrentUserId } from "@/modules/auth/presentation/api/current-user";
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { noContent, notFound, ok, unauthorized } from "../../api-responses";
 import { handleError } from "../../error-handler";
 import { invalidateJournalCache } from "../../journals/invalidate-journal-cache";
@@ -69,6 +69,17 @@ export async function DELETE(
     invalidateJournalCache(undefined, [`account:${accountId}`]);
     return noContent();
   } catch (error) {
+    if ((error as { code?: string }).code === "ACC-003") {
+      return NextResponse.json(
+        {
+          statusCode: 409,
+          message: (error as { message?: string }).message,
+          error: "Conflict",
+          data: error,
+        },
+        { status: 409 }
+      );
+    }
     return handleError(error);
   }
 }
