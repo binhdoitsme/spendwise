@@ -69,7 +69,7 @@ export async function DELETE(
     invalidateJournalCache(undefined, [`account:${accountId}`]);
     return noContent();
   } catch (error) {
-    if ((error as { code?: string }).code === "ACC-003") {
+    if ((error as { code?: string } | null)?.code === "ACC-003") {
       return NextResponse.json(
         {
           statusCode: 409,

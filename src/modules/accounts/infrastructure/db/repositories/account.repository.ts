@@ -8,6 +8,7 @@ import { AccountRepository } from "../../../domain/repositories";
 import { formatError } from "@/modules/shared/base/errors";
 import {
   journalAccounts,
+  repayments,
   transactions,
 } from "@/modules/journals/infrastructure/db/schemas";
 import * as schema from "../schemas";
@@ -86,13 +87,27 @@ export class DrizzleAccountRepository implements AccountRepository {
   }
 
   async save(account: Account): Promise<void> {
+    const schema = mapAccountFromDomain(account);
     await this.dbInstance
       .insert(accounts)
-      .values(mapAccountFromDomain(account))
+      .values(schema)
       .onConflictDoUpdate({
         target: accounts.id,
         set: {
-          name: account.name,
+          type: schema.type,
+          name: schema.name,
+          userId: schema.userId,
+          isActive: schema.isActive,
+          bankName: schema.bankName,
+          last4: schema.last4,
+          statementDay: schema.statementDay,
+          gracePeriodInDays: schema.gracePeriodInDays,
+          creditExpirationDate: schema.creditExpirationDate,
+          limit: schema.limit,
+          loanStartDate: schema.loanStartDate,
+          loanEndDate: schema.loanEndDate,
+          originalAmount: schema.originalAmount,
+          updatedAt: schema.updatedAt,
         },
       });
   }
@@ -107,7 +122,11 @@ export class DrizzleAccountRepository implements AccountRepository {
         .select({ count: sql<number>`count(*)::int` })
         .from(transactions)
         .where(eq(transactions.account, id.value));
-      if (linkCount > 0 || txCount > 0) {
+      const [{ count: repaymentCount }] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(repayments)
+        .where(eq(repayments.accountId, id.value));
+      if (linkCount > 0 || txCount > 0 || repaymentCount > 0) {
         throw formatError(accountErrors.accountInUse, {
           journalCount: linkCount,
         });

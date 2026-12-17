@@ -7,6 +7,7 @@ describe("DrizzleAccountRepository.delete", () => {
   let dialect: PgDialect;
   let journalLinkCount = 0;
   let transactionCount = 0;
+  let repaymentCount = 0;
   let fakeDeletes: { table: string; sql: string; params: unknown[] }[] = [];
   let fakeSelects: { table: string; sql: string; params: unknown[] }[] = [];
 
@@ -25,7 +26,11 @@ describe("DrizzleAccountRepository.delete", () => {
             return Promise.resolve([
               {
                 count:
-                  name === "transactions" ? transactionCount : journalLinkCount,
+                  name === "transactions"
+                    ? transactionCount
+                    : name === "repayments"
+                      ? repaymentCount
+                      : journalLinkCount,
               },
             ]);
           }),
@@ -51,6 +56,7 @@ describe("DrizzleAccountRepository.delete", () => {
   beforeEach(() => {
     journalLinkCount = 0;
     transactionCount = 0;
+    repaymentCount = 0;
   });
 
   it("refuses to delete an account linked to a journal", async () => {
@@ -70,9 +76,11 @@ describe("DrizzleAccountRepository.delete", () => {
     expect(fakeSelects.map((s) => s.table)).toEqual([
       "journal_accounts",
       "transactions",
+      "repayments",
     ]);
     expect(fakeSelects[0].sql).toContain('"journal_accounts"."account_id" = $1');
     expect(fakeSelects[1].sql).toContain('"transactions"."account" = $1');
+    expect(fakeSelects[2].sql).toContain('"repayments"."account_id" = $1');
     for (const statement of fakeSelects) {
       expect(statement.params).toEqual(["acc-1"]);
     }
@@ -81,6 +89,17 @@ describe("DrizzleAccountRepository.delete", () => {
   it("refuses to delete an account that has transactions", async () => {
     const { repository } = buildRepository();
     transactionCount = 2;
+
+    await expect(
+      repository.delete(new AccountId("acc-1"))
+    ).rejects.toMatchObject({ code: "ACC-003" });
+
+    expect(fakeDeletes).toEqual([]);
+  });
+
+  it("refuses to delete an account that has repayments", async () => {
+    const { repository } = buildRepository();
+    repaymentCount = 1;
 
     await expect(
       repository.delete(new AccountId("acc-1"))
