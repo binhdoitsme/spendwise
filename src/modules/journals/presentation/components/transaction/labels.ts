@@ -36,6 +36,7 @@ export interface TransactionLabels {
   saveTransaction: string;
   category: string;
   categoryPlaceholder: string;
+  clearCategory: string;
 }
 
 export const transactionLabels: Record<Language, TransactionLabels> = {
@@ -75,6 +76,7 @@ export const transactionLabels: Record<Language, TransactionLabels> = {
     saveTransaction: "Save Transaction",
     category: "Category",
     categoryPlaceholder: "Select a category...",
+    clearCategory: "Clear category",
   },
   vi: {
     searchPlaceholder: "Tìm kiếm...",
@@ -112,5 +114,6 @@ export const transactionLabels: Record<Language, TransactionLabels> = {
     saveTransaction: "Lưu giao dịch",
     category: "Quỹ",
     categoryPlaceholder: "Chọn quỹ để dùng ngân sách...",
+    clearCategory: "Xóa quỹ",
   },
 };

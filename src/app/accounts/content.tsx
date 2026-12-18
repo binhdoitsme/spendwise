@@ -1,7 +1,10 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { AccountBasicDto } from "@/modules/accounts/application/dto/dtos.types";
+import {
+  AccountBasicDto,
+  AccountDetailedDto,
+} from "@/modules/accounts/application/dto/dtos.types";
 import { AccountApi } from "@/modules/accounts/presentation/api/account.api";
 import { AccountFormValues } from "@/modules/accounts/presentation/components/account-form";
 import { AccountCard } from "@/modules/accounts/presentation/components/account-item";
@@ -16,6 +19,7 @@ import {
 } from "@/modules/accounts/presentation/components/account-commands";
 import { AxiosError } from "axios";
 import { Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useLoader } from "../loader.context";
@@ -27,18 +31,41 @@ export function MyAccountPageContent({
 }) {
   const [dialog, setDialog] = useState<AccountDialogType>({ type: null });
   const [open, setOpen] = useState(false);
+  // Cards hidden optimistically after a successful delete, until the
+  // server refresh delivers new props.
+  const [removedIds, setRemovedIds] = useState<string[]>([]);
   const api = useMemo(() => new AccountApi(), []);
+  const router = useRouter();
   const { loadingStart, loadingEnd } = useLoader();
   const { language } = useI18n();
   const labels = accountPageLabels[language];
+
+  // New server props supersede the optimistic removals.
+  const [lastAccounts, setLastAccounts] = useState(accounts);
+  if (accounts !== lastAccounts) {
+    setLastAccounts(accounts);
+    setRemovedIds([]);
+  }
+
+  const visibleAccounts = accounts.filter(
+    ({ id }) => !removedIds.includes(id)
+  );
 
   const handleDelete = (account: AccountBasicDto) => async () => {
     try {
       await api.deleteAccount(account.id);
       setDialog({ type: null });
       setOpen(false);
+      // Hide the card right away; router.refresh replaces the list shortly.
+      setRemovedIds((ids) => [...ids, account.id]);
+      router.refresh();
     } catch (err) {
       console.error(err);
+      // 409 = the account is still linked to a journal or has transactions.
+      if (err instanceof AxiosError && err.response?.status === 409) {
+        toast.error(labels.accountInUse);
+        return;
+      }
       toast.error(labels.failedToDelete);
     }
   };
@@ -49,6 +76,7 @@ export function MyAccountPageContent({
       await api.createAccount(values);
       setDialog({ type: null });
       setOpen(false);
+      router.refresh();
     } catch (err) {
       console.error(err);
       const errMessage =
@@ -61,17 +89,36 @@ export function MyAccountPageContent({
     }
   };
 
+  const handleEditAccount = (account: AccountDetailedDto) => {
+    return async (values: AccountFormValues) => {
+      loadingStart();
+      try {
+        await api.editAccount(account.id, values);
+        setDialog({ type: null });
+        setOpen(false);
+        router.refresh();
+      } catch (err) {
+        console.error(err);
+        toast.error(`${labels.failedToCreate} ${(err as Error).message}`);
+      } finally {
+        loadingEnd();
+      }
+    };
+  };
+
   // Dialog open helpers
   const showNewAccountDialog = () => {
     setDialog({ type: "new" });
     setOpen(true);
   };
-  const showViewAccountDialog = (account: AccountBasicDto) => {
-    setDialog({ type: "view", account });
+  const showViewAccountDialog = async (account: AccountBasicDto) => {
+    const detailedAccount = await api.getAccount(account.id);
+    setDialog({ type: "view", account: detailedAccount });
     setOpen(true);
   };
-  const showEditAccountDialog = (account: AccountBasicDto) => {
-    setDialog({ type: "edit", account });
+  const showEditAccountDialog = async (account: AccountBasicDto) => {
+    const detailedAccount = await api.getAccount(account.id);
+    setDialog({ type: "edit", account: detailedAccount });
     setOpen(true);
   };
   const showConfirmDeleteAccountDialog = (account: AccountBasicDto) => {
@@ -93,7 +140,7 @@ export function MyAccountPageContent({
           <Plus /> {labels.newAccount}
         </Button>
       </div>
-      {accounts.map((account) => (
+      {visibleAccounts.map((account) => (
         <AccountCard
           language={language}
           key={account.id}
@@ -116,6 +163,11 @@ export function MyAccountPageContent({
             dialogType={dialog.type}
             account={"account" in dialog ? dialog.account : undefined}
             onCreate={handleCreateAccount}
+            onEdit={
+              dialog.type === "edit" && "account" in dialog
+                ? handleEditAccount(dialog.account)
+                : undefined
+            }
             onDelete={
               "account" in dialog ? handleDelete(dialog.account) : undefined
             }

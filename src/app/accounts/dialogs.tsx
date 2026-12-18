@@ -1,7 +1,10 @@
 import { Localizable } from "@/components/common/i18n";
 import { Button } from "@/components/ui/button";
 import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AccountBasicDto } from "@/modules/accounts/application/dto/dtos.types";
+import {
+  AccountBasicDto,
+  AccountDetailedDto,
+} from "@/modules/accounts/application/dto/dtos.types";
 import {
   AccountForm,
   AccountFormValues,
@@ -10,15 +13,16 @@ import { AccountPageLabels } from "./labels";
 
 export type AccountDialogType =
   | { type: "new" }
-  | { type: "view"; account: AccountBasicDto }
-  | { type: "edit"; account: AccountBasicDto }
+  | { type: "view"; account: AccountDetailedDto }
+  | { type: "edit"; account: AccountDetailedDto }
   | { type: "delete"; account: AccountBasicDto }
   | { type: null };
 
 interface AccountDialogContentProps extends Localizable {
   dialogType: AccountDialogType["type"];
-  account?: AccountBasicDto;
+  account?: AccountBasicDto | AccountDetailedDto;
   onCreate: (values: AccountFormValues) => void | Promise<void>;
+  onEdit?: (values: AccountFormValues) => void | Promise<void>;
   onDelete?: (account: AccountBasicDto) => void | Promise<void>;
   onClose: () => void;
   labels: AccountPageLabels;
@@ -28,6 +32,7 @@ export function AccountDialogContent({
   dialogType,
   account,
   onCreate,
+  onEdit,
   onDelete,
   onClose,
   language,
@@ -58,6 +63,7 @@ export function AccountDialogContent({
           className="h-full mt-2"
           initialValues={account as unknown as AccountFormValues}
           onSubmit={() => {}}
+          disabled
         />
       </>
     );
@@ -72,7 +78,7 @@ export function AccountDialogContent({
           language={language}
           className="h-full mt-2"
           initialValues={account as unknown as AccountFormValues}
-          onSubmit={() => {}}
+          onSubmit={(values) => onEdit?.(values)}
         />
       </>
     );

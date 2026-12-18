@@ -10,6 +10,7 @@ export interface AccountPageLabels {
   yes: string;
   no: string;
   failedToDelete: string;
+  accountInUse: string;
   failedToCreate: string;
 }
 
@@ -24,6 +25,8 @@ export const accountPageLabels: Record<Language, AccountPageLabels> = {
     yes: "Yes",
     no: "No",
     failedToDelete: "Failed to delete account!",
+    accountInUse:
+      "This account is still used by a journal or has transactions. Unlink it first.",
     failedToCreate: "Failed to create account:",
   },
   vi: {
@@ -36,6 +39,8 @@ export const accountPageLabels: Record<Language, AccountPageLabels> = {
     yes: "Có",
     no: "Không",
     failedToDelete: "Xóa tài khoản thất bại!",
+    accountInUse:
+      "Tài khoản này vẫn đang được một sổ chi tiêu sử dụng hoặc có giao dịch. Hãy gỡ liên kết trước.",
     failedToCreate: "Tạo tài khoản thất bại:",
   },
 };

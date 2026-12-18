@@ -8,6 +8,8 @@ export interface JournalDetailsPageLabels {
   transactions: string;
   accounts: string;
   access: string;
+  spendingCategories: string;
+  noSpendingCategories: string;
 
   invite: string;
   usersWithAccess: string;
@@ -50,6 +52,8 @@ export interface JournalDetailsPageLabels {
   filterByAccount: string;
 
   addCategory: string;
+
+  refreshJournalFailed: string;
 }
 
 export const journalDetailsPageLabels: Record<
@@ -63,6 +67,8 @@ export const journalDetailsPageLabels: Record<
     transactions: "Transactions",
     accounts: "Accounts",
     access: "Access",
+    spendingCategories: "Spending Categories",
+    noSpendingCategories: "No spending categories yet.",
     invite: "Invite",
     usersWithAccess: "Users with access",
     shareWithOthers: "Share with others",
@@ -101,6 +107,8 @@ export const journalDetailsPageLabels: Record<
     creditRepayment: "Credit Repayment",
     filterByAccount: "Filter by Account",
     addCategory: "Add Category",
+    refreshJournalFailed:
+      "Could not refresh the journal. Showing cached data.",
   },
   vi: {
     title: "Sổ chi tiêu",
@@ -109,6 +117,8 @@ export const journalDetailsPageLabels: Record<
     transactions: "Giao dịch",
     accounts: "Tài khoản",
     access: "Quyền truy cập",
+    spendingCategories: "Quỹ chi tiêu",
+    noSpendingCategories: "Chưa có quỹ chi tiêu nào.",
     invite: "Mời",
     usersWithAccess: "Được chia sẻ với",
     shareWithOthers: "Chia sẻ sổ chi tiêu",
@@ -147,5 +157,7 @@ export const journalDetailsPageLabels: Record<
     creditRepayment: "Thanh toán tín dụng",
     filterByAccount: "Lọc theo tài khoản",
     addCategory: "Thêm quỹ",
+    refreshJournalFailed:
+      "Không thể làm mới sổ chi tiêu. Đang hiển thị dữ liệu đã lưu.",
   },
 };

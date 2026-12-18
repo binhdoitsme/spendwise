@@ -29,7 +29,17 @@ export const JournalListProvider: React.FC<{
   initialState: JournalBasicDto[];
   children: React.ReactNode;
 }> = ({ initialState, children }) => {
+  // The server layout re-renders on every navigation (router.refresh, sign-in)
+  // and hands us a fresh list. Mirroring it into state kept the FIRST list
+  // forever - an empty list from a signed-out render stayed empty even after
+  // signing in. Adjusting during render (React's "derive state from props"
+  // pattern) adopts each new list without an effect-induced extra paint.
   const [journals, setJournals] = useState(initialState);
+  const [syncedFrom, setSyncedFrom] = useState(initialState);
+  if (initialState !== syncedFrom) {
+    setSyncedFrom(initialState);
+    setJournals(initialState);
+  }
 
   return (
     <JournalListContext.Provider value={{ journals, setJournals }}>

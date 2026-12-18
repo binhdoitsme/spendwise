@@ -105,7 +105,9 @@ export function mapAccountFromDomain(
     type: account.type,
     name: account.name,
     userId: account.userId.value,
+    isActive: account.isActive,
     createdAt: account.createdAt.toJSDate(),
+    updatedAt: DateTime.utc().toJSDate(),
   };
 
   switch (account.type) {
@@ -116,6 +118,7 @@ export function mapAccountFromDomain(
         last4: null,
         statementDay: null,
         gracePeriodInDays: null,
+        creditExpirationDate: null,
         limit: null,
         loanStartDate: null,
         loanEndDate: null,
@@ -130,6 +133,7 @@ export function mapAccountFromDomain(
         last4: data.last4,
         statementDay: null,
         gracePeriodInDays: null,
+        creditExpirationDate: null,
         limit: null,
         loanStartDate: null,
         loanEndDate: null,
@@ -145,6 +149,7 @@ export function mapAccountFromDomain(
         last4: data.last4,
         statementDay: data.statementDay,
         gracePeriodInDays: data.gracePeriodInDays,
+        creditExpirationDate: data.expiration.toJSDate(),
         limit: data.limit ?? null,
         loanStartDate: null,
         loanEndDate: null,
@@ -160,6 +165,7 @@ export function mapAccountFromDomain(
         last4: null,
         statementDay: null,
         gracePeriodInDays: null,
+        creditExpirationDate: null,
         limit: null,
         loanStartDate: (data.loanStartDate as DateTime).toJSDate(),
         loanEndDate: (data.loanEndDate as DateTime).toJSDate(),

@@ -78,6 +78,7 @@ export function TransactionTabV2({
   language,
   labels,
   journalApi,
+  handleRefreshJournal,
   ...props
 }: {
   journal: IndexedDbJournal;
@@ -89,6 +90,7 @@ export function TransactionTabV2({
   labels: JournalDetailsPageLabels;
   authContext: { user?: { email?: string } };
   accountSummary: AccountSummaryDto;
+  handleRefreshJournal: () => void | Promise<void>;
 }) {
   const [month, setMonth] = useState(DateTime.now().startOf("month"));
   const {
@@ -118,6 +120,7 @@ export function TransactionTabV2({
   } = useJournalActions({
     journal,
     labels: labels as unknown as Record<string, string>,
+    handleRefreshJournal,
   });
 
   const selectableAccounts =
@@ -125,6 +128,9 @@ export function TransactionTabV2({
       .map(({ ownerId, displayName, accountId }) => ({
         name: displayName,
         accountId,
+        isActive:
+          journal.accounts.find((account) => account.accountId === accountId)
+            ?.isActive ?? true,
         ownerId,
       }))
       .reduce(
@@ -342,6 +348,79 @@ export function TransactionTabV2({
             isNavigatingMonth={false}
           />
         )}
+        <Card className="gap-3">
+          <CardHeader>
+            <CardTitle className="text-md flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <ChartNoAxesCombined /> {labels.spendingCategories}
+              </span>
+              <Dialog
+                open={isAddingCategory}
+                onOpenChange={setIsAddingCategory}
+              >
+                <DialogTrigger asChild>
+                  <Button variant="outline">
+                    <Plus /> {labels.addCategory}
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogTitle>
+                    <DialogHeader>{labels.addCategory}</DialogHeader>
+                  </DialogTitle>
+                  <SpendingCategoryForm
+                    isLoading={isSavingCategory}
+                    language={language}
+                    onSubmit={async (data) => {
+                      setIsSavingCategory(true);
+                      await spendingCategoryApi
+                        .createSpendingCategory(journal.id, {
+                          name: data.name,
+                          limit: data.limit,
+                          currency: journal.currency as ISOCurrency,
+                        })
+                        .then(() => {
+                          toast.success("Category created successfully!");
+                          setIsAddingCategory(false);
+                          setIsSavingCategory(false);
+                        });
+                    }}
+                  />
+                </DialogContent>
+              </Dialog>
+            </CardTitle>
+          </CardHeader>
+          <Separator />
+          <CardContent className="space-y-4">
+            {spendingCategories.length ? (
+              spendingCategories.map((category) => (
+                <SpendingCategory
+                  key={category.id}
+                  language={language}
+                  category={category}
+                  spent={category.monthlySpent[month.toFormat("yyyyMM")]}
+                  handleDelete={async (categoryId) => {
+                    await spendingCategoryApi
+                      .deleteSpendingCategory(journal.id, categoryId)
+                      .then(() => {
+                        setSpendingCategories((categories) =>
+                          categories.filter((cat) => cat.id !== categoryId)
+                        );
+                        toast.success("Category deleted successfully!");
+                      })
+                      .catch((error) => {
+                        toast.error(`Error deleting category: ${error}`);
+                      });
+                  }}
+                />
+              ))
+            ) : (
+              <p className="text-sm italic text-muted-foreground">
+                {labels.noSpendingCategories}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
         {!accountSummary?.upcomingDues?.length &&
         !accountSummary?.monthlySpends?.length ? (
           <div className="text-center text-muted-foreground">
@@ -351,80 +430,36 @@ export function TransactionTabV2({
           <>
             <Card className="gap-3">
               <CardHeader>
-                <CardTitle className="text-md flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <ChartNoAxesCombined />{" "}
-                    {labels.usageWithinMonth(
-                      month.setLocale(language).toLocaleString({
-                        month: "long",
-                        year: "numeric",
-                      })
-                    )}
-                  </div>
-                  <Dialog
-                    open={isAddingCategory}
-                    onOpenChange={setIsAddingCategory}
-                  >
-                    <DialogTrigger asChild>
-                      <Button variant="outline">
-                        <Plus /> {labels.addCategory}
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                      <DialogTitle>
-                        <DialogHeader>{labels.addCategory}</DialogHeader>
-                      </DialogTitle>
-                      <SpendingCategoryForm
-                        isLoading={isSavingCategory}
-                        language={language}
-                        onSubmit={async (data) => {
-                          setIsSavingCategory(true);
-                          await spendingCategoryApi
-                            .createSpendingCategory(journal.id, {
-                              name: data.name,
-                              limit: data.limit,
-                              currency: journal.currency as ISOCurrency,
-                            })
-                            .then(() => {
-                              toast.success("Category created successfully!");
-                              setIsAddingCategory(false);
-                              setIsSavingCategory(false);
-                            });
-                        }}
-                      />
-                    </DialogContent>
-                  </Dialog>
+                <CardTitle className="text-md flex items-center gap-2">
+                  <ChartNoAxesCombined />{" "}
+                  {labels.usageWithinMonth(
+                    month.setLocale(language).toLocaleString({
+                      month: "long",
+                      year: "numeric",
+                    })
+                  )}
                 </CardTitle>
               </CardHeader>
               <Separator />
               <CardContent className="space-y-4">
-                {spendingCategories?.map((category) => (
-                  <SpendingCategory
-                    key={category.id}
-                    language={language}
-                    category={category}
-                    spent={category.monthlySpent[month.toFormat("yyyyMM")]}
-                    handleDelete={async (categoryId) => {
-                      await spendingCategoryApi
-                        .deleteSpendingCategory(journal.id, categoryId)
-                        .then(() => {
-                          setSpendingCategories((categories) =>
-                            categories.filter((cat) => cat.id !== categoryId)
-                          );
-                          toast.success("Category deleted successfully!");
-                        })
-                        .catch((error) => {
-                          toast.error(`Error deleting category: ${error}`);
-                        });
-                    }}
-                  />
-                ))}
+                {accountSummary?.monthlySpends?.length ? (
+                  accountSummary.monthlySpends.map((spend, index) => (
+                    <div key={index} className="flex justify-between text-sm">
+                      <span>{spend.account.displayName}</span>
+                      <span>
+                        {spend.spentAmount.amount} {spend.spentAmount.currency}
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <Skeleton className="h-[4rem] w-full col-span-1 rounded-xl" />
+                )}
               </CardContent>
             </Card>
 
             <Card className="gap-3">
               <CardHeader>
-                <CardTitle className="text-md flex gap-2 items-center">
+                <CardTitle className="text-md flex items-center gap-2">
                   <CalendarClock /> {labels.upcomingDues}
                 </CardTitle>
               </CardHeader>

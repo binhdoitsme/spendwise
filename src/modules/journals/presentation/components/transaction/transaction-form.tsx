@@ -29,7 +29,7 @@ import {
 } from "@/modules/journals/application/dto/dtos.types";
 import { SpendingCategoryDto } from "@/modules/shared/application/dto/dtos.types";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { transactionFormSchema, TransactionFormSchema } from "../forms";
@@ -40,6 +40,7 @@ import { transactionLabels } from "./labels";
 export interface AccountSelectProps {
   accountId: string;
   name: string;
+  isActive: boolean;
 }
 
 export interface TransactionFormProps extends Localizable {
@@ -92,7 +93,7 @@ export function TransactionForm({
       : {
           title: "",
           amount: undefined,
-          date: undefined,
+          date: new Date(),
           account: "",
           tags: [],
           type: "EXPENSE",
@@ -102,6 +103,7 @@ export function TransactionForm({
   });
   const paidByUser = form.watch("paidBy");
   const account = form.watch("account");
+  const watchedCategoryId = form.watch("categoryId");
 
   useEffect(() => {
     if (
@@ -231,19 +233,39 @@ export function TransactionForm({
               <FormItem>
                 <FormLabel>{labels.category}</FormLabel>
                 <FormControl>
-                  <Select {...field} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder={labels.categoryPlaceholder} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {/** TODO: get list of spending categories */}
-                      {categories?.map(({ id, name }) => (
-                        <SelectItem key={id} value={id}>
-                          {name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="flex items-center gap-2">
+                    <Select
+                      {...field}
+                      value={field.value ?? ""}
+                      onValueChange={field.onChange}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue
+                          placeholder={labels.categoryPlaceholder}
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {/** TODO: get list of spending categories */}
+                        {categories?.map(({ id, name }) => (
+                          <SelectItem key={id} value={id}>
+                            {name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {watchedCategoryId && !isReadonly && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={labels.clearCategory}
+                        disabled={field.disabled}
+                        onClick={() => field.onChange(undefined)}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -304,13 +326,16 @@ export function TransactionForm({
                         </Button>
                       )}
                       {paidByUser &&
-                        accounts[paidByUser ?? transaction?.paidBy]?.map(
-                          ({ accountId, name }) => (
-                            <SelectItem key={accountId} value={accountId}>
-                              {name}
-                            </SelectItem>
+                        accounts[paidByUser ?? transaction?.paidBy]
+                          ?.filter(
+                            ({ accountId, isActive }) =>
+                              isActive || transaction?.accountId === accountId
                           )
-                        )}
+                          .map(({ accountId, name, isActive }) => (
+                            <SelectItem key={accountId} value={accountId}>
+                              {name} {!isActive ? "(inactive)" : ""}
+                            </SelectItem>
+                          ))}
                     </SelectContent>
                   </Select>
                 </FormControl>

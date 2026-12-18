@@ -3,13 +3,7 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ChangeEvent,
-} from "react";
+import { useCallback, useRef, useState, type ChangeEvent } from "react";
 
 interface CurrencyInputProps {
   label?: string;
@@ -36,9 +30,12 @@ export function CurrencyInput({
   currencyCode,
   showCurrencySymbol = true,
 }: CurrencyInputProps) {
-  const [displayValue, setDisplayValue] = useState("");
+  // Track edits by the raw value they were made from, so the formatted text
+  // can be derived during render instead of synced by effects.
+  const [edited, setEdited] = useState<{ from: number; text: string } | null>(
+    null
+  );
   const inputRef = useRef<HTMLInputElement>(null);
-  const [cursorPosition, setCursorPosition] = useState<number | null>(null);
 
   // Get locale-specific separators
   const getFormatters = () => {
@@ -91,12 +88,10 @@ export function CurrencyInput({
     return Number(val.replace(/[^0-9]/g, ""));
   };
 
-  // Initialize display value
-  useEffect(() => {
-    if (value !== undefined) {
-      setDisplayValue(formatValue(value));
-    }
-  }, [locale, value, formatValue]);
+  // Derived during render: the user's latest edit wins, otherwise the prop.
+  // A stale edit (the value prop changed underneath) is ignored.
+  const displayValue =
+    edited && edited.from === value ? edited.text : formatValue(value);
 
   // Handle input changes
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -109,9 +104,9 @@ export function CurrencyInput({
     // Convert to number
     const numericValue = parseFormattedValue(rawValue);
 
-    // Format the number and update the state
+    // Format the number and record the edit
     const newFormattedValue = formatValue(numericValue);
-    setDisplayValue(newFormattedValue);
+    setEdited({ from: numericValue, text: newFormattedValue });
 
     // Calculate cursor position adjustment
     if (newCursorPosition !== null) {
@@ -135,9 +130,15 @@ export function CurrencyInput({
       ).length;
 
       // Adjust cursor position based on the difference in thousand separators
-      setCursorPosition(
-        newCursorPosition + (newSeparatorCount - oldSeparatorCount)
-      );
+      const nextCursor =
+        newCursorPosition + (newSeparatorCount - oldSeparatorCount);
+      // Restore cursor after React updates the input
+      requestAnimationFrame(() => {
+        if (inputRef.current) {
+          inputRef.current.selectionStart = nextCursor;
+          inputRef.current.selectionEnd = nextCursor;
+        }
+      });
     }
 
     // Call the onChange callback with the numeric value
@@ -145,15 +146,6 @@ export function CurrencyInput({
       onChange(numericValue);
     }
   };
-
-  // Restore cursor position after React updates the input
-  useEffect(() => {
-    if (inputRef.current && cursorPosition !== null) {
-      inputRef.current.selectionStart = cursorPosition;
-      inputRef.current.selectionEnd = cursorPosition;
-      setCursorPosition(null);
-    }
-  }, [displayValue, cursorPosition]);
 
   return (
     <div className={cn("space-y-2", className)}>

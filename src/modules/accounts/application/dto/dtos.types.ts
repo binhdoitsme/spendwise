@@ -2,6 +2,7 @@ export type BaseAccountInput = {
   name: string;
   type: string;
   userId: string;
+  isActive?: boolean;
 };
 
 export type CashAccountInput = BaseAccountInput & {
@@ -20,7 +21,7 @@ export type CreditAccountInput = BaseAccountInput & {
   last4: string;
   statementDay: number;
   gracePeriodInDays: number;
-  expiration: Date;
+  expiration?: Date | string;
   limit?: number;
   remainingLimit?: number;
 };
@@ -28,8 +29,8 @@ export type CreditAccountInput = BaseAccountInput & {
 export type LoanAccountInput = BaseAccountInput & {
   type: "loan";
   bankName: string;
-  loanStartDate: Date; // ISO format
-  loanEndDate: Date;
+  loanStartDate: Date | string; // ISO format
+  loanEndDate: Date | string;
   originalAmount: number;
 };
 
@@ -39,9 +40,15 @@ export type AccountInput =
   | CreditAccountInput
   | LoanAccountInput;
 
+export type AccountEditInput = Partial<AccountInput> & {
+  id?: string;
+  isActive?: boolean;
+};
+
 export interface AccountBasicDto {
   id: string;
   type: "cash" | "debit" | "credit" | "loan";
+  isActive: boolean;
   displayName: string;
   owner: {
     userId: string;

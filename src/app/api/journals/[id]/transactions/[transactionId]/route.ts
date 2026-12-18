@@ -3,6 +3,7 @@ import { handleError } from "@/app/api/error-handler";
 import { getCurrentUserId } from "@/modules/auth/presentation/api/current-user";
 import { provideJournalServices } from "@/modules/journals/journal.module";
 import { NextRequest } from "next/server";
+import { invalidateJournalCache } from "../../../invalidate-journal-cache";
 
 // PATCH /journals/{id}/transactions/{transactionId} -- update transaction
 export async function PATCH(
@@ -10,14 +11,15 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string; transactionId: string }> }
 ) {
   const journalService = provideJournalServices();
-  const { transactionId } = await params;
+  const { id: journalId, transactionId } = await params;
   const userId = await getCurrentUserId(request.headers);
   if (!userId) {
     return unauthorized();
   }
   try {
     const body = (await request.json()) as Record<string, unknown>;
-    await journalService.editTransaction(transactionId, body);
+    await journalService.editTransaction(transactionId, body, userId);
+    invalidateJournalCache(journalId);
     return noContent();
   } catch (err) {
     return handleError(err);
@@ -30,13 +32,14 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string; transactionId: string }> }
 ) {
   const journalService = provideJournalServices();
-  const { transactionId } = await params;
+  const { id: journalId, transactionId } = await params;
   const userId = await getCurrentUserId(request.headers);
   if (!userId) {
     return unauthorized();
   }
   try {
     await journalService.deleteTransaction(userId, transactionId);
+    invalidateJournalCache(journalId);
     return noContent();
   } catch (err) {
     return handleError(err);

@@ -13,6 +13,7 @@ export abstract class JournalRepository {
   ): Promise<RichJournal | undefined>;
   abstract findByUser(userId: UserId): Promise<Journal[]>;
   abstract save(journal: Journal): Promise<void>;
+  abstract delete(journalId: JournalId): Promise<void>;
 }
 
 export interface TransactionSearchSpecs {

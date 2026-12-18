@@ -20,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { CalendarIcon, Check } from "lucide-react";
 import { DateTime } from "luxon";
-import { useCallback, useEffect, useState, type ChangeEvent } from "react";
+import { useCallback, useState, type ChangeEvent } from "react";
 
 interface DateInputProps {
   label?: string;
@@ -50,7 +50,8 @@ export function DateInput({
   dateFormat = "yyyy/MM/dd",
 }: DateInputProps) {
   const [date, setDate] = useState<Date | undefined>(value);
-  const [dateString, setDateString] = useState<string>("");
+  // null = not editing; a string means the user is mid-typing an invalid date
+  const [draftString, setDraftString] = useState<string | null>(null);
   const [internalError, setInternalError] = useState<boolean>(error);
   const [internalErrorMessage, setInternalErrorMessage] = useState<
     string | undefined
@@ -85,15 +86,16 @@ export function DateInput({
   const [selectedDay, setSelectedDay] = useState<number | undefined>(
     currentDay
   );
-  const [daysInMonth, setDaysInMonth] = useState<number[]>(
-    getDaysInMonth(selectedYear, selectedMonth)
-  );
+  // Derived during render instead of mirrored into state by effects
+  const daysInMonth = getDaysInMonth(selectedYear, selectedMonth);
   const [yearError, setYearError] = useState<boolean>(false);
+  const dateString = draftString ?? (date ? DateTime.fromJSDate(date).toFormat(dateFormat) : "");
 
   // Common function to update the date and call onChange
   const updateDate = useCallback(
     (newDate: Date | undefined) => {
       setDate(newDate);
+      setDraftString(null);
       if (onChange) {
         onChange(newDate);
       }
@@ -101,59 +103,54 @@ export function DateInput({
     [onChange]
   );
 
-  // Update the date string when the date changes
-  useEffect(() => {
-    if (date) {
-      setDateString(DateTime.fromJSDate(date).toFormat(dateFormat));
-      setSelectedYear(DateTime.fromJSDate(date).year);
-      setYearInputValue(DateTime.fromJSDate(date).year.toString());
-      setSelectedMonth(DateTime.fromJSDate(date).month);
-      setSelectedDay(DateTime.fromJSDate(date).day);
-    } else {
-      setDateString("");
+  // Keep the year/month/day picker in sync with a selected date, clamped to
+  // the month's length. Called from the actions that set a date, not an effect.
+  const syncPicker = useCallback((newDate: Date | undefined) => {
+    if (!newDate) {
       setSelectedYear(undefined);
       setYearInputValue("");
       setSelectedMonth(undefined);
       setSelectedDay(undefined);
+      return;
     }
-  }, [date, dateFormat]);
+    const parsed = DateTime.fromJSDate(newDate);
+    setSelectedYear(parsed.year);
+    setYearInputValue(parsed.year.toString());
+    setSelectedMonth(parsed.month);
+    setSelectedDay(Math.min(parsed.day, parsed.daysInMonth || 31));
+  }, []);
 
-  // Update days in month when year or month changes
-  useEffect(() => {
-    setDaysInMonth(getDaysInMonth(selectedYear, selectedMonth));
-
-    // If the selected day is greater than the days in the new month, adjust it
-    if (selectedDay && selectedYear && selectedMonth) {
-      const maxDays =
-        DateTime.utc(selectedYear, selectedMonth).daysInMonth || 31;
-      if (selectedDay > maxDays) {
-        setSelectedDay(maxDays);
-      }
-    }
-  }, [selectedYear, selectedMonth, selectedDay]);
-
-  // Update the date when year, month, or day changes
-  useEffect(() => {
-    if (selectedYear && selectedMonth && selectedDay) {
-      const newDate = DateTime.utc(
-        selectedYear,
-        selectedMonth,
-        selectedDay
-      ).toJSDate();
+  const selectDate = useCallback(
+    (newDate: Date | undefined) => {
       updateDate(newDate);
+      syncPicker(newDate);
+    },
+    [updateDate, syncPicker]
+  );
+
+  // When the year/month/day picker changes, rebuild the date (if complete)
+  const updatePicker = (year?: number, month?: number, day?: number) => {
+    setSelectedYear(year);
+    setSelectedMonth(month);
+    setSelectedDay(day);
+    if (year && month && day) {
+      const maxDays = DateTime.utc(year, month).daysInMonth || 31;
+      const clampedDay = Math.min(day, maxDays);
+      setSelectedDay(clampedDay);
+      updateDate(DateTime.utc(year, month, clampedDay).toJSDate());
     }
-  }, [selectedYear, selectedMonth, selectedDay, updateDate]);
+  };
 
   // Update the date from the calendar
   const handleCalendarSelect = (selectedDate: Date | undefined) => {
-    updateDate(selectedDate);
+    selectDate(selectedDate);
     setOpen(false);
   };
 
   // Update the date from the text input
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const inputValue = e.target.value;
-    setDateString(inputValue);
+    setDraftString(inputValue);
 
     // Try to parse the date
     const parsedDate = DateTime.fromFormat(inputValue, dateFormat);
@@ -182,7 +179,7 @@ export function DateInput({
       yearValue >= yearRange.start &&
       yearValue <= yearRange.end
     ) {
-      setSelectedYear(yearValue);
+      updatePicker(yearValue, selectedMonth, selectedDay);
       setYearError(false);
     } else {
       setYearError(true);
@@ -191,12 +188,12 @@ export function DateInput({
 
   // Handle month selection
   const handleMonthChange = (month: string) => {
-    setSelectedMonth(Number.parseInt(month));
+    updatePicker(selectedYear, Number.parseInt(month), selectedDay);
   };
 
   // Handle day selection
   const handleDayChange = (day: string) => {
-    setSelectedDay(Number.parseInt(day));
+    updatePicker(selectedYear, selectedMonth, Number.parseInt(day));
   };
 
   // Format month name

@@ -27,7 +27,7 @@ class _SpendwiseDexie extends Dexie {
 
   constructor() {
     super("SpendWise");
-    this.version(1).stores({
+    this.version(2).stores({
       transactions:
         "id, accountId, amount, date, notes, paidBy, status, tags, title, type, categoryId, journalId",
       journals:
@@ -38,3 +38,16 @@ class _SpendwiseDexie extends Dexie {
 
 export type SpendwiseDexie = _SpendwiseDexie;
 export const spendwiseIDb: SpendwiseDexie = new _SpendwiseDexie();
+
+/**
+ * Clear the offline cache and leave the connection ready for reuse.
+ *
+ * db.delete() closes the connection and disables auto-open, so the
+ * singleton would reject every later operation with DatabaseClosedError
+ * (e.g. after signing out and back in). Reopening restores auto-open.
+ */
+export async function resetSpendwiseIDb(): Promise<void> {
+  spendwiseIDb.close();
+  await spendwiseIDb.delete();
+  await spendwiseIDb.open();
+}

@@ -37,6 +37,8 @@ describe("JournalMapping", () => {
       requiresApproval: false,
       isArchived: false,
       createdAt: DateTime.utc(),
+      updatedAt: DateTime.utc(),
+      repayments: [],
     });
     expect(journal).toBeInstanceOf(Journal);
     expect(journal.id.value).toBe("journal-id");
@@ -140,6 +142,8 @@ describe("Journal", () => {
         requiresApproval: false,
         isArchived: false,
         createdAt: DateTime.utc(),
+        updatedAt: DateTime.utc(),
+        repayments: [],
       });
       expect(journal.equals(journal2)).toBeTruthy();
     });
@@ -157,6 +161,8 @@ describe("Journal", () => {
         requiresApproval: false,
         isArchived: false,
         createdAt: DateTime.utc(),
+        updatedAt: DateTime.utc(),
+        repayments: [],
       });
       expect(journal.equals(journal2)).toBeFalsy();
     });
@@ -217,6 +223,45 @@ describe("Journal", () => {
       expect(() => {
         journal.unlinkAccount(accountId);
       }).toThrow();
+    });
+
+    it("should bump updatedAt when an account is linked", () => {
+      const past = DateTime.utc().minus({ days: 1 });
+      journal.updated(past);
+      journal.linkAccount(new AccountId("account-id"), new UserId("owner-id"));
+      expect(journal.updatedAt.toMillis()).toBeGreaterThan(past.toMillis());
+    });
+
+    it("should bump updatedAt when an account is unlinked", () => {
+      const accountId = new AccountId("account-id");
+      journal.linkAccount(accountId, new UserId("owner-id"));
+      const past = DateTime.utc().minus({ days: 1 });
+      journal.updated(past);
+      journal.unlinkAccount(accountId);
+      expect(journal.updatedAt.toMillis()).toBeGreaterThan(past.toMillis());
+    });
+  });
+
+  describe("archive", () => {
+    it("should archive the journal and bump updatedAt", () => {
+      const past = DateTime.utc().minus({ days: 1 });
+      journal.updated(past);
+
+      journal.archive();
+
+      expect(journal.isArchived).toBe(true);
+      expect(journal.updatedAt.toMillis()).toBeGreaterThan(past.toMillis());
+    });
+
+    it("should unarchive the journal and bump updatedAt", () => {
+      journal.archive();
+      const past = DateTime.utc().minus({ days: 1 });
+      journal.updated(past);
+
+      journal.unarchive();
+
+      expect(journal.isArchived).toBe(false);
+      expect(journal.updatedAt.toMillis()).toBeGreaterThan(past.toMillis());
     });
   });
 });

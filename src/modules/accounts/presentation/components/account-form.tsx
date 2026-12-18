@@ -2,6 +2,7 @@
 
 import { Localizable } from "@/components/common/i18n";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Form,
   FormControl,
@@ -28,25 +29,30 @@ export const accountFormSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("cash"),
     name: z.string().min(1),
+    isActive: z.boolean().optional(),
   }),
   z.object({
     type: z.literal("debit"),
     name: z.string().min(1),
+    isActive: z.boolean().optional(),
     bankName: z.string().min(1),
     last4: z.string().length(4),
   }),
   z.object({
     type: z.literal("credit"),
     name: z.string().min(1),
+    isActive: z.boolean().optional(),
     bankName: z.string().min(1),
     last4: z.string().length(4),
     statementDay: z.number().min(1).max(28),
     gracePeriodInDays: z.number().min(1).max(60),
+    expiration: z.string().optional(),
     limit: z.number().optional(),
   }),
   z.object({
     type: z.literal("loan"),
     name: z.string().min(1),
+    isActive: z.boolean().optional(),
     bankName: z.string().min(1),
     loanStartDate: z.string(),
     loanEndDate: z.string(),
@@ -75,6 +81,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
     defaultValues: initialValues ?? {
       type: "cash",
       name: "",
+      isActive: true,
     },
     disabled,
   });
@@ -115,8 +122,29 @@ export const AccountForm: React.FC<AccountFormProps> = ({
               <FormItem>
                 <FormLabel>{labels.accountName}</FormLabel>
                 <FormControl>
-                  <Input placeholder={labels.myWalletPlaceholder} {...field} />
+                  <Input
+                    placeholder={labels.myWalletPlaceholder}
+                    {...field}
+                    value={field.value ?? ""}
+                  />
                 </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="isActive"
+            render={({ field }) => (
+              <FormItem className="flex flex-row items-center gap-2 space-y-0">
+                <FormControl>
+                  <Checkbox
+                    checked={field.value ?? true}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+                <FormLabel>Active</FormLabel>
                 <FormMessage />
               </FormItem>
             )}
@@ -133,6 +161,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                     <Input
                       placeholder={labels.bankNamePlaceholder}
                       {...field}
+                      value={field.value ?? ""}
                     />
                   </FormControl>
                   <FormMessage />
@@ -153,6 +182,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                       placeholder={labels.last4Placeholder}
                       maxLength={4}
                       {...field}
+                      value={field.value ?? ""}
                     />
                   </FormControl>
                   <FormMessage />
@@ -225,8 +255,28 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                       <Input
                         type="number"
                         placeholder={labels.limitPlaceholder}
-                        {...field}
+                        value={field.value ?? ""}
+                        onChange={(e) =>
+                          field.onChange(
+                            e.target.value === ""
+                              ? undefined
+                              : Number(e.target.value)
+                          )
+                        }
                       />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="expiration"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Expiration</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} value={field.value ?? ""} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -248,6 +298,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                         type="date"
                         placeholder={labels.loanStartDatePlaceholder}
                         {...field}
+                        value={field.value ?? ""}
                       />
                     </FormControl>
                     <FormMessage />
@@ -265,6 +316,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                         type="date"
                         placeholder={labels.loanEndDatePlaceholder}
                         {...field}
+                        value={field.value ?? ""}
                       />
                     </FormControl>
                     <FormMessage />
@@ -283,6 +335,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                         step="0.01"
                         placeholder={labels.originalAmountPlaceholder}
                         {...field}
+                        value={field.value ?? ""}
                       />
                     </FormControl>
                     <FormMessage />

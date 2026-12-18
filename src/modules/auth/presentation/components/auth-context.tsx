@@ -1,7 +1,15 @@
 "use client";
 
+import { registerSessionExpiredHandler } from "@/lib/api-client";
 import { UserBasicDto } from "@/modules/users/application/dto/dtos.types";
-import { createContext, ReactNode, useContext, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  createContext,
+  ReactNode,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 
 interface AuthContextProps {
   user?: UserBasicDto;
@@ -18,6 +26,16 @@ export const AuthProvider = ({
   initialUser?: UserBasicDto;
 }) => {
   const [user, setUser] = useState<UserBasicDto | undefined>(initialUser);
+  const router = useRouter();
+
+  // A failed token refresh means the session is over: clear the user and
+  // go to sign-in. The offline cache is deliberately kept.
+  useEffect(() => {
+    registerSessionExpiredHandler(() => {
+      setUser(undefined);
+      router.push("/auth/sign-in");
+    });
+  }, [router]);
 
   return (
     <AuthContext.Provider value={{ user, setUser }}>
