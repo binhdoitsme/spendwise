@@ -26,6 +26,7 @@ const account: AccountBasicDto = {
   id: "acc-1",
   type: "cash",
   isActive: true,
+  status: "active",
   displayName: "Wallet",
   owner: {
     userId: "u1",

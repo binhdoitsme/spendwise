@@ -16,6 +16,7 @@ export function mapAccountToBasicDto(
     id: account.id.value,
     type: account.type,
     isActive: account.isActive,
+    status: account.getStatus(),
     owner: {
       userId: user.id.value,
       firstName: user.firstName,

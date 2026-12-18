@@ -1,3 +1,5 @@
+import { AccountStatus } from "../../domain/account";
+
 export type BaseAccountInput = {
   name: string;
   type: string;
@@ -49,6 +51,7 @@ export interface AccountBasicDto {
   id: string;
   type: "cash" | "debit" | "credit" | "loan";
   isActive: boolean;
+  status: AccountStatus;
   displayName: string;
   owner: {
     userId: string;

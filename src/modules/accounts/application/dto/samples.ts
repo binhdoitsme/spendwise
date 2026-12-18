@@ -4,6 +4,7 @@ export const sampleAccounts = [
   {
     id: "acc_001",
     isActive: true,
+    status: "active",
     type: "cash",
     name: "Wallet",
     displayName: "Wallet",
@@ -18,6 +19,7 @@ export const sampleAccounts = [
   {
     id: "acc_002",
     isActive: true,
+    status: "active",
     type: "debit",
     name: "My Debit Card",
     displayName: "My Debit Card Vietcombank (**** 5678)",
@@ -34,6 +36,7 @@ export const sampleAccounts = [
   {
     id: "acc_003",
     isActive: true,
+    status: "active",
     type: "credit",
     name: "Visa Platinum",
     displayName: "Visa Platinum Techcombank (**** 9876)",
@@ -55,6 +58,7 @@ export const sampleAccounts = [
   {
     id: "acc_004",
     isActive: true,
+    status: "active",
     type: "loan",
     name: "Home Loan",
     displayName: "Home Loan TPBank",
