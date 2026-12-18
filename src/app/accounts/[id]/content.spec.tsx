@@ -3,6 +3,7 @@ import { AccountDetailedDto } from "@/modules/accounts/application/dto/dtos.type
 import { AccountTransactionDto } from "@/modules/journals/application/dto/dtos.types";
 import { AccountSummaryDto } from "@/modules/reports/application/dto/dtos.types";
 import { render, screen } from "@testing-library/react";
+import { DateTime } from "luxon";
 import { AccountDetailContent } from "./content";
 
 const expiredCard: AccountDetailedDto = {
@@ -94,6 +95,34 @@ describe("AccountDetailContent", () => {
       screen.getByText("Spending Summary").compareDocumentPosition(history) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
+  });
+
+  it("shows only dues that are still upcoming", () => {
+    const today = DateTime.now();
+    const due = (displayName: string, dueDate: DateTime) => ({
+      account: { id: "acc-1", displayName, type: "credit" },
+      statementPeriod: {
+        start: dueDate.minus({ months: 1 }).toISODate()!,
+        end: dueDate.minus({ days: 1 }).toISODate()!,
+      },
+      statementMonth: dueDate.toFormat("yyyyMM"),
+      dueDate: dueDate.toISODate()!,
+      dueAmount: { amount: 50000, currency: "VND" as const },
+      isPaidOff: false,
+    });
+
+    renderContent({
+      summary: {
+        monthlySpends: [],
+        upcomingDues: [
+          due("Past Due Card", today.minus({ days: 5 })),
+          due("Future Due Card", today.plus({ days: 5 })),
+        ],
+      },
+    });
+
+    expect(screen.queryByText("Past Due Card")).toBeNull();
+    expect(screen.getByText("Future Due Card")).toBeInTheDocument();
   });
 
   it("shows empty states when the card has no history", () => {

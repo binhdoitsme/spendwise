@@ -46,6 +46,13 @@ export function AccountDetailContent({
     return Array.from(groups.entries());
   }, [transactions]);
 
+  // The summary carries every statement period the card ever had; only
+  // periods whose due date has not passed are still "upcoming".
+  const today = DateTime.now().startOf("day");
+  const upcomingDues = summary.upcomingDues.filter(
+    ({ dueDate }) => DateTime.fromISO(dueDate).startOf("day") >= today
+  );
+
   return (
     <div className="w-full p-6 space-y-6">
       <div className="space-y-3">
@@ -80,8 +87,7 @@ export function AccountDetailContent({
         </CardHeader>
         <Separator />
         <CardContent className="space-y-4">
-          {summary.monthlySpends.length === 0 &&
-          summary.upcomingDues.length === 0 ? (
+          {summary.monthlySpends.length === 0 && upcomingDues.length === 0 ? (
             <p className="text-sm text-muted-foreground italic">
               {labels.noSummary}
             </p>
@@ -95,12 +101,12 @@ export function AccountDetailContent({
                   orientation="month"
                 />
               ))}
-              {summary.upcomingDues.length > 0 && (
+              {upcomingDues.length > 0 && (
                 <div className="space-y-2">
                   <h3 className="text-sm font-semibold">
                     {labels.upcomingDues}
                   </h3>
-                  {summary.upcomingDues.map((due, index) => (
+                  {upcomingDues.map((due, index) => (
                     <PaymentDueRow
                       key={index}
                       item={due}
