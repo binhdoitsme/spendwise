@@ -46,6 +46,67 @@ const renderPage = () =>
     </I18nProvider>
   );
 
+const inactiveAccount: AccountBasicDto = {
+  ...account,
+  id: "acc-2",
+  type: "debit",
+  isActive: false,
+  status: "inactive",
+  displayName: "Gym Card",
+};
+const expiredAccount: AccountBasicDto = {
+  ...account,
+  id: "acc-3",
+  type: "credit",
+  status: "expired",
+  displayName: "Old Visa",
+};
+
+const renderTiers = (accounts: AccountBasicDto[]) =>
+  render(
+    <I18nProvider language="en">
+      <LoaderProvider>
+        <MyAccountPageContent accounts={accounts} />
+      </LoaderProvider>
+    </I18nProvider>
+  );
+
+describe("MyAccountPageContent tiers", () => {
+  it("hides inactive and expired accounts behind the section toggle", () => {
+    renderTiers([account, inactiveAccount, expiredAccount]);
+
+    expect(screen.getByText("Wallet")).toBeInTheDocument();
+    expect(screen.queryByText("Gym Card")).toBeNull();
+    expect(screen.queryByText("Old Visa")).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /inactive accounts \(2\)/i })
+    );
+
+    expect(screen.getByText("Gym Card")).toBeInTheDocument();
+    expect(screen.getByText("Old Visa")).toBeInTheDocument();
+  });
+
+  it("labels an expired account", () => {
+    renderTiers([account, expiredAccount]);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /inactive accounts \(1\)/i })
+    );
+
+    expect(screen.getByText("Expired")).toBeInTheDocument();
+  });
+
+  it("links the active card to its detail page", () => {
+    renderTiers([account]);
+
+    expect(screen.getByRole("link", { name: "Wallet" })).toHaveAttribute(
+      "href",
+      "/accounts/acc-1"
+    );
+  });
+});
+
 describe("MyAccountPageContent deletion", () => {
   beforeEach(() => {
     (toast.error as jest.Mock).mockClear();

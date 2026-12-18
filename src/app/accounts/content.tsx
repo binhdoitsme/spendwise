@@ -17,8 +17,13 @@ import {
   editAccount,
   viewAccount,
 } from "@/modules/accounts/presentation/components/account-commands";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { AxiosError } from "axios";
-import { Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -49,6 +54,28 @@ export function MyAccountPageContent({
 
   const visibleAccounts = accounts.filter(
     ({ id }) => !removedIds.includes(id)
+  );
+  const activeAccounts = visibleAccounts.filter(
+    ({ status }) => status === "active"
+  );
+  const inactiveAccounts = visibleAccounts.filter(
+    ({ status }) => status !== "active"
+  );
+
+  const renderAccountCard = (account: AccountBasicDto) => (
+    <AccountCard
+      language={language}
+      key={account.id}
+      className="flex flex-row justify-between"
+      account={account}
+      titleHref={`/accounts/${account.id}`}
+      commands={[
+        viewAccount(language)(showViewAccountDialog),
+        editAccount(language)(showEditAccountDialog),
+        deleteAccount(language)(showConfirmDeleteAccountDialog),
+      ]}
+      layout="row"
+    />
   );
 
   const handleDelete = (account: AccountBasicDto) => async () => {
@@ -140,20 +167,21 @@ export function MyAccountPageContent({
           <Plus /> {labels.newAccount}
         </Button>
       </div>
-      {visibleAccounts.map((account) => (
-        <AccountCard
-          language={language}
-          key={account.id}
-          className="flex flex-row justify-between"
-          account={account}
-          commands={[
-            viewAccount(language)(showViewAccountDialog),
-            editAccount(language)(showEditAccountDialog),
-            deleteAccount(language)(showConfirmDeleteAccountDialog),
-          ]}
-          layout="row"
-        />
-      ))}
+      {activeAccounts.map(renderAccountCard)}
+      {inactiveAccounts.length > 0 && (
+        <Collapsible className="col-span-2 lg:col-span-3 mt-4">
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" className="gap-2">
+              <ChevronDown /> {labels.inactiveAccounts} ({inactiveAccounts.length})
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="grid lg:grid-cols-3 grid-cols-2 gap-2 mt-2">
+              {inactiveAccounts.map(renderAccountCard)}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      )}
       <Dialog
         open={open}
         onOpenChange={(v) => (v ? setOpen(true) : handleDialogClose())}

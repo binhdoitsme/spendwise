@@ -33,6 +33,8 @@ export interface AccountLabels {
   unlink: string;
   delete: string;
   openMenu: string;
+  inactive: string;
+  expired: string;
 }
 
 export const accountLabels: Record<Language, AccountLabels> = {
@@ -69,6 +71,8 @@ export const accountLabels: Record<Language, AccountLabels> = {
     unlink: "Unlink",
     delete: "Delete",
     openMenu: "Open menu",
+    inactive: "Inactive",
+    expired: "Expired",
   },
   vi: {
     accountType: "Loại tài khoản",
@@ -103,5 +107,7 @@ export const accountLabels: Record<Language, AccountLabels> = {
     unlink: "Hủy liên kết",
     delete: "Xóa",
     openMenu: "Mở menu",
+    inactive: "Không hoạt động",
+    expired: "Hết hạn",
   },
 };
