@@ -237,6 +237,15 @@ export class JournalServices {
     const journal = await this.getAccessibleJournal(id, userId, {
       write: true,
     });
+    const account = await this.accountResolver.resolveOne(
+      new AccountId(accountId)
+    );
+    if (!account) {
+      throw journalErrors.accountNotFound;
+    }
+    if (account.userId.value !== ownerId) {
+      throw journalErrors.accountNotOwned;
+    }
     journal.linkAccount(new AccountId(accountId), new UserId(ownerId));
     await this.journalRepository.save(journal);
   }
@@ -251,7 +260,10 @@ export class JournalServices {
     if (!richJournal) {
       throw this.journalNotFound;
     }
-    if (richJournal.transactions.some((t) => t.account.value === accountId)) {
+    if (
+      richJournal.transactions.some((t) => t.account.value === accountId) ||
+      journal.repayments.some((r) => r.accountId.value === accountId)
+    ) {
       throw journalErrors.accountAlreadyInUse;
     }
     journal.unlinkAccount(new AccountId(accountId));
@@ -364,8 +376,11 @@ export class JournalServices {
     if (!account) {
       throw journalErrors.accountNotFound;
     }
-    if (!account.isActive) {
-      throw { code: 400, message: "Cannot select an inactive account" };
+    if (account.status !== "active") {
+      throw {
+        code: 400,
+        message: "Cannot select an inactive or expired account",
+      };
     }
   }
 
