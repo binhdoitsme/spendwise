@@ -51,6 +51,7 @@ describe("TransactionForm date default", () => {
           accountId: "acc1",
           tags: [],
           type: "EXPENSE",
+          status: "APPROVED",
           notes: "",
           categoryId: undefined,
         }}
@@ -77,6 +78,7 @@ describe("TransactionForm date default", () => {
           accountId: "acc1",
           tags: [],
           type: "EXPENSE",
+          status: "APPROVED",
           notes: "",
           categoryId: "cat-1",
         }}
@@ -100,6 +102,7 @@ describe("TransactionForm date default", () => {
           accountId: "acc1",
           tags: [],
           type: "EXPENSE",
+          status: "APPROVED",
           notes: "",
           categoryId: "cat-1",
         }}

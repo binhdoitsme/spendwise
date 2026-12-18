@@ -37,6 +37,8 @@ describe("JournalMapping", () => {
       requiresApproval: false,
       isArchived: false,
       createdAt: DateTime.utc(),
+      updatedAt: DateTime.utc(),
+      repayments: [],
     });
     expect(journal).toBeInstanceOf(Journal);
     expect(journal.id.value).toBe("journal-id");
@@ -140,6 +142,8 @@ describe("Journal", () => {
         requiresApproval: false,
         isArchived: false,
         createdAt: DateTime.utc(),
+        updatedAt: DateTime.utc(),
+        repayments: [],
       });
       expect(journal.equals(journal2)).toBeTruthy();
     });
@@ -157,6 +161,8 @@ describe("Journal", () => {
         requiresApproval: false,
         isArchived: false,
         createdAt: DateTime.utc(),
+        updatedAt: DateTime.utc(),
+        repayments: [],
       });
       expect(journal.equals(journal2)).toBeFalsy();
     });
