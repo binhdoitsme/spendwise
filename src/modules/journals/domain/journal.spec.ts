@@ -218,6 +218,22 @@ describe("Journal", () => {
         journal.unlinkAccount(accountId);
       }).toThrow();
     });
+
+    it("should bump updatedAt when an account is linked", () => {
+      const past = DateTime.utc().minus({ days: 1 });
+      journal.updated(past);
+      journal.linkAccount(new AccountId("account-id"), new UserId("owner-id"));
+      expect(journal.updatedAt.toMillis()).toBeGreaterThan(past.toMillis());
+    });
+
+    it("should bump updatedAt when an account is unlinked", () => {
+      const accountId = new AccountId("account-id");
+      journal.linkAccount(accountId, new UserId("owner-id"));
+      const past = DateTime.utc().minus({ days: 1 });
+      journal.updated(past);
+      journal.unlinkAccount(accountId);
+      expect(journal.updatedAt.toMillis()).toBeGreaterThan(past.toMillis());
+    });
   });
 
   describe("archive", () => {

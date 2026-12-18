@@ -11,8 +11,8 @@ import {
 import { JournalApi } from "@/modules/journals/presentation/api/journal.api";
 import { Collaborators } from "@/modules/journals/presentation/components/collaborator-avatars";
 import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { useMemo, useState } from "react";
 import { AccessTab } from "./access-tab";
 import { AccountTab } from "./account-tab";
 import { useJournalData } from "./hooks";
@@ -37,10 +37,13 @@ export function FinanceJournalPageContent({
 
   // Prepare collaborators as Record<string, JournalUserBasicDto>
   const collaborators: Record<string, JournalUserBasicDto> =
-    journal?.collaborators?.reduce((acc, collab) => {
-      acc[collab.user.id] = collab.user;
-      return acc;
-    }, {} as Record<string, JournalUserBasicDto>) ?? {};
+    journal?.collaborators?.reduce(
+      (acc, collab) => {
+        acc[collab.user.id] = collab.user;
+        return acc;
+      },
+      {} as Record<string, JournalUserBasicDto>,
+    ) ?? {};
 
   // Owner info
   const owner: JournalUserBasicDto | undefined = journal
@@ -61,11 +64,10 @@ export function FinanceJournalPageContent({
       ...tx,
       status: tx.status as TransactionDetailedDto["status"],
       type: tx.type as TransactionDetailedDto["type"],
-    })
+    }),
   );
 
-  // myAccounts stub with correct type
-  const myAccounts: AccountBasicDto[] = [];
+  const [myAccounts, setMyAccounts] = useState<AccountBasicDto[]>([]);
 
   // Use real API instances or stubs
   const accountApi = useMemo(() => new AccountApi(), []);
@@ -84,10 +86,14 @@ export function FinanceJournalPageContent({
       toast.error(labels.refreshJournalFailed);
     }
   };
-  const handleRefreshAccounts = () => {};
+  const handleRefreshAccounts = () => router.refresh();
 
   // Tab state
   const [currentTab, setCurrentTab] = useState("summary_transactions");
+
+  useEffect(() => {
+    accountApi.listAccounts().then((accounts) => setMyAccounts(accounts));
+  }, [accountApi]);
 
   return (
     <div className="p-6 space-y-6 w-full max-w-[1600px] overflow-auto mx-auto">

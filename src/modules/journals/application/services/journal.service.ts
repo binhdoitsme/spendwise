@@ -294,6 +294,7 @@ export class JournalServices {
     const journal = await this.getAccessibleJournal(journalId, userId, {
       write: true,
     });
+    await this.ensureAccountCanBeSelected(data.account);
     const transaction = TransactionFactory.createTransaction(journal, {
       title: data.title,
       amount: data.amount,
@@ -331,6 +332,9 @@ export class JournalServices {
       userId,
       { write: true }
     );
+    if (data.account && data.account !== transaction.account.value) {
+      await this.ensureAccountCanBeSelected(data.account);
+    }
     transaction.edit({
       title: data.title,
       amount: data.amount,
@@ -340,6 +344,8 @@ export class JournalServices {
       paidBy: data.paidBy ? new UserId(data.paidBy) : undefined,
       tags: data.tags,
       notes: data.notes,
+      // Always include the key: an absent/empty categoryId means unlink,
+      // which the domain interprets via key-presence (see Transaction.edit).
       categoryId: data.categoryId
         ? new SpendingCategoryId(data.categoryId)
         : undefined,
@@ -349,6 +355,18 @@ export class JournalServices {
       this.transactionRepository.save(transaction),
       this.journalRepository.save(journal),
     ]);
+  }
+
+  private async ensureAccountCanBeSelected(accountId: string) {
+    const account = await this.accountResolver.resolveOne(
+      new AccountId(accountId)
+    );
+    if (!account) {
+      throw journalErrors.accountNotFound;
+    }
+    if (!account.isActive) {
+      throw { code: 400, message: "Cannot select an inactive account" };
+    }
   }
 
   async createRepayment(payload: RepaymentPayload, userId?: string) {

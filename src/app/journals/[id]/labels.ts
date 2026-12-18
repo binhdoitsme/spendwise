@@ -8,6 +8,8 @@ export interface JournalDetailsPageLabels {
   transactions: string;
   accounts: string;
   access: string;
+  spendingCategories: string;
+  noSpendingCategories: string;
 
   invite: string;
   usersWithAccess: string;
@@ -65,6 +67,8 @@ export const journalDetailsPageLabels: Record<
     transactions: "Transactions",
     accounts: "Accounts",
     access: "Access",
+    spendingCategories: "Spending Categories",
+    noSpendingCategories: "No spending categories yet.",
     invite: "Invite",
     usersWithAccess: "Users with access",
     shareWithOthers: "Share with others",
@@ -113,6 +117,8 @@ export const journalDetailsPageLabels: Record<
     transactions: "Giao dịch",
     accounts: "Tài khoản",
     access: "Quyền truy cập",
+    spendingCategories: "Quỹ chi tiêu",
+    noSpendingCategories: "Chưa có quỹ chi tiêu nào.",
     invite: "Mời",
     usersWithAccess: "Được chia sẻ với",
     shareWithOthers: "Chia sẻ sổ chi tiêu",

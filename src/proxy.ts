@@ -4,6 +4,29 @@ import { unauthorized } from "./app/api/api-responses";
 import { appConfig } from "./config/appConfig";
 import { JwtTokenHandler } from "./modules/auth/infrastructure/external/jwt-token-handler";
 
+/**
+ * Copy every Set-Cookie header from `source` onto `response`, verbatim.
+ *
+ * Must use headers.getSetCookie(): headers.get("set-cookie") joins multiple
+ * cookies (and fragments inside Expires= dates) into one comma-separated
+ * string, which can't be split back reliably. The old code did exactly that
+ * and then wrote fragments to `cookieStore` (next/headers) — which never
+ * reaches the browser, so refreshed tokens were silently lost.
+ */
+function copySetCookies(source: Headers, response: NextResponse) {
+  const setCookies =
+    typeof source.getSetCookie === "function" ? source.getSetCookie() : [];
+  if (setCookies.length === 0) {
+    const joined = source.get("set-cookie");
+    if (joined) {
+      setCookies.push(joined);
+    }
+  }
+  for (const cookie of setCookies) {
+    response.headers.append("set-cookie", cookie);
+  }
+}
+
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   if (pathname.startsWith("/_next") || pathname.includes(".")) {
@@ -32,22 +55,35 @@ export async function proxy(request: NextRequest) {
     cookieStore.delete("accessToken");
   }
 
+  let response: NextResponse | undefined;
+
   if (cookieStore.has("refreshToken") && !cookieStore.has("accessToken")) {
     // try refresh access token
     console.log("Try refresh access token at:", request.nextUrl.pathname);
     const refreshUrl = new URL("/api/sessions", request.nextUrl.origin);
-    const refreshedCookies = await fetch(refreshUrl, {
+    const refreshResponse = await fetch(refreshUrl, {
       method: "PATCH",
       headers: {
         cookie: request.headers.get("cookie") ?? "",
       },
-    }).then((res) => res.headers.get("set-cookie"));
-    if (refreshedCookies) {
-      refreshedCookies.split(",").forEach((cookie) => {
-        const [name, ...rest] = cookie.split("=");
-        const value = rest.join("=").split(";")[0];
-        cookieStore.set(name.trim(), value.trim());
-      });
+    });
+    response = NextResponse.next({ request });
+    const setCookies =
+      typeof refreshResponse.headers.getSetCookie === "function"
+        ? refreshResponse.headers.getSetCookie()
+        : [];
+    if (setCookies.length > 0) {
+      // Forward the refreshed cookies (new access token, possibly rotated
+      // refresh token) to the browser on THIS response. Writing them to
+      // cookieStore instead would lose them — see copySetCookies note.
+      copySetCookies(refreshResponse.headers, response);
+      for (const raw of setCookies) {
+        const [pair] = raw.split(";");
+        const eq = pair.indexOf("=");
+        if (eq > 0) {
+          cookieStore.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim());
+        }
+      }
     } else {
       // clear token
       const cleanupUrl = new URL("/api/sessions", request.nextUrl.origin);
@@ -57,6 +93,7 @@ export async function proxy(request: NextRequest) {
           cookie: request.headers.get("cookie") ?? "",
         },
       });
+      response = undefined;
     }
     cookieStore = await cookies();
   }
@@ -73,7 +110,9 @@ export async function proxy(request: NextRequest) {
     const userMeta = await tokenHandler.getUserFromAccessToken(
       cookieStore.get("accessToken")!.value
     );
-    request.headers.set(appConfig.userIdHeader, JSON.stringify(userMeta));
+    if (userMeta) {
+      request.headers.set(appConfig.userIdHeader, JSON.stringify(userMeta));
+    }
   }
-  return NextResponse.next({ request });
+  return response ?? NextResponse.next({ request });
 }

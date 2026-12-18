@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { LoadingSpinner } from "@/components/ui/spinner";
+import { resetSessionEnding } from "@/lib/api-client";
 import { BasicUserApi } from "@/modules/shared/presentation/contracts/user.service";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
@@ -62,6 +63,7 @@ export function SignInForm({
     loadingStart();
     try {
       await authApi.signIn(values);
+      resetSessionEnding();
       const user = await userApi.me();
       setUser(user);
       if (redirectTo) {

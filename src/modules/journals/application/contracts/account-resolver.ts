@@ -5,6 +5,7 @@ export interface AccountBasic {
   displayName: string;
   type: string;
   statementDay: number;
+  isActive: boolean;
 }
 
 export abstract class JournalAccountResolver {

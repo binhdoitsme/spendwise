@@ -15,10 +15,14 @@ import { JournalList } from "@/modules/journals/presentation/components/journal/
 import { useJournalListContext } from "@/modules/journals/presentation/contexts/journal-list.context";
 import { AxiosError } from "axios";
 import { Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { useLoader } from "../loader.context";
 import { journalListLabels } from "./labels";
+
+// Never notifies: mounted is static per environment (false on the server,
+// true on the client) so useSyncExternalStore can read it without an effect.
+const subscribeNoop = () => () => {};
 
 export default function JournalListPage() {
   const authContext = useAuthContext();
@@ -26,7 +30,6 @@ export default function JournalListPage() {
   const { language } = useI18n();
   const labels = journalListLabels[language];
   const { loadingStart, loadingEnd, isLoading } = useLoader();
-  const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
 
   const api = new JournalApi();
@@ -47,15 +50,15 @@ export default function JournalListPage() {
     }
   };
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
+  );
 
   useEffect(() => {
-    if (mounted) {
-      document.title = labels.title;
-    }
-  }, [labels, mounted]);
+    document.title = labels.title;
+  }, [labels]);
 
   if (!mounted) {
     return null;

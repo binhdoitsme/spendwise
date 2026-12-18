@@ -123,6 +123,7 @@ export class Journal {
     }
     const account = new JournalAccount(accountId, ownerId);
     this._accounts.set(account.accountId.value, account);
+    this.updated();
   }
 
   unlinkAccount(accountId: AccountId) {
@@ -133,6 +134,7 @@ export class Journal {
       throw journalErrors.accountNotLinked;
     }
     this._accounts.delete(accountId.value);
+    this.updated();
   }
   //#endregion Accounts
 

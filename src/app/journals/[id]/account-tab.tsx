@@ -45,10 +45,10 @@ export function AccountTab(props: AccountTabProps) {
     () =>
       myAccounts.filter((account) =>
         journalAccounts.every(
-          (journalAccount) => journalAccount.accountId !== account.id
-        )
+          (journalAccount) => journalAccount.accountId !== account.id,
+        ),
       ),
-    [myAccounts, journalAccounts]
+    [myAccounts, journalAccounts],
   );
 
   const handleUnlinkAccount = async (account: AccountBasicDto) => {
@@ -61,27 +61,34 @@ export function AccountTab(props: AccountTabProps) {
     } catch (err) {
       console.error(err);
       toast.error(
-        `Could not unlink selected account: ${extractErrorMessage(err)}`
+        `Could not unlink selected account: ${extractErrorMessage(err)}`,
       );
     } finally {
       loadingEnd();
     }
   };
 
-  useEffect(() => {
-    if (!!dialogType) {
-      setOpen(true);
-    }
-  }, [dialogType]);
-
   return (
     <div className="w-full h-full flex flex-col">
       <div>
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog
+          open={open}
+          onOpenChange={(isOpen) => {
+            setOpen(isOpen);
+            // Drop the chosen dialog so the next link/new starts clean and
+            // doesn't keep showing a stale list after a refresh.
+            if (!isOpen) {
+              setDialogType(null);
+            }
+          }}
+        >
           <DialogTrigger asChild>
             <Button
               className="w-full md:w-auto gap-0"
-              onClick={() => setDialogType("newAccount")}
+              onClick={() => {
+                setDialogType("newAccount");
+                setOpen(true);
+              }}
             >
               <PlusIcon className="w-4 h-4 mr-2" /> {labels.newAccount}
             </Button>
@@ -90,7 +97,10 @@ export function AccountTab(props: AccountTabProps) {
             <Button
               className="w-full md:w-auto gap-0 mx-2"
               variant="outline"
-              onClick={() => setDialogType("linkAccount")}
+              onClick={() => {
+                setDialogType("linkAccount");
+                setOpen(true);
+              }}
               disabled={linkableAccounts.length === 0}
             >
               <Link className="w-4 h-4 mr-2" /> {labels.linkAccount}

@@ -42,7 +42,7 @@ export function AccountCard({
           <div className="space-y-2">
             <CardTitle>{account.displayName}</CardTitle>
             <p className="text-sm text-muted-foreground capitalize">
-              {account.type}
+              {account.type} {!account.isActive ? "(inactive)" : ""}
             </p>
           </div>
           {layout === "card" && commands.length > 0 && (

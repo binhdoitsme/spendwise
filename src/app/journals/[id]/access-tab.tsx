@@ -7,7 +7,7 @@ import {
 } from "@/modules/journals/application/dto/dtos.types";
 import { JournalApi } from "@/modules/journals/presentation/api/journal.api";
 import { Trash, UserPlus2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AccessDialogContent, AccessDialogType } from "./access-dialogs";
 import { useI18n } from "@/components/common/i18n";
 import { journalDetailsPageLabels } from "./labels";
@@ -31,36 +31,38 @@ export function AccessTab({
   const [selectedSharedUser, setSelectedSharedUser] =
     useState<JournalUserBasicDto>();
 
-  // Combine dialog open logic into one effect
-  useEffect(() => {
-    if (selectedSharedUser) {
-      setDialogType("removeAccess");
-      setOpen(true);
-    } else if (dialogType) {
-      setOpen(true);
-    }
-  }, [selectedSharedUser, dialogType]);
+  // Dialog state is driven from event handlers, not effects: opening sets
+  // the type, closing schedules a reset after the close animation.
+  const openDialog = (type: AccessDialogType) => {
+    setDialogType(type);
+    setOpen(true);
+  };
 
-  // Reset dialog state when closed
-  useEffect(() => {
-    if (!open) {
+  const selectSharedUser = (user: JournalUserBasicDto) => {
+    setSelectedSharedUser(user);
+    openDialog("removeAccess");
+  };
+
+  const handleOpenChange = (isOpen: boolean) => {
+    setOpen(isOpen);
+    if (!isOpen) {
       setTimeout(() => {
         setDialogType(null);
         setSelectedSharedUser(undefined);
       }, 100);
     }
-  }, [open]);
+  };
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex justify-between items-center">
         <h2 className="text-lg font-semibold">{labels.usersWithAccess}</h2>
-        <Button variant="secondary" onClick={() => setDialogType("invite")}>
+        <Button variant="secondary" onClick={() => openDialog("invite")}>
           <UserPlus2 />
           {labels.invite}
         </Button>
       </div>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-md">
           <AccessDialogContent
             api={api}
@@ -87,7 +89,7 @@ export function AccessTab({
                     user.permission === "owner" ||
                     user.user.email === authContext.user?.email
                   }
-                  onClick={() => setSelectedSharedUser(user.user)}
+                  onClick={() => selectSharedUser(user.user)}
                 >
                   <Trash className="w-5 text-destructive cursor-pointer" />
                 </Button>

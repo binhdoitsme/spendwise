@@ -1,6 +1,12 @@
-import { Account } from "../../domain/account";
+import {
+  Account,
+  AccountType,
+  CreditAccountData,
+  DebitAccountData,
+  LoanAccountData,
+} from "../../domain/account";
 import { AccountUserBasic } from "../contracts/user-resolver";
-import { AccountBasicDto } from "./dtos.types";
+import { AccountBasicDto, AccountDetailedDto } from "./dtos.types";
 
 export function mapAccountToBasicDto(
   account: Account,
@@ -9,6 +15,7 @@ export function mapAccountToBasicDto(
   return {
     id: account.id.value,
     type: account.type,
+    isActive: account.isActive,
     owner: {
       userId: user.id.value,
       firstName: user.firstName,
@@ -17,4 +24,48 @@ export function mapAccountToBasicDto(
     },
     displayName: account.getDisplayName(),
   };
+}
+
+export function mapAccountToDetailedDto(
+  account: Account,
+  user: AccountUserBasic
+): AccountDetailedDto {
+  const basic = mapAccountToBasicDto(account, user);
+  switch (account.type) {
+    case AccountType.CASH:
+      return { ...basic, type: "cash" };
+    case AccountType.DEBIT: {
+      const data = account.data as DebitAccountData;
+      return {
+        ...basic,
+        type: "debit",
+        bankName: data.bankName,
+        last4: data.last4,
+      };
+    }
+    case AccountType.CREDIT: {
+      const data = account.data as CreditAccountData;
+      return {
+        ...basic,
+        type: "credit",
+        bankName: data.bankName,
+        last4: data.last4,
+        statementDay: data.statementDay,
+        gracePeriodInDays: data.gracePeriodInDays,
+        expiration: data.expiration.toISODate()!,
+        limit: data.limit,
+      };
+    }
+    case AccountType.LOAN: {
+      const data = account.data as LoanAccountData;
+      return {
+        ...basic,
+        type: "loan",
+        bankName: data.bankName,
+        loanStartDate: data.loanStartDate.toISODate()!,
+        loanEndDate: data.loanEndDate.toISODate()!,
+        originalAmount: data.originalAmount,
+      };
+    }
+  }
 }

@@ -21,6 +21,7 @@ export class DrizzleJournalAccountResolver implements JournalAccountResolver {
       id,
       displayName: account.getDisplayName(),
       type: account.type,
+      isActive: account.isActive,
       statementDay:
         account.type === AccountType.CREDIT
           ? (account.data as CreditAccountData).statementDay
@@ -34,6 +35,7 @@ export class DrizzleJournalAccountResolver implements JournalAccountResolver {
       id: account.id,
       displayName: account.getDisplayName(),
       type: account.type,
+      isActive: account.isActive,
       statementDay:
         account.type === AccountType.CREDIT
           ? (account.data as CreditAccountData).statementDay
