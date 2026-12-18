@@ -40,7 +40,7 @@ import { transactionLabels } from "./labels";
 export interface AccountSelectProps {
   accountId: string;
   name: string;
-  isActive: boolean;
+  status: "active" | "inactive" | "expired";
 }
 
 export interface TransactionFormProps extends Localizable {
@@ -328,12 +328,17 @@ export function TransactionForm({
                       {paidByUser &&
                         accounts[paidByUser ?? transaction?.paidBy]
                           ?.filter(
-                            ({ accountId, isActive }) =>
-                              isActive || transaction?.accountId === accountId
+                            ({ accountId, status }) =>
+                              status === "active" ||
+                              transaction?.accountId === accountId
                           )
-                          .map(({ accountId, name, isActive }) => (
+                          .map(({ accountId, name, status }) => (
                             <SelectItem key={accountId} value={accountId}>
-                              {name} {!isActive ? "(inactive)" : ""}
+                              {name}{" "}
+                              {status !== "active" &&
+                                (status === "expired"
+                                  ? labels.expiredAccountSuffix
+                                  : labels.inactiveAccountSuffix)}
                             </SelectItem>
                           ))}
                     </SelectContent>

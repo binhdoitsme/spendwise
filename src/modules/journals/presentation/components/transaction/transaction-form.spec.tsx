@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { TransactionForm } from "./transaction-form";
 
 jest.mock("next/navigation", () => ({
@@ -8,7 +8,7 @@ jest.mock("next/navigation", () => ({
 const baseProps = {
   language: "en" as const,
   accounts: {
-    user1: [{ accountId: "acc1", name: "Cash", isActive: true }],
+    user1: [{ accountId: "acc1", name: "Cash", status: "active" }],
   },
   collaborators: [
     { id: "user1", firstName: "A", lastName: "B", email: "a@b.com" },
@@ -122,5 +122,70 @@ describe("TransactionForm date default", () => {
     expect(
       screen.queryByRole("button", { name: /clear/i })
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("TransactionForm account picker", () => {
+  async function openAccountSelect() {
+    const accountField = screen
+      .getByText("Account")
+      .closest('[data-slot="form-item"]') as HTMLElement;
+    const trigger = accountField.querySelector(
+      'button[role="combobox"]'
+    ) as HTMLButtonElement;
+    await waitFor(() => expect(trigger).not.toBeDisabled());
+    fireEvent.click(trigger);
+  }
+
+  const pickerAccounts = {
+    user1: [
+      { accountId: "acc1", name: "Cash", status: "active" as const },
+      { accountId: "acc2", name: "Old Visa", status: "expired" as const },
+      { accountId: "acc3", name: "Gym Card", status: "inactive" as const },
+    ],
+  };
+
+  it("hides expired and inactive accounts for new transactions", async () => {
+    render(<TransactionForm {...baseProps} accounts={pickerAccounts} />);
+    const paidByField = screen
+      .getByText("Paid By")
+      .closest('[data-slot="form-item"]') as HTMLElement;
+    fireEvent.click(
+      paidByField.querySelector('button[role="combobox"]') as HTMLElement
+    );
+    fireEvent.click(await screen.findByRole("option", { name: /A B/ }));
+    await openAccountSelect();
+    expect(
+      await screen.findByRole("option", { name: "Cash" })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Old Visa/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /Gym Card/ })).toBeNull();
+  });
+
+  it("keeps the transaction's own expired account visible while editing", async () => {
+    render(
+      <TransactionForm
+        {...baseProps}
+        accounts={pickerAccounts}
+        transaction={{
+          id: "tx1",
+          title: "Old lunch",
+          amount: 50000,
+          date: "2025-01-05",
+          paidBy: "user1",
+          accountId: "acc2",
+          tags: [],
+          type: "EXPENSE",
+          status: "APPROVED",
+          notes: "",
+          categoryId: undefined,
+        }}
+      />
+    );
+    await openAccountSelect();
+    expect(
+      await screen.findByRole("option", { name: "Old Visa (expired)" })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Gym Card/ })).toBeNull();
   });
 });

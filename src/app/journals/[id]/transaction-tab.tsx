@@ -125,12 +125,10 @@ export function TransactionTabV2({
 
   const selectableAccounts =
     journal?.accounts
-      .map(({ ownerId, displayName, accountId }) => ({
+      .map(({ ownerId, displayName, accountId, status }) => ({
         name: displayName,
         accountId,
-        isActive:
-          journal.accounts.find((account) => account.accountId === accountId)
-            ?.isActive ?? true,
+        status,
         ownerId,
       }))
       .reduce(

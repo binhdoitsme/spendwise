@@ -27,6 +27,7 @@ export interface JournalAccountBasicDto {
   displayName: string;
   type: string;
   isActive: boolean;
+  status: "active" | "inactive" | "expired";
   owner: {
     userId: string;
     firstName: string;
