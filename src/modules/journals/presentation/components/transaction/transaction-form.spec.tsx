@@ -8,7 +8,7 @@ jest.mock("next/navigation", () => ({
 const baseProps = {
   language: "en" as const,
   accounts: {
-    user1: [{ accountId: "acc1", name: "Cash", status: "active" }],
+    user1: [{ accountId: "acc1", name: "Cash", status: "active" as const }],
   },
   collaborators: [
     { id: "user1", firstName: "A", lastName: "B", email: "a@b.com" },

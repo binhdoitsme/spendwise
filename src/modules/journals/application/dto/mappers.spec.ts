@@ -108,6 +108,8 @@ describe("mapRichJournalToJournalDetailedDto", () => {
         type: "cash",
         statementDay: 1,
         isActive: true,
+        status: "active" as const,
+        userId: new UserId("owner-1"),
       },
     ];
 
@@ -139,6 +141,8 @@ describe("mapRichJournalToJournalDetailedDto", () => {
           type: "cash",
           statementDay: 1,
           isActive: true,
+          status: "active" as const,
+          userId: new UserId("owner-1"),
         },
       ]
     );
@@ -195,6 +199,8 @@ describe("mapRichJournalToJournalDetailedDto", () => {
           type: "card",
           statementDay: 1,
           isActive: true,
+          status: "active" as const,
+          userId: new UserId("owner-1"),
         },
         {
           id: new AccountId("acc-1"),
@@ -202,6 +208,8 @@ describe("mapRichJournalToJournalDetailedDto", () => {
           type: "cash",
           statementDay: 1,
           isActive: true,
+          status: "active" as const,
+          userId: new UserId("owner-1"),
         },
       ]
     );
