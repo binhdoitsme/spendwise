@@ -19,6 +19,7 @@ import { TransactionId, TransactionType } from "../../domain/transactions";
 import { JournalAccountResolver } from "../contracts/account-resolver";
 import { JournalUserResolver } from "../contracts/user-resolver";
 import {
+  AccountTransactionDto,
   JournalCreateDto,
   JournalEditDto,
   RepaymentPayload,
@@ -164,6 +165,34 @@ export class JournalServices {
       throw this.journalNotFound;
     }
     return transactions.map(mapTransactionToDetailedDto);
+  }
+
+  async getTransactionsByAccount(
+    userId: string,
+    accountId: string
+  ): Promise<AccountTransactionDto[]> {
+    const journals = await this.journalRepository.findByUser(
+      new UserId(userId)
+    );
+    const cardId = new AccountId(accountId);
+    const linked = journals.filter((journal) => journal.hasAccount(cardId));
+    const grouped = await Promise.all(
+      linked.map(async (journal) =>
+        (
+          await this.transactionRepository.findBy(
+            journal.id,
+            { accountIds: [cardId] },
+            { orderBy: "date", orderDesc: true }
+          )
+        ).map((transaction) => ({
+          ...mapTransactionToDetailedDto(transaction),
+          currency: journal.currency,
+        }))
+      )
+    );
+    return grouped
+      .flat()
+      .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
   }
 
   private async getOwnJournal(id: string, userId: string) {

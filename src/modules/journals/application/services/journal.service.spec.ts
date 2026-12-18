@@ -377,3 +377,91 @@ describe("JournalServices card guards", () => {
     expect(linked.hasAccount(new AccountId("a1"))).toBe(false);
   });
 });
+
+function journalWithId(id: string, linksCard: boolean, currency = "USD") {
+  const base = makeJournal();
+  return Journal.restore({
+    id: new JournalId(id),
+    ownerId: base.ownerId,
+    ownerEmail: base.ownerEmail,
+    title: base.title,
+    currency,
+    repayments: [],
+    tags: new Map(),
+    accounts: linksCard
+      ? new Map([
+          [
+            "a1",
+            new JournalAccount(new AccountId("a1"), new UserId("owner-1")),
+          ],
+        ])
+      : new Map(),
+    collaborators: new Map(base.collaborators),
+    requiresApproval: base.requiresApproval,
+    isArchived: base.isArchived,
+    createdAt: base.createdAt,
+    updatedAt: base.updatedAt,
+  });
+}
+
+function cardTransaction(
+  id: string,
+  journalId: string,
+  date: DateTime
+): Transaction {
+  return Transaction.restore({
+    id: new TransactionId(id),
+    journalId: new JournalId(journalId),
+    title: `Transaction ${id}`,
+    amount: 10,
+    date,
+    account: new AccountId("a1"),
+    type: TransactionType.EXPENSE,
+    paidBy: new UserId("owner-1"),
+    tags: [],
+    status: TransactionStatus.AUTO_APPROVED,
+  });
+}
+
+describe("JournalServices.getTransactionsByAccount", () => {
+  it("returns the card's transactions across accessible journals, newest first", async () => {
+    const j1 = journalWithId("j1", true, "USD");
+    const j2 = journalWithId("j2", true, "EUR");
+    const j3 = journalWithId("j3", false, "USD");
+    const txJan = cardTransaction("t1", "j1", DateTime.utc(2026, 1, 15));
+    const txFeb = cardTransaction("t2", "j2", DateTime.utc(2026, 2, 10));
+    journalRepository.findByUser.mockResolvedValue([j1, j2, j3]);
+    transactionRepository.findBy.mockImplementation(
+      async (journalId: JournalId) =>
+        journalId.value === "j1"
+          ? [txJan]
+          : journalId.value === "j2"
+            ? [txFeb]
+            : []
+    );
+
+    const result = await service.getTransactionsByAccount("owner-1", "a1");
+
+    expect(result.map(({ id }) => id)).toEqual(["t2", "t1"]);
+    expect(result.map(({ currency }) => currency)).toEqual(["EUR", "USD"]);
+    expect(journalRepository.findByUser).toHaveBeenCalledWith(
+      new UserId("owner-1")
+    );
+    expect(
+      transactionRepository.findBy.mock.calls.map(([journalId]) => journalId.value)
+    ).toEqual(["j1", "j2"]);
+    for (const [, specs, options] of transactionRepository.findBy.mock.calls) {
+      expect(specs).toEqual({ accountIds: [new AccountId("a1")] });
+      expect(options).toEqual({ orderBy: "date", orderDesc: true });
+    }
+  });
+
+  it("returns an empty list when no accessible journal links the account", async () => {
+    journalRepository.findByUser.mockResolvedValue([journalWithId("j3", false)]);
+
+    await expect(
+      service.getTransactionsByAccount("owner-1", "a1")
+    ).resolves.toEqual([]);
+    expect(transactionRepository.findBy).not.toHaveBeenCalled();
+  });
+});
