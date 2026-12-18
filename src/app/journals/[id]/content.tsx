@@ -10,7 +10,9 @@ import {
 } from "@/modules/journals/application/dto/dtos.types";
 import { JournalApi } from "@/modules/journals/presentation/api/journal.api";
 import { Collaborators } from "@/modules/journals/presentation/components/collaborator-avatars";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { AccessTab } from "./access-tab";
 import { AccountTab } from "./account-tab";
 import { useJournalData } from "./hooks";
@@ -20,11 +22,9 @@ import { AccountSummaryDto } from "@/modules/reports/application/dto/dtos.types"
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function FinanceJournalPageContent({
-  etag,
   id,
   accountSummary,
 }: {
-  etag: string;
   id: string;
   accountSummary: AccountSummaryDto;
 }) {
@@ -33,14 +33,17 @@ export function FinanceJournalPageContent({
   const labels = journalDetailsPageLabels[language];
 
   // Fetch journal and transactions from indexedDB/cache
-  const { journal, transactions } = useJournalData(id, etag);
+  const { journal, transactions, revalidate } = useJournalData(id, labels);
 
   // Prepare collaborators as Record<string, JournalUserBasicDto>
   const collaborators: Record<string, JournalUserBasicDto> =
-    journal?.collaborators?.reduce((acc, collab) => {
-      acc[collab.user.id] = collab.user;
-      return acc;
-    }, {} as Record<string, JournalUserBasicDto>) ?? {};
+    journal?.collaborators?.reduce(
+      (acc, collab) => {
+        acc[collab.user.id] = collab.user;
+        return acc;
+      },
+      {} as Record<string, JournalUserBasicDto>,
+    ) ?? {};
 
   // Owner info
   const owner: JournalUserBasicDto | undefined = journal
@@ -61,20 +64,36 @@ export function FinanceJournalPageContent({
       ...tx,
       status: tx.status as TransactionDetailedDto["status"],
       type: tx.type as TransactionDetailedDto["type"],
-    })
+    }),
   );
 
-  // myAccounts stub with correct type
-  const myAccounts: AccountBasicDto[] = [];
+  const [myAccounts, setMyAccounts] = useState<AccountBasicDto[]>([]);
 
   // Use real API instances or stubs
   const accountApi = useMemo(() => new AccountApi(), []);
   const journalApi = useMemo(() => new JournalApi(), []);
-  const handleRefreshJournal = () => {};
-  const handleRefreshAccounts = () => {};
+  const router = useRouter();
+  // Re-runs the server component so updated journal/accounts props arrive,
+  // then re-syncs the IndexedDB cache with the API. A failed re-sync is
+  // reported here and swallowed: callers run it after a mutation already
+  // succeeded, so a refresh failure must never look like a mutation failure.
+  const handleRefreshJournal = async () => {
+    router.refresh();
+    try {
+      await revalidate();
+    } catch (error) {
+      console.error("Failed to sync journal cache:", error);
+      toast.error(labels.refreshJournalFailed);
+    }
+  };
+  const handleRefreshAccounts = () => router.refresh();
 
   // Tab state
   const [currentTab, setCurrentTab] = useState("summary_transactions");
+
+  useEffect(() => {
+    accountApi.listAccounts().then((accounts) => setMyAccounts(accounts));
+  }, [accountApi]);
 
   return (
     <div className="p-6 space-y-6 w-full max-w-[1600px] overflow-auto mx-auto">
@@ -129,6 +148,7 @@ export function FinanceJournalPageContent({
               labels={labels}
               authContext={authContext}
               accountSummary={accountSummary}
+              handleRefreshJournal={handleRefreshJournal}
             />
           )}
         </TabsContent>

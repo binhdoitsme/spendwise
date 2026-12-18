@@ -125,7 +125,12 @@ export class Transaction implements TransactionProps {
     this.paidBy = updates.paidBy ?? this.paidBy;
     this.tags = updates.tags ?? this.tags;
     this.notes = updates.notes ?? this.notes;
-    this.categoryId = updates.categoryId ?? this.categoryId;
+    // categoryId is nullable: absence in the patch means "leave unchanged",
+    // while an explicit `categoryId: undefined` with the key present means
+    // "unlink". Check key presence so callers can clear a mistaken category.
+    if ("categoryId" in updates) {
+      this.categoryId = updates.categoryId;
+    }
     return true;
   }
 }

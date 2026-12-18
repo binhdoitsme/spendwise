@@ -15,6 +15,7 @@ import { DateTime, Interval } from "luxon";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { TransactionDialogType } from "../transaction-dialogs";
+import { JournalDetailsPageLabels } from "./labels";
 
 export function useTransactionActions({
   journal,
@@ -173,26 +174,52 @@ export function useTransactionActions({
 }
 
 // 1. useJournalData: loads and syncs journal/transactions from indexedDB and API
-export function useJournalData(id: string, etag: string) {
-  useEffect(() => {
-    async function syncAndLoad() {
-      // Check for journal in indexedDB
-      const local = await spendwiseIDb.journals.where("id").equals(id).first();
-      if (!local || local.etag !== etag) {
-        console.log({ local, etag });
-        // Fetch from API and update indexedDB
-        const api = new JournalApi();
-        const remote = await api.getJournalById(id);
+export function useJournalData(
+  id: string,
+  labels: Pick<JournalDetailsPageLabels, "refreshJournalFailed">
+) {
+  const revalidate = useCallback(async () => {
+    // Check for journal in indexedDB
+    const local = await spendwiseIDb.journals.where("id").equals(id).first();
+    // Always revalidate with the cached etag; a 304 keeps the cache as-is.
+    const api = new JournalApi();
+    const result = await api.getJournalById(id, local?.etag);
+    if ("notModified" in result) {
+      return;
+    }
+    const { journal: remote, etag } = result;
+    // Journal and transactions must be replaced atomically: if the etag were
+    // stored but the transactions were not, every later load would get a 304
+    // and keep the stale transaction set forever.
+    await spendwiseIDb.transaction(
+      "rw",
+      spendwiseIDb.journals,
+      spendwiseIDb.transactions,
+      async () => {
         await spendwiseIDb.journals.put({ ...remote, etag });
+        // Replace this journal's cached transactions wholesale so deletions
+        // made on the server disappear from the cache too.
+        await spendwiseIDb.transactions.where("journalId").equals(id).delete();
         if (remote.transactions?.length) {
           await spendwiseIDb.transactions.bulkPut(
             remote.transactions.map((t) => ({ ...t, journalId: id }))
           );
         }
       }
-    }
-    syncAndLoad();
-  }, [id, etag]);
+    );
+  }, [id]);
+
+  useEffect(() => {
+    revalidate().catch((error) => {
+      // A closed DB (e.g. cleared during sign-out) isn't worth alarming the
+      // user about; anything else means the offline cache may be stale.
+      if (error?.name === "DatabaseClosedError") {
+        return;
+      }
+      console.error("Failed to sync journal cache:", error);
+      toast.error(labels.refreshJournalFailed);
+    });
+  }, [revalidate, labels]);
 
   const journal = useLiveQuery(
     () => spendwiseIDb.journals.where("id").equals(id).first(),
@@ -210,7 +237,7 @@ export function useJournalData(id: string, etag: string) {
       type: tx.type as TransactionDetailedDto["type"],
     })) ?? [];
 
-  return { journal, transactions };
+  return { journal, transactions, revalidate };
 }
 
 // 2. useJournalCalculations: memoized calculations for UI
@@ -341,9 +368,11 @@ export function useJournalStates({
 export function useJournalActions({
   journal,
   labels,
+  handleRefreshJournal,
 }: {
   journal?: IndexedDbJournal;
   labels: Record<string, string>;
+  handleRefreshJournal: () => void | Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const [dialogType, setDialogType] = useState<TransactionDialogType | null>(
@@ -358,7 +387,7 @@ export function useJournalActions({
     journal: journal as unknown as JournalDetailedDto, // Use correct type for compatibility
     journalApi: new JournalApi(),
     labels,
-    handleRefreshJournal: async () => {}, // TODO: wire up
+    handleRefreshJournal,
     setOpen,
     setDialogType,
     setSelectedTransaction,

@@ -17,9 +17,19 @@ export function created<T>(data?: T) {
   });
 }
 
-export function ok<T>(data?: T) {
+export function ok<T>(data?: T, options?: { etag?: string }) {
   return NextResponse.json(data ? { statusCode: 200, data } : null, {
     status: 200,
+    headers: options?.etag
+      ? { ETag: options.etag, "Cache-Control": "no-cache" }
+      : undefined,
+  });
+}
+
+export function notModified(etag: string) {
+  return new Response(null, {
+    status: 304,
+    headers: { ETag: etag, "Cache-Control": "no-cache" },
   });
 }
 

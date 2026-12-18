@@ -1,7 +1,6 @@
 "use client";
 
 import { useAuthContext } from "@/modules/auth/presentation/components/auth-context";
-import { spendwiseIDb } from "@/modules/shared/presentation/components/indexed-db";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
@@ -20,9 +19,8 @@ export function RedirectOnAuthExpiration() {
     }
 
     if (!authContext.user && !isPublicPath && !isAuthPath) {
-      spendwiseIDb.delete().then(() => {
-        router.push("/auth/sign-in");
-      });
+      // Keep the offline cache: only an explicit sign-out clears it.
+      router.push("/auth/sign-in");
     } else if (authContext.user && !authContext.user.profileCompleted) {
       router.push("/users/complete-profile");
     }

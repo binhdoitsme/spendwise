@@ -3,6 +3,7 @@ import {
   boolean,
   char,
   date,
+  foreignKey,
   numeric,
   pgSchema,
   primaryKey,
@@ -11,6 +12,7 @@ import {
   unique,
   varchar
 } from "drizzle-orm/pg-core";
+import { accounts } from "@/modules/accounts/infrastructure/db/schemas";
 
 const baseSchema = pgSchema(process.env.BASE_SCHEMA ?? "spendwise");
 
@@ -27,6 +29,12 @@ export const journalAccounts = baseSchema.table(
       name: "journal_account_composite_pk",
       columns: [table.accountId, table.journalId],
     }),
+    // Deleting an account removes its journal links (no orphans).
+    foreignKey({
+      name: "journal_accounts_account_id_fk",
+      columns: [table.accountId],
+      foreignColumns: [accounts.id],
+    }).onDelete("cascade"),
   ],
 );
 

@@ -11,6 +11,7 @@ export async function POST(request: NextRequest) {
     const result = await userService.registerUser(body);
     return created(result);
   } catch (err) {
+    console.log({err})
     return handleError(err, "Cannot register user");
   }
 }

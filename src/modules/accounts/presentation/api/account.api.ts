@@ -2,6 +2,8 @@ import { ResponseWithData } from "@/app/api/api-responses";
 import { ApiClientWrapper } from "@/lib/api-client";
 import {
   AccountBasicDto,
+  AccountDetailedDto,
+  AccountEditInput,
   AccountInput,
 } from "../../application/dto/dtos.types";
 
@@ -15,6 +17,17 @@ export class AccountApi extends ApiClientWrapper {
 
   async deleteAccount(accountId: string) {
     await this.client.delete(`/api/accounts/${accountId}`);
+  }
+
+  async getAccount(accountId: string) {
+    const response = await this.client.get<
+      ResponseWithData<{ account: AccountDetailedDto }>
+    >(`/api/accounts/${accountId}`);
+    return response.data.data.account;
+  }
+
+  async editAccount(accountId: string, data: AccountEditInput) {
+    await this.client.patch(`/api/accounts/${accountId}`, data);
   }
 
   async listAccounts() {

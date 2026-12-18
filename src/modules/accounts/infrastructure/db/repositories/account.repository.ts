@@ -1,9 +1,16 @@
 import { AccountId, UserId } from "@/modules/shared/domain/identifiers";
 import { ListingOptions } from "@/modules/shared/domain/specs";
-import { and, asc, desc, eq, inArray, SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql, SQL } from "drizzle-orm";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Account, AccountType } from "../../../domain/account";
+import { accountErrors } from "../../../domain/errors";
 import { AccountRepository } from "../../../domain/repositories";
+import { formatError } from "@/modules/shared/base/errors";
+import {
+  journalAccounts,
+  repayments,
+  transactions,
+} from "@/modules/journals/infrastructure/db/schemas";
 import * as schema from "../schemas";
 import { accounts, mapAccountFromDomain, mapAccountToDomain } from "../schemas";
 
@@ -80,18 +87,54 @@ export class DrizzleAccountRepository implements AccountRepository {
   }
 
   async save(account: Account): Promise<void> {
+    const schema = mapAccountFromDomain(account);
     await this.dbInstance
       .insert(accounts)
-      .values(mapAccountFromDomain(account))
+      .values(schema)
       .onConflictDoUpdate({
         target: accounts.id,
         set: {
-          name: account.name,
+          type: schema.type,
+          name: schema.name,
+          userId: schema.userId,
+          isActive: schema.isActive,
+          bankName: schema.bankName,
+          last4: schema.last4,
+          statementDay: schema.statementDay,
+          gracePeriodInDays: schema.gracePeriodInDays,
+          creditExpirationDate: schema.creditExpirationDate,
+          limit: schema.limit,
+          loanStartDate: schema.loanStartDate,
+          loanEndDate: schema.loanEndDate,
+          originalAmount: schema.originalAmount,
+          updatedAt: schema.updatedAt,
         },
       });
   }
 
   async delete(id: AccountId): Promise<void> {
-    await this.dbInstance.delete(accounts).where(eq(accounts.id, id.value));
+    await this.dbInstance.transaction(async (tx) => {
+      const [{ count: linkCount }] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(journalAccounts)
+        .where(eq(journalAccounts.accountId, id.value));
+      const [{ count: txCount }] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(transactions)
+        .where(eq(transactions.account, id.value));
+      const [{ count: repaymentCount }] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(repayments)
+        .where(eq(repayments.accountId, id.value));
+      if (linkCount > 0 || txCount > 0 || repaymentCount > 0) {
+        throw formatError(accountErrors.accountInUse, {
+          journalCount: linkCount,
+        });
+      }
+      await tx
+        .delete(journalAccounts)
+        .where(eq(journalAccounts.accountId, id.value));
+      await tx.delete(accounts).where(eq(accounts.id, id.value));
+    });
   }
 }

@@ -2,14 +2,15 @@
 
 import { useI18n } from "@/components/common/i18n";
 import { Button } from "@/components/ui/button";
+import { markSessionEnding } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { useAuthContext } from "@/modules/auth/presentation/components/auth-context";
 import { LogIn, LogOut, Menu, X } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { spendwiseIDb } from "./indexed-db";
+import { useMemo, useState } from "react";
+import { resetSpendwiseIDb } from "./indexed-db";
 import { topNavigationLabels, TopNavigationLabels } from "./top-nav-labels";
 
 type NavItem = {
@@ -40,11 +41,13 @@ export function TopNavigationBar() {
 
   const handleSignOut = async () => {
     try {
+      // Stop in-flight 401s from racing the DELETE with a refresh.
+      markSessionEnding();
       const response = await fetch("/api/sessions", {
         method: "DELETE",
       });
       if (response.ok) {
-        await spendwiseIDb.delete();
+        await resetSpendwiseIDb();
         authContext.setUser();
         router.push("/auth/sign-in"); // Redirect to sign-in page after logout
       } else {
@@ -63,10 +66,13 @@ export function TopNavigationBar() {
     }
   };
 
-  // Close mobile menu when route changes
-  useEffect(() => {
+  // Close mobile menu when route changes. Adjusting state during render (on
+  // a prop change) is React's recommended alternative to an effect here.
+  const [lastPathname, setLastPathname] = useState(pathname);
+  if (pathname !== lastPathname) {
+    setLastPathname(pathname);
     setIsOpen(false);
-  }, [pathname]);
+  }
 
   return (
     <nav className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">

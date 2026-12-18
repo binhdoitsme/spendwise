@@ -1,15 +1,15 @@
 services:
   db:
-    image: postgres:alpine
+    image: postgres:18-alpine
     container_name: postgres-db
     environment:
       POSTGRES_USER: spendwise_user
       POSTGRES_PASSWORD: spendwise_password
       POSTGRES_DB: spendwise_db
     ports:
-      - "5432:5432"
+      - "54333:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
 
 volumes:
   postgres_data:
