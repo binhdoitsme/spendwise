@@ -31,6 +31,7 @@ For the full feature status (what is built, API-only, or planned), see
 4. [Record transactions](#4-record-transactions)
 5. [Budget with spending categories](#5-budget-with-spending-categories)
 6. [Pay off card dues](#6-pay-off-card-dues)
+7. [Share the journal](#7-share-the-journal)
 
 ## 1. Getting started
 
@@ -564,3 +565,53 @@ period); it does not add a transaction to the ledger.
 
 > The Playwright script behind this chapter:
 > [`e2e/user-guide/06-repayments.spec.ts`](../e2e/user-guide/06-repayments.spec.ts).
+
+## 7. Share the journal
+
+A finance journal is a shared ledger. Its owner can add other SpendWise users
+as collaborators and remove them again. The invitee must already have a
+SpendWise account — create it through the registration API first (see
+[1.2](#2-register-an-account-via-the-api)); in this walkthrough the second
+account is `collaborator@spendwise.dev`.
+
+### 1. Open the Access tab
+
+In the journal, open **Quyền truy cập** ("Access"). The **Được chia sẻ với**
+("Users with access") list shows each member with their permission —
+`owner` for you (its remove button is disabled) and `write` for anyone you
+invite. **Mời** ("Invite") adds a collaborator.
+
+![Access tab, owner only](screenshots/07-access-01-access-owner-only.png)
+
+### 2. Invite a collaborator
+
+Press **Mời** ("Invite"), enter the collaborator's email address in
+**Email**, and press **Chia sẻ** ("Share") in the **Chia sẻ sổ chi tiêu**
+("Share with others") dialog. The toast "Collaborator invited successfully!"
+confirms it and the list shows `Lan Phạm
+(collaborator@spendwise.dev)` with the `write` permission.
+
+The invite takes effect immediately — there is no acceptance step. The
+dialog always grants `write`; the API also accepts a read-only permission
+(see the appendix).
+
+![Invite dialog](screenshots/07-access-02-invite-dialog.png)
+
+![Collaborator invited](screenshots/07-access-02-collaborator-invited.png)
+
+### 3. Remove the collaborator
+
+Press the trash button on the collaborator's row. The confirmation dialog
+**Xác nhận xóa quyền truy cập** ("Confirm remove access") names the member —
+confirm with **Có, xóa quyền truy cập** ("Yes, remove access").
+
+> **Known issue.** Removing a collaborator succeeds on the server, but the
+> list keeps showing the removed member until the journal data is loaded
+> again (reload the page).
+
+![Remove collaborator confirmation](screenshots/07-access-03-remove-confirm.png)
+
+![Collaborator removed](screenshots/07-access-03-collaborator-removed.png)
+
+> The Playwright script behind this chapter:
+> [`e2e/user-guide/07-access.spec.ts`](../e2e/user-guide/07-access.spec.ts).
