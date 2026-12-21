@@ -33,6 +33,7 @@ For the full feature status (what is built, API-only, or planned), see
 6. [Pay off card dues](#6-pay-off-card-dues)
 7. [Share the journal](#7-share-the-journal)
 8. [Read your summaries](#8-read-your-summaries)
+9. [Appendix: API-only features](#9-appendix-api-only-features)
 
 ## 1. Getting started
 
@@ -685,3 +686,177 @@ History") lists the card's transactions — **Team dinner & karaoke** and
 
 > The Playwright script behind this chapter:
 > [`e2e/user-guide/08-reporting.spec.ts`](../e2e/user-guide/08-reporting.spec.ts).
+
+## 9. Appendix: API-only features
+
+Some capabilities exist only as REST endpoints. Every request below is
+executed by
+[`e2e/user-guide/09-api-appendix.spec.ts`](../e2e/user-guide/09-api-appendix.spec.ts)
+against the throwaway app. The examples use a cookie jar: sign in once (step
+1) and pass `-b cookies.txt` afterwards. Replace `<journal-id>` with the
+journal's id — the last path segment of its `/journals/<id>` page URL
+(creating, editing, archiving and deleting in this appendix are done on a
+scratch journal, never on the demo one).
+
+### 1. Sign in via the API
+
+```bash
+curl -c cookies.txt -X POST http://localhost:3000/api/sessions \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"user-guide@spendwise.dev","password":"SpendWise-Guide-2026"}'
+```
+
+`201 Created` with an empty body. The response sets two httpOnly cookies,
+`accessToken` (30-second lifetime) and `refreshToken`; `PATCH /api/sessions`
+renews them from the refresh cookie and `DELETE /api/sessions` signs out.
+
+### 2. Create a scratch journal via the API
+
+```bash
+curl -b cookies.txt -X POST http://localhost:3000/api/journals \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"API Scratch Pad","currency":"VND"}'
+```
+
+`201 Created`:
+
+```json
+{
+  "statusCode": 201,
+  "data": {
+    "id": "<journal-id>",
+    "ownerId": "<user-id>",
+    "ownerEmail": "user-guide@spendwise.dev",
+    "title": "API Scratch Pad",
+    "isArchived": false,
+    "createdAt": "2026-12-21",
+    "currency": "VND"
+  }
+}
+```
+
+### 3. Rename the scratch journal
+
+```bash
+curl -b cookies.txt -X PUT http://localhost:3000/api/journals/<journal-id> \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"API Scratch Pad (renamed)"}'
+```
+
+`200 OK` with the updated journal (`"title": "API Scratch Pad (renamed)"`).
+The endpoint also accepts `currency`, but a currency change is ignored once
+the journal has transactions.
+
+### 4. Archive the scratch journal
+
+```bash
+curl -b cookies.txt -X POST http://localhost:3000/api/journals/<journal-id>/archive
+```
+
+`200 OK`, `{"statusCode":200,"data":{"id":"<journal-id>"}}`. A
+`GET /api/journals/<journal-id>` now returns `"isArchived": true`.
+
+### 5. Confirm archived journals refuse new transactions
+
+Post a transaction to the archived journal (with an active account id from
+`GET /api/accounts` and your user id from `GET /api/me`):
+
+```bash
+curl -b cookies.txt -X POST http://localhost:3000/api/journals/<journal-id>/transactions \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Rejected entry","amount":1000,"date":"2026-12-21T00:00:00.000Z","account":"<account-id>","tags":["archive-check"],"type":"EXPENSE","paidBy":"<user-id>"}'
+```
+
+`400 Bad Request` with the domain error in `data`:
+
+```json
+{
+  "statusCode": 400,
+  "error": "Bad Request",
+  "data": {
+    "code": "TX-001",
+    "message": "Cannot add transactions to an archived journal"
+  }
+}
+```
+
+### 6. Unarchive the scratch journal
+
+```bash
+curl -b cookies.txt -X DELETE http://localhost:3000/api/journals/<journal-id>/archive
+```
+
+`200 OK`, `{"statusCode":200,"data":{"id":"<journal-id>"}}` — the journal's
+`isArchived` is `false` again.
+
+### 7. Delete the scratch journal
+
+```bash
+curl -b cookies.txt -X DELETE http://localhost:3000/api/journals/<journal-id>
+```
+
+`204 No Content`. Only the owner may delete a journal; deletion cascades to
+its transactions, tags, collaborators, account links, repayments and
+spending categories. A `GET` afterwards answers `404 Not Found`.
+
+### 8. Fetch the aggregated journal report
+
+```bash
+curl -b cookies.txt -X POST http://localhost:3000/api/journals/<journal-id>/aggregate \
+  -H 'Content-Type: application/json' \
+  -d '{"journalId":"<journal-id>","month":"202612","today":"2026-12-21"}'
+```
+
+`200 OK` with `{ journal, accountSummary, journalSummary }` for the month
+(`yyyyMM`). For the demo journal in December 2026 the summary is:
+
+```json
+{
+  "accounts": [
+    { "id": "<cash-id>", "name": "Ví tiền mặt", "value": 250000 },
+    { "id": "<debit-id>", "name": "VCB Debit (**** 1234)", "value": 0 },
+    { "id": "<credit-id>", "name": "Techcombank Visa (**** 5678)", "value": 1200000 },
+    { "id": "<loan-id>", "name": "Home Loan", "value": 0 }
+  ],
+  "currency": "VND",
+  "month": "202612",
+  "spendingTags": [
+    { "name": "Income", "amount": 5000000 },
+    { "name": "Food-drink", "amount": 1450000 }
+  ],
+  "spentChange": -850000,
+  "totalSpent": 1450000
+}
+```
+
+Here `totalSpent` and `spentChange` count expenses only — 1,450,000, and
+−850,000 against last month's 2,300,000 — unlike the journal page's **Tổng
+chi tiêu** card described in chapter 8. `spendingTags` come from the tag
+report and include income tags.
+
+### 9. Invite a read-only collaborator via the API
+
+The Access tab always grants `write`; the API also accepts `"read"`:
+
+```bash
+curl -b cookies.txt -X POST http://localhost:3000/api/journals/<journal-id>/collaborators \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"collaborator@spendwise.dev","permission":"read"}'
+```
+
+`201 Created`. `GET /api/journals/<journal-id>` lists the collaborator with
+`"permission": "read"`. Remove the collaborator with:
+
+```bash
+curl -b cookies.txt -X DELETE http://localhost:3000/api/journals/<journal-id>/collaborators \
+  -H 'Content-Type: application/json' \
+  -d '{"userId":"<collaborator-user-id>"}'
+```
+
+`204 No Content`.
+
+Other REST resources follow the same conventions: `/api/accounts`,
+`/api/journals/<id>/accounts`, `/api/journals/<id>/tags`,
+`/api/journals/<id>/categories`, `/api/journals/<id>/repayments`,
+`/api/reports/accounts` and `/api/reports/journals`. Creating a loan account
+through the API is shown in [3.5](#5-create-the-home-loan).
