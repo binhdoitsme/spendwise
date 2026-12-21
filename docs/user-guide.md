@@ -26,6 +26,7 @@ For the full feature status (what is built, API-only, or planned), see
 ## Contents
 
 1. [Getting started](#1-getting-started)
+2. [Create a finance journal](#2-create-a-finance-journal)
 
 ## 1. Getting started
 
@@ -101,3 +102,47 @@ session and returns you to the sign-in page.
 
 > The Playwright script behind this chapter:
 > [`e2e/user-guide/01-onboarding.spec.ts`](../e2e/user-guide/01-onboarding.spec.ts).
+
+## 2. Create a finance journal
+
+A finance journal is a shared ledger of transactions — you need at least one
+before you can record anything. Journals belong to the account that created
+them and can later be shared with collaborators.
+
+### 1. Open the journals page
+
+After signing in you land on **Sổ chi tiêu của tôi** ("My Finance
+Journals"), and the **Sổ chi tiêu** link in the top navigation brings you
+back here at any time. A new account has no journals yet.
+
+![Empty journals page](screenshots/02-journals-01-journals-empty.png)
+
+### 2. Start creating a journal
+
+Press **Tạo sổ chi tiêu mới** ("New Finance Journal") to open the creation
+dialog.
+
+![New journal dialog](screenshots/02-journals-02-new-journal-dialog.png)
+
+### 3. Create the Weekend Getaways journal
+
+Enter a title under **Tên sổ chi tiêu** ("Journal Title"), pick the journal
+currency under **Tiền tệ** ("Currency" — VND, EUR or USD), then press **Tạo
+sổ chi tiêu** ("Create"). The journal appears in the list and the toast
+confirms "Successfully created journal!".
+
+The currency is fixed at the journal level: everything recorded in the
+journal is displayed in it.
+
+![Journal created](screenshots/02-journals-03-journal-created.png)
+
+### 4. Open the journal
+
+Click the journal card. The journal page opens on the **Giao dịch**
+("Transactions") tab, alongside **Tài khoản** ("Accounts") and **Quyền truy
+cập** ("Access"). A brand-new journal shows its empty states.
+
+![Journal detail](screenshots/02-journals-04-journal-detail-empty.png)
+
+> The Playwright script behind this chapter:
+> [`e2e/user-guide/02-journals.spec.ts`](../e2e/user-guide/02-journals.spec.ts).
