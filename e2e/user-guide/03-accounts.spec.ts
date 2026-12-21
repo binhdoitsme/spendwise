@@ -276,36 +276,30 @@ test("Chapter 3: Set up your accounts", async ({ page }) => {
   });
 
   await test.step("Unlink and delete a spare account", async () => {
-    // Create the spare card on the accounts page.
-    await openAccountsPage(page);
-    await createAccount(page, async (dialog) => {
-      await chooseType(page, dialog, "Thẻ ghi nợ");
-      await dialog
-        .getByLabel("Tên tài khoản", { exact: true })
-        .fill(ACCOUNTS.spare.name);
-      await dialog
-        .getByLabel("Ngân hàng", { exact: true })
-        .fill("Vietcombank");
-      await dialog.getByLabel("4 số cuối", { exact: true }).fill("9999");
-    });
-    await expect(accountCard(page, ACCOUNTS.spare.displayName)).toBeVisible();
-
-    // Link it into the journal, then unlink it again.
-    await openJournal(page);
-    await page.getByRole("tab", { name: "Tài khoản", exact: true }).click();
-    await page.getByRole("button", { name: "Liên kết tài khoản" }).click();
-    const linkDialog = page.getByRole("dialog");
-    await expect(linkDialog.getByText("Link your Account")).toBeVisible();
-    await linkDialog
-      .getByText(ACCOUNTS.spare.displayName, { exact: true })
+    // The journal's Accounts tab also has its own "Tạo tài khoản mới"
+    // ("New Account") button: it creates a new account and links it to the
+    // journal in one step. Create the spare debit card that way.
+    await page.getByRole("button", { name: "Tạo tài khoản mới" }).click();
+    const createDialog = page.getByRole("dialog");
+    await expect(createDialog.getByText("New Account")).toBeVisible();
+    await chooseType(page, createDialog, "Thẻ ghi nợ");
+    await createDialog
+      .getByLabel("Tên tài khoản", { exact: true })
+      .fill(ACCOUNTS.spare.name);
+    await createDialog
+      .getByLabel("Ngân hàng", { exact: true })
+      .fill("Vietcombank");
+    await createDialog.getByLabel("4 số cuối", { exact: true }).fill("9999");
+    await createDialog
+      .getByRole("button", { name: "Lưu tài khoản", exact: true })
       .click();
-    await expect(linkDialog).toBeHidden();
+    await expect(createDialog).toBeHidden();
+    const createdToast = page.getByText("Successfully created new account!");
+    await expect(createdToast).toBeVisible();
 
     const spareCard = accountCard(page, ACCOUNTS.spare.displayName);
     await expect(spareCard).toBeVisible();
-    await expect(
-      page.getByText("Successfully linked account to journal!")
-    ).toHaveCount(0, { timeout: 15_000 });
+    await expect(createdToast).toBeHidden({ timeout: 15_000 });
 
     await spareCard.getByRole("button", { name: "Open menu" }).click();
     const unlinkItem = page.getByRole("menuitem", { name: "Hủy liên kết" });

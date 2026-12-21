@@ -34,6 +34,9 @@ For the full feature status (what is built, API-only, or planned), see
 7. [Share the journal](#7-share-the-journal)
 8. [Read your summaries](#8-read-your-summaries)
 9. [Appendix: API-only features](#9-appendix-api-only-features)
+- [What's coming](#whats-coming)
+- [Known issues](#known-issues)
+- [Regenerating this guide](#regenerating-this-guide)
 
 ## 1. Getting started
 
@@ -46,7 +49,7 @@ Open SpendWise in your browser (for local development,
 `http://localhost:3000`). Every page sits behind a sign-in gate, so an
 anonymous visit goes straight to the sign-in page at `/auth/sign-in`.
 
-![Sign-in page](screenshots/01-onboarding-01-sign-in-page.png)
+![Sign-in page](user-guide/screenshots/01-onboarding-01-sign-in-page.png)
 
 Vietnamese labels: **Đăng nhập vào SpendWise** ("Sign in to SpendWise"),
 **Email**, **Mật khẩu** ("Password"), **Đăng nhập** ("Sign in").
@@ -71,14 +74,14 @@ Type the email and a wrong password, then press **Đăng nhập** ("Sign in").
 SpendWise refuses the sign-in and shows the toast
 "Cannot sign in: Email or password incorrect".
 
-![Wrong password error](screenshots/01-onboarding-03-sign-in-error.png)
+![Wrong password error](user-guide/screenshots/01-onboarding-03-sign-in-error.png)
 
 ### 4. Sign in with the demo account
 
 With the correct password you are signed in — and because a fresh account
 has no profile yet, SpendWise takes you to the **Edit Profile** page first.
 
-![Complete-profile form](screenshots/01-onboarding-04-complete-profile-form.png)
+![Complete-profile form](user-guide/screenshots/01-onboarding-04-complete-profile-form.png)
 
 ### 5. Complete the profile
 
@@ -88,7 +91,7 @@ SpendWise confirms with the toast "Successfully completed profile!" and
 lands you on your journals page (**Sổ chi tiêu của tôi**, "My Finance
 Journals").
 
-![First sign-in lands on journals](screenshots/01-onboarding-05-first-sign-in-lands-on-journals.png)
+![First sign-in lands on journals](user-guide/screenshots/01-onboarding-05-first-sign-in-lands-on-journals.png)
 
 ### 6. Explore the landing guide
 
@@ -96,16 +99,16 @@ Click the **SpendWise** logo in the top-left corner to open the landing
 guide at `/` — a four-card overview of the main concepts (**Cách sử dụng
 SpendWise**, "How to use SpendWise").
 
-![Landing guide](screenshots/01-onboarding-06-landing-page.png)
+![Landing guide](user-guide/screenshots/01-onboarding-06-landing-page.png)
 
 ### 7. Sign out
 
 The **Đăng xuất** ("Sign out") button in the top navigation ends the
 session and returns you to the sign-in page.
 
-![Sign-out button](screenshots/01-onboarding-07-sign-out-button.png)
+![Sign-out button](user-guide/screenshots/01-onboarding-07-sign-out-button.png)
 
-![Signed out](screenshots/01-onboarding-07-signed-out.png)
+![Signed out](user-guide/screenshots/01-onboarding-07-signed-out.png)
 
 > The Playwright script behind this chapter:
 > [`e2e/user-guide/01-onboarding.spec.ts`](../e2e/user-guide/01-onboarding.spec.ts).
@@ -122,14 +125,14 @@ After signing in you land on **Sổ chi tiêu của tôi** ("My Finance
 Journals"), and the **Sổ chi tiêu** link in the top navigation brings you
 back here at any time. A new account has no journals yet.
 
-![Empty journals page](screenshots/02-journals-01-journals-empty.png)
+![Empty journals page](user-guide/screenshots/02-journals-01-journals-empty.png)
 
 ### 2. Start creating a journal
 
 Press **Tạo sổ chi tiêu mới** ("New Finance Journal") to open the creation
 dialog.
 
-![New journal dialog](screenshots/02-journals-02-new-journal-dialog.png)
+![New journal dialog](user-guide/screenshots/02-journals-02-new-journal-dialog.png)
 
 ### 3. Create the Weekend Getaways journal
 
@@ -141,7 +144,7 @@ confirms "Successfully created journal!".
 The currency is fixed at the journal level: everything recorded in the
 journal is displayed in it.
 
-![Journal created](screenshots/02-journals-03-journal-created.png)
+![Journal created](user-guide/screenshots/02-journals-03-journal-created.png)
 
 ### 4. Open the journal
 
@@ -149,7 +152,7 @@ Click the journal card. The journal page opens on the **Giao dịch**
 ("Transactions") tab, alongside **Tài khoản** ("Accounts") and **Quyền truy
 cập** ("Access"). A brand-new journal shows its empty states.
 
-![Journal detail](screenshots/02-journals-04-journal-detail-empty.png)
+![Journal detail](user-guide/screenshots/02-journals-04-journal-detail-empty.png)
 
 > The Playwright script behind this chapter:
 > [`e2e/user-guide/02-journals.spec.ts`](../e2e/user-guide/02-journals.spec.ts).
@@ -168,7 +171,7 @@ is headed **Tài khoản của tôi** ("My Accounts") and splits accounts into
 **Tất cả** (All), **Đang hoạt động** (Active) and **Không hoạt động**
 (Inactive) tabs.
 
-![Accounts page, empty](screenshots/03-accounts-01-accounts-empty.png)
+![Accounts page, empty](user-guide/screenshots/03-accounts-01-accounts-empty.png)
 
 ### 2. Create the cash wallet
 
@@ -176,7 +179,7 @@ Press **Tạo tài khoản mới** ("New Account"). The type already defaults to
 **Tiền mặt** ("Cash") — give the account a name under **Tên tài khoản**
 ("Account Name") and press **Lưu tài khoản** ("Save Account").
 
-![Cash account created](screenshots/03-accounts-02-cash-created.png)
+![Cash account created](user-guide/screenshots/03-accounts-02-cash-created.png)
 
 ### 3. Create the VCB debit card
 
@@ -185,7 +188,7 @@ khoản**, **Ngân hàng** ("Bank Name") and **4 số cuối** ("Last 4 digits")
 Debit and credit cards show their name together with the masked last four
 digits — here `VCB Debit (**** 1234)`.
 
-![Debit card created](screenshots/03-accounts-03-debit-created.png)
+![Debit card created](user-guide/screenshots/03-accounts-03-debit-created.png)
 
 ### 4. Create the Techcombank Visa credit card
 
@@ -201,11 +204,11 @@ Pick **Thẻ tín dụng** ("Credit") and fill in the card details:
 - **Expiration** — the card is shown as expired (and refused for new
   transactions) after this date
 
-![Credit card form](screenshots/03-accounts-04-credit-form.png)
+![Credit card form](user-guide/screenshots/03-accounts-04-credit-form.png)
 
 With all fields filled, press **Lưu tài khoản** ("Save Account").
 
-![Credit card created](screenshots/03-accounts-04-credit-created.png)
+![Credit card created](user-guide/screenshots/03-accounts-04-credit-created.png)
 
 ### 5. Create the home loan
 
@@ -226,16 +229,16 @@ gốc** ("Original Amount").
 >
 > The account then appears in the list like any other.
 
-![Loan form validation error](screenshots/03-accounts-05-loan-form-error.png)
+![Loan form validation error](user-guide/screenshots/03-accounts-05-loan-form-error.png)
 
-![Loan account created through the API](screenshots/03-accounts-05-loan-created.png)
+![Loan account created through the API](user-guide/screenshots/03-accounts-05-loan-created.png)
 
 ### 6. See all four accounts
 
 The **Đang hoạt động** ("Active") tab now lists the cash wallet, the debit
 card, the credit card and the loan.
 
-![All accounts](screenshots/03-accounts-06-accounts-all.png)
+![All accounts](user-guide/screenshots/03-accounts-06-accounts-all.png)
 
 ### 7. Open the credit card's detail page
 
@@ -245,7 +248,7 @@ usage and upcoming dues, and **Lịch sử giao dịch** ("Transaction History")
 both empty until the card is used. The **Quay lại tài khoản** link returns
 to the accounts list.
 
-![Credit card detail page](screenshots/03-accounts-07-credit-detail-empty.png)
+![Credit card detail page](user-guide/screenshots/03-accounts-07-credit-detail-empty.png)
 
 ### 8. Edit the debit card
 
@@ -254,7 +257,7 @@ Open the card's **⋮** menu and choose **Chỉnh sửa** ("Edit"). Change a fie
 ("Save Account"). Opening the card again with **Xem** ("View") shows the
 read-only form with the saved value.
 
-![Debit card edited](screenshots/03-accounts-08-debit-edited.png)
+![Debit card edited](user-guide/screenshots/03-accounts-08-debit-edited.png)
 
 ### 9. Deactivate and reactivate the loan
 
@@ -264,7 +267,7 @@ deactivated account moves to the **Không hoạt động** tab, can no longer be
 picked for new transactions, and keeps its history. Flip the switch again to
 reactivate it.
 
-![Loan deactivated](screenshots/03-accounts-09-loan-deactivated.png)
+![Loan deactivated](user-guide/screenshots/03-accounts-09-loan-deactivated.png)
 
 ### 10. Link accounts into the journal
 
@@ -274,25 +277,28 @@ tài khoản** ("Link Account"). The dialog lists your unlinked accounts —
 click one to link it. Repeat for all four accounts; each link is confirmed
 by the toast "Successfully linked account to journal!".
 
-![Accounts linked to the journal](screenshots/03-accounts-10-journal-accounts-linked.png)
+![Accounts linked to the journal](user-guide/screenshots/03-accounts-10-journal-accounts-linked.png)
 
 ### 11. Unlink and delete a spare account
 
-As a demo of removal, create a spare debit card **Old Card**
-(`Vietcombank`, last 4 digits `9999`) on the accounts page, link it into the
-journal, then open its **⋮** menu in the journal and choose **Hủy liên kết**
-("Unlink"):
+The journal's **Tài khoản** ("Accounts") tab also has its own **Tạo tài
+khoản mới** ("New Account") button, which creates a new account and links it
+to the journal in one step (the dialog is titled **New Account**). Use it to
+add a spare debit card **Old Card** (`Vietcombank`, last 4 digits `9999`);
+the toast "Successfully created new account!" confirms it and the card
+appears in the journal. Then open its **⋮** menu and choose **Hủy liên
+kết** ("Unlink"):
 
-![Unlink menu](screenshots/03-accounts-11-spare-unlink-menu.png)
+![Unlink menu](user-guide/screenshots/03-accounts-11-spare-unlink-menu.png)
 
 The toast "Successfully unlinked account from journal!" confirms it. Back on
 the accounts page, the same **⋮** menu offers **Xóa** ("Delete"):
 
-![Delete account confirmation](screenshots/03-accounts-11-spare-delete-confirm.png)
+![Delete account confirmation](user-guide/screenshots/03-accounts-11-spare-delete-confirm.png)
 
 Confirm with **Có** ("Yes") — the card disappears.
 
-![Spare account deleted](screenshots/03-accounts-11-spare-deleted.png)
+![Spare account deleted](user-guide/screenshots/03-accounts-11-spare-deleted.png)
 
 Unlinking and deleting are refused while anything still references the
 account — you will see that in the next chapter once transactions exist.
@@ -318,7 +324,7 @@ the right. A new journal shows
 của bạn!" ("No transactions yet. Press + New Transaction to start recording
 your expenses!").
 
-![Empty transactions tab](screenshots/04-transactions-01-transactions-empty.png)
+![Empty transactions tab](user-guide/screenshots/04-transactions-01-transactions-empty.png)
 
 ### 2. Create the Team dinner expense
 
@@ -345,16 +351,16 @@ Fill in the dinner: `Team dinner`, `1200000`, account `Techcombank Visa
 press **Lưu giao dịch** ("Save Transaction"). The toast "Tạo giao dịch thành
 công!" confirms the entry.
 
-![New transaction dialog](screenshots/04-transactions-02-new-transaction-dialog.png)
+![New transaction dialog](user-guide/screenshots/04-transactions-02-new-transaction-dialog.png)
 
-![Team dinner created](screenshots/04-transactions-02-team-dinner-created.png)
+![Team dinner created](user-guide/screenshots/04-transactions-02-team-dinner-created.png)
 
 ### 3. Create the Coffee beans expense
 
 Record a second expense — `Coffee beans`, `250000`, paid from **Ví tiền mặt**
 (the cash wallet) and reusing the existing **Food-drink** tag.
 
-![Coffee beans created](screenshots/04-transactions-03-coffee-created.png)
+![Coffee beans created](user-guide/screenshots/04-transactions-03-coffee-created.png)
 
 ### 4. Record freelance income
 
@@ -362,7 +368,7 @@ Pick **Thu nhập** ("Income") as the type, then record `Freelance payment`,
 `5000000`, on **VCB Debit (**** 1234)** with a new `income` tag. Income
 amounts are displayed in green, expenses in red.
 
-![Freelance income recorded](screenshots/04-transactions-04-income-created.png)
+![Freelance income recorded](user-guide/screenshots/04-transactions-04-income-created.png)
 
 ### 5. Record last month's groceries
 
@@ -372,7 +378,7 @@ Expenses can be backdated: type a date from the previous month into
 Because the journal shows one month at a time, the new expense is not
 visible in the current month list yet.
 
-![Backdated transaction date](screenshots/04-transactions-05-backdated-date.png)
+![Backdated transaction date](user-guide/screenshots/04-transactions-05-backdated-date.png)
 
 ### 6. Browse to the previous month
 
@@ -381,7 +387,7 @@ to the month name. Step back to the previous month: only **November
 groceries** remains in the list, and the summary totals switch to that month.
 Step forward again to return to the current month.
 
-![Previous month view](screenshots/04-transactions-06-previous-month.png)
+![Previous month view](user-guide/screenshots/04-transactions-06-previous-month.png)
 
 ### 7. Search transactions by title
 
@@ -390,7 +396,7 @@ transaction titles as you type (after a short pause) — `coffee` narrows the
 list to **Coffee beans**. Clear the box to see every transaction of the
 month again.
 
-![Search filtered](screenshots/04-transactions-07-search-filtered.png)
+![Search filtered](user-guide/screenshots/04-transactions-07-search-filtered.png)
 
 ### 8. Filter by account
 
@@ -398,7 +404,7 @@ Press **Lọc theo tài khoản** ("Filter by Account") and pick an account in
 the radio list — choosing **Ví tiền mặt** shows only the cash transactions.
 **Clear** resets the filter.
 
-![Account filtered](screenshots/04-transactions-08-account-filtered.png)
+![Account filtered](user-guide/screenshots/04-transactions-08-account-filtered.png)
 
 ### 9. View a transaction's details
 
@@ -407,7 +413,7 @@ Every transaction row has a **⋯** menu (**Open menu**) with **Chi tiết**
 ("Delete"). **Chi tiết** opens the read-only **Chi tiết giao dịch**
 ("Transaction Details") dialog. You can also click a transaction's title.
 
-![Transaction details](screenshots/04-transactions-09-view-dialog.png)
+![Transaction details](user-guide/screenshots/04-transactions-09-view-dialog.png)
 
 ### 10. Edit the Team dinner transaction
 
@@ -415,16 +421,16 @@ From the row's menu choose **Chỉnh sửa** ("Edit"), change **Tiêu đề** to
 `Team dinner & karaoke` and press **Lưu giao dịch** ("Save Transaction").
 The row is updated in place.
 
-![Edit transaction](screenshots/04-transactions-10-edit-dialog.png)
+![Edit transaction](user-guide/screenshots/04-transactions-10-edit-dialog.png)
 
-![Edited row](screenshots/04-transactions-10-edited-row.png)
+![Edited row](user-guide/screenshots/04-transactions-10-edited-row.png)
 
 ### 11. Duplicate a transaction
 
 **Tạo bản sao** ("Duplicate") opens the transaction form pre-filled with the
 row's values; saving creates a second entry.
 
-![Duplicate created](screenshots/04-transactions-11-duplicate-created.png)
+![Duplicate created](user-guide/screenshots/04-transactions-11-duplicate-created.png)
 
 ### 12. Delete the duplicate
 
@@ -433,9 +439,9 @@ dialog **Xác nhận xóa giao dịch** ("Confirm delete transaction") asks firs
 press **Có, xóa giao dịch** ("Yes, delete transaction"). The toast
 "Successfully deleted transaction" confirms it.
 
-![Delete confirmation](screenshots/04-transactions-12-delete-confirm.png)
+![Delete confirmation](user-guide/screenshots/04-transactions-12-delete-confirm.png)
 
-![After delete](screenshots/04-transactions-12-after-delete.png)
+![After delete](user-guide/screenshots/04-transactions-12-after-delete.png)
 
 ### 13. Deleting an in-use account is refused
 
@@ -446,7 +452,7 @@ the delete is refused with the toast "Tài khoản này vẫn đang được m�
 tiêu sử dụng hoặc có giao dịch. Hãy gỡ liên kết trước." ("This account is
 still used by a journal or has transactions. Unlink it first.").
 
-![Delete account refused](screenshots/04-transactions-13-delete-refused.png)
+![Delete account refused](user-guide/screenshots/04-transactions-13-delete-refused.png)
 
 ### 14. Unlinking an in-use account is refused
 
@@ -457,7 +463,7 @@ selected account: Account is already in use in some transactions or
 repayments". An account can only be unlinked while the journal has no
 transactions or repayments on it.
 
-![Unlink account refused](screenshots/04-transactions-14-unlink-refused.png)
+![Unlink account refused](user-guide/screenshots/04-transactions-14-unlink-refused.png)
 
 > The Playwright script behind this chapter:
 > [`e2e/user-guide/04-transactions.spec.ts`](../e2e/user-guide/04-transactions.spec.ts).
@@ -476,7 +482,7 @@ chi tiêu** ("Spending Categories") card. A journal without budgets shows
 "Chưa có quỹ chi tiêu nào." ("No spending categories yet.") and the **Thêm
 quỹ** ("Add Category") button.
 
-![Empty spending categories](screenshots/05-spending-categories-01-categories-empty.png)
+![Empty spending categories](user-guide/screenshots/05-spending-categories-01-categories-empty.png)
 
 ### 2. Create the Food & Drinks category
 
@@ -485,9 +491,9 @@ Drinks` and **Hạn mức** ("Limit") `2000000`, then press **Lưu quỹ** ("Cre
 Category"). The toast "Category created successfully!" confirms it and the
 category appears in the card.
 
-![Add category dialog](screenshots/05-spending-categories-02-add-category-dialog.png)
+![Add category dialog](user-guide/screenshots/05-spending-categories-02-add-category-dialog.png)
 
-![Category created](screenshots/05-spending-categories-02-category-created.png)
+![Category created](user-guide/screenshots/05-spending-categories-02-category-created.png)
 
 ### 3. Assign the category to a transaction
 
@@ -495,7 +501,7 @@ Open the **Chi tiết** menu of **Team dinner & karaoke** → **Chỉnh sửa**
 ("Edit"), pick **Food & Drinks** in the **Quỹ** ("Category") select, and save
 with **Lưu giao dịch**.
 
-![Category assigned](screenshots/05-spending-categories-03-category-assigned.png)
+![Category assigned](user-guide/screenshots/05-spending-categories-03-category-assigned.png)
 
 ### 4. Watch the progress bar track spending
 
@@ -505,7 +511,7 @@ The category now shows the expense as spent against the limit: the bar reads
 60% to 79%, red from 80% (and a full red bar once the limit is reached). Only
 **Chi tiêu** (expense) transactions count towards a category.
 
-![Category progress](screenshots/05-spending-categories-04-category-progress.png)
+![Category progress](user-guide/screenshots/05-spending-categories-04-category-progress.png)
 
 ### 5. Delete the category
 
@@ -514,7 +520,7 @@ Open the category's **⋮** menu (**Open menu**) and choose **Xoá**
 card returns to its empty state. Transactions that used the category are
 kept — they are simply unlinked from it.
 
-![Category deleted](screenshots/05-spending-categories-05-category-deleted.png)
+![Category deleted](user-guide/screenshots/05-spending-categories-05-category-deleted.png)
 
 > The Playwright script behind this chapter:
 > [`e2e/user-guide/05-spending-categories.spec.ts`](../e2e/user-guide/05-spending-categories.spec.ts).
@@ -539,7 +545,7 @@ December*, due *29 December* (four days after the statement closes on 4
 December, plus the card's 25-day grace period), for `2.300.000 ₫`, with the
 **Thanh toán** ("Mark as Paid") button.
 
-![Upcoming due](screenshots/06-repayments-01-upcoming-due.png)
+![Upcoming due](user-guide/screenshots/06-repayments-01-upcoming-due.png)
 
 ### 2. Start the payoff
 
@@ -547,23 +553,23 @@ Press **Thanh toán** ("Mark as Paid"). The **Thanh toán tín dụng** ("Credit
 Repayment") dialog repeats the due and asks for the payment details under
 **Payment info**: **Date**, **Paid by**, **Account** and **Submit**.
 
-![Repayment dialog](screenshots/06-repayments-02-repayment-dialog.png)
+![Repayment dialog](user-guide/screenshots/06-repayments-02-repayment-dialog.png)
 
 ### 3. Submit the payment
 
 Pick today's date, **Paid by** `Minh Nguyễn (user-guide@spendwise.dev)` and
 **Account** `Ví tiền mặt`, then press **Submit**. SpendWise computes the
-amount from the statement period's transactions — you only choose how to
-pay. The toast "Successfully paid off!" confirms the payment, and the row
-switches from **Thanh toán** to a disabled **Đã thanh toán** ("Paid off")
-button.
+amount from the statement period's transactions — you only pick the payment
+date and details. The toast "Successfully paid off!" confirms the payment,
+and the row switches from **Thanh toán** to a disabled **Đã thanh toán**
+("Paid off") button.
 
 A repayment is its own record for that account and statement period (one per
 period); it does not add a transaction to the ledger.
 
-![Repayment filled](screenshots/06-repayments-03-repayment-filled.png)
+![Repayment filled](user-guide/screenshots/06-repayments-03-repayment-filled.png)
 
-![Due paid off](screenshots/06-repayments-03-due-paid-off.png)
+![Due paid off](user-guide/screenshots/06-repayments-03-due-paid-off.png)
 
 > The Playwright script behind this chapter:
 > [`e2e/user-guide/06-repayments.spec.ts`](../e2e/user-guide/06-repayments.spec.ts).
@@ -583,7 +589,7 @@ In the journal, open **Quyền truy cập** ("Access"). The **Được chia sẻ
 `owner` for you (its remove button is disabled) and `write` for anyone you
 invite. **Mời** ("Invite") adds a collaborator.
 
-![Access tab, owner only](screenshots/07-access-01-access-owner-only.png)
+![Access tab, owner only](user-guide/screenshots/07-access-01-access-owner-only.png)
 
 ### 2. Invite a collaborator
 
@@ -597,9 +603,9 @@ The invite takes effect immediately — there is no acceptance step. The
 dialog always grants `write`; the API also accepts a read-only permission
 (see the appendix).
 
-![Invite dialog](screenshots/07-access-02-invite-dialog.png)
+![Invite dialog](user-guide/screenshots/07-access-02-invite-dialog.png)
 
-![Collaborator invited](screenshots/07-access-02-collaborator-invited.png)
+![Collaborator invited](user-guide/screenshots/07-access-02-collaborator-invited.png)
 
 ### 3. Remove the collaborator
 
@@ -611,9 +617,9 @@ confirm with **Có, xóa quyền truy cập** ("Yes, remove access").
 > list keeps showing the removed member until the journal data is loaded
 > again (reload the page).
 
-![Remove collaborator confirmation](screenshots/07-access-03-remove-confirm.png)
+![Remove collaborator confirmation](user-guide/screenshots/07-access-03-remove-confirm.png)
 
-![Collaborator removed](screenshots/07-access-03-collaborator-removed.png)
+![Collaborator removed](user-guide/screenshots/07-access-03-collaborator-removed.png)
 
 > The Playwright script behind this chapter:
 > [`e2e/user-guide/07-access.spec.ts`](../e2e/user-guide/07-access.spec.ts).
@@ -645,7 +651,7 @@ chevrons:
 > Until this is corrected, read the card as the month's total transaction
 > volume rather than expenses only.
 
-![Monthly summary](screenshots/08-reporting-01-monthly-summary.png)
+![Monthly summary](user-guide/screenshots/08-reporting-01-monthly-summary.png)
 
 ### 2. See the usage breakdown
 
@@ -655,7 +661,7 @@ transactions recorded on it — **VCB Debit (**** 1234)** `5.000.000 ₫`,
 **Home Loan** `0 ₫`, **Ví tiền mặt** `250.000 ₫` and **Techcombank Visa
 (**** 5678)** `1.200.000 ₫`.
 
-![Usage breakdown](screenshots/08-reporting-02-usage-breakdown.png)
+![Usage breakdown](user-guide/screenshots/08-reporting-02-usage-breakdown.png)
 
 ### 3. Review account summaries on the accounts page
 
@@ -664,7 +670,7 @@ tháng này** ("Spent this month") — the current month's total for that
 account (`1.200.000 ₫` on Techcombank Visa, `5.000.000 ₫` on VCB Debit,
 `250.000 ₫` on Ví tiền mặt; accounts without transactions omit the line).
 
-![Accounts page with monthly spending](screenshots/08-reporting-03-accounts-summaries.png)
+![Accounts page with monthly spending](user-guide/screenshots/08-reporting-03-accounts-summaries.png)
 
 ### 4. Revisit the credit card's detail page
 
@@ -682,7 +688,7 @@ disabled **Đã thanh toán** button. **Lịch sử giao dịch** ("Transaction
 History") lists the card's transactions — **Team dinner & karaoke** and
 **November groceries** — with date, type and amount.
 
-![Credit card detail after activity](screenshots/08-reporting-04-credit-detail-updated.png)
+![Credit card detail after activity](user-guide/screenshots/08-reporting-04-credit-detail-updated.png)
 
 > The Playwright script behind this chapter:
 > [`e2e/user-guide/08-reporting.spec.ts`](../e2e/user-guide/08-reporting.spec.ts).
@@ -860,3 +866,88 @@ Other REST resources follow the same conventions: `/api/accounts`,
 `/api/journals/<id>/categories`, `/api/journals/<id>/repayments`,
 `/api/reports/accounts` and `/api/reports/journals`. Creating a loan account
 through the API is shown in [3.5](#5-create-the-home-loan).
+
+## What's coming
+
+The following capabilities are recorded in
+[`Business.md`](../Business.md) as planned — they are **not** available yet:
+
+- **Transaction approval workflow** — Pending / Approved / Rejected statuses
+  exist in the data model, but every transaction is auto-approved today and
+  there is no approve/reject action.
+- **Journal settings** — no UI or API to require approval for transactions or
+  define defaults for new tags, accounts or collaborators.
+- **Transfers** — transactions can only be **Chi tiêu** (expense) or **Thu
+  nhập** (income); transfer entries and destination accounts are planned.
+- **Tag management** — tags can be created but not renamed or deleted, and
+  there is no reassignment of transactions on delete.
+- **Transaction audit history** — no change log for transactions.
+- **Richer filters** — filtering by tags, amount range, category, status or
+  payer is not implemented (search, month navigation and the account filter
+  are).
+- **Repayment editing** — a repayment cannot be edited or deleted.
+- **Spending category editing** — a category's limit is fixed after creation,
+  and limit periods are monthly only.
+- **Account balances** and an **E-Wallet** account type.
+- **SaveVault** — savings vaults and saving goals do not exist yet.
+- **Dashboard page** — the global dashboard is a placeholder; summaries live
+  on the journal and account pages for now (see chapter 8). Summaries of
+  income and net balance, breakdowns by collaborator, CSV export and saving
+  goal progress graphs are also planned.
+- **Notifications** — for approval requests, saving-goal milestones and
+  approaching due dates.
+- **SSO and password management** — sign-in is email + password only; there
+  is no password change or reset flow.
+
+## Known issues
+
+Discovered while generating this guide (the specs work around them):
+
+- **Creating a loan account in the UI fails** — the **Số tiền gốc**
+  ("Original Amount") field reports `Invalid input: expected number,
+  received string` and the form does not save. Create loans through
+  `POST /api/accounts` (see [3.5](#5-create-the-home-loan)).
+- **The journal's monthly summary includes income** — on the journal page,
+  **Tổng chi tiêu** ("Total Expenses") adds every transaction of the month,
+  income included, and the top tags and account pie do too (see
+  [8.1](#1-read-the-journals-monthly-summary)). The server-side aggregate
+  endpoint counts expenses only.
+- **Removing a collaborator leaves a stale list** — the removal succeeds, but
+  the member stays visible in the Access tab until the journal data is
+  reloaded (see [7.3](#3-remove-the-collaborator)).
+- **Signed out when the session refreshes under load** — the access token
+  expires after 30 seconds and the next requests refresh it. If several
+  requests arrive at the same instant around expiry, the refresh can fail
+  and you are sent back to the sign-in page; sign in again.
+- **Spending-category progress on non-UTC servers** — month buckets for
+  spending categories are computed in the server's local timezone but read as
+  UTC, so on a server whose timezone is not UTC the progress bar can show no
+  spent amount for the current month. Run the server in UTC.
+
+## Regenerating this guide
+
+Every screenshot in this guide is produced by the Playwright suite in
+[`e2e/user-guide/`](../e2e/user-guide/):
+
+```bash
+pnpm test:e2e        # replay chapters 01-09 and rewrite docs/user-guide/screenshots/
+```
+
+- The run is self-contained. It starts a throwaway Postgres (embedded real
+  PostgreSQL binaries, temp data directory, UTC) on a free port, applies the
+  Drizzle migrations, boots `pnpm dev` on port 3100 against it, runs the
+  specs in chapter order, then stops and deletes everything. Your docker
+  database (port 54333) and any dev server on port 3000 are never touched.
+- Each spec file is one chapter; every `test.step` title matches a step in
+  this document (for example
+  `e2e/user-guide/04-transactions.spec.ts` → chapter 4). The chapter 09 spec
+  executes the API appendix.
+- Screenshots are saved to `docs/user-guide/screenshots/` with stable names
+  (`<chapter>-<nn>-<slug>.png`). Amber boxes are composited onto the PNG by
+  `e2e/helpers/snap.ts` (the app's DOM is not modified). Commit the
+  regenerated images together with any UI change.
+- If a run is interrupted, clean up before retrying: `lsof -ti :3100` and
+  delete `e2e/.runtime-state.json`. Set `E2E_DEV_LOG=/path/to/file` to capture
+  the dev-server log of a run for debugging.
+- `pnpm lint` and `pnpm test` cover the rest of the repository; jest ignores
+  `e2e/`.
