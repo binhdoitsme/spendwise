@@ -28,6 +28,9 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${E2E_APP_PORT}`,
     viewport: { width: 1280, height: 1000 },
+    // The app treats every date as UTC; keep the browser on the same clock
+    // as the server and DB so date inputs and month buckets agree.
+    timezoneId: "UTC",
   },
   projects: [
     {

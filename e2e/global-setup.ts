@@ -14,6 +14,11 @@ import {
 } from "./helpers/session";
 
 export default async function globalSetup(): Promise<void> {
+  // The app treats all dates as UTC. Run the throwaway Postgres, migrations
+  // and dev server on UTC too so month buckets and date inputs agree on any
+  // developer machine.
+  process.env.TZ = "UTC";
+
   if (fs.existsSync(RUNTIME_STATE_FILE)) {
     throw new Error(
       `Stale e2e state found at ${RUNTIME_STATE_FILE} — a previous run crashed. ` +

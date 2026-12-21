@@ -29,6 +29,7 @@ For the full feature status (what is built, API-only, or planned), see
 2. [Create a finance journal](#2-create-a-finance-journal)
 3. [Set up your accounts](#3-set-up-your-accounts)
 4. [Record transactions](#4-record-transactions)
+5. [Budget with spending categories](#5-budget-with-spending-categories)
 
 ## 1. Getting started
 
@@ -456,3 +457,60 @@ transactions or repayments on it.
 
 > The Playwright script behind this chapter:
 > [`e2e/user-guide/04-transactions.spec.ts`](../e2e/user-guide/04-transactions.spec.ts).
+
+## 5. Budget with spending categories
+
+Spending categories (**Quỹ chi tiêu**, spending envelopes) are per-journal
+monthly budgets. Each category has a name and a monthly limit; SpendWise
+totals the month's expense transactions assigned to it and shows a progress
+bar. Limits use the journal's currency.
+
+### 1. See the empty spending categories card
+
+On the **Giao dịch** ("Transactions") tab, the left column holds the **Quỹ
+chi tiêu** ("Spending Categories") card. A journal without budgets shows
+"Chưa có quỹ chi tiêu nào." ("No spending categories yet.") and the **Thêm
+quỹ** ("Add Category") button.
+
+![Empty spending categories](screenshots/05-spending-categories-01-categories-empty.png)
+
+### 2. Create the Food & Drinks category
+
+Press **Thêm quỹ** ("Add Category"), enter **Tên quỹ** ("Name") `Food &
+Drinks` and **Hạn mức** ("Limit") `2000000`, then press **Lưu quỹ** ("Create
+Category"). The toast "Category created successfully!" confirms it and the
+category appears in the card.
+
+![Add category dialog](screenshots/05-spending-categories-02-add-category-dialog.png)
+
+![Category created](screenshots/05-spending-categories-02-category-created.png)
+
+### 3. Assign the category to a transaction
+
+Open the **Chi tiết** menu of **Team dinner & karaoke** → **Chỉnh sửa**
+("Edit"), pick **Food & Drinks** in the **Quỹ** ("Category") select, and save
+with **Lưu giao dịch**.
+
+![Category assigned](screenshots/05-spending-categories-03-category-assigned.png)
+
+### 4. Watch the progress bar track spending
+
+The category now shows the expense as spent against the limit: the bar reads
+`1.200.000 ₫ / 2.000.000 ₫` (60%) and **Còn lại** ("Remaining") shows
+`800.000 ₫`. The bar colour tracks utilization: green below 60%, yellow from
+60% to 79%, red from 80% (and a full red bar once the limit is reached). Only
+**Chi tiêu** (expense) transactions count towards a category.
+
+![Category progress](screenshots/05-spending-categories-04-category-progress.png)
+
+### 5. Delete the category
+
+Open the category's **⋮** menu (**Open menu**) and choose **Xoá**
+("Delete"). The toast "Category deleted successfully!" confirms it and the
+card returns to its empty state. Transactions that used the category are
+kept — they are simply unlinked from it.
+
+![Category deleted](screenshots/05-spending-categories-05-category-deleted.png)
+
+> The Playwright script behind this chapter:
+> [`e2e/user-guide/05-spending-categories.spec.ts`](../e2e/user-guide/05-spending-categories.spec.ts).

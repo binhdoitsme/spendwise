@@ -107,6 +107,7 @@ export async function startAppServer(opts: {
         ...process.env,
         DATABASE_URL: opts.databaseUrl,
         PORT: String(opts.port),
+        TZ: "UTC",
       },
       stdio: ["ignore", "pipe", "pipe"],
       detached: true,
