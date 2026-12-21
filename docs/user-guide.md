@@ -28,6 +28,7 @@ For the full feature status (what is built, API-only, or planned), see
 1. [Getting started](#1-getting-started)
 2. [Create a finance journal](#2-create-a-finance-journal)
 3. [Set up your accounts](#3-set-up-your-accounts)
+4. [Record transactions](#4-record-transactions)
 
 ## 1. Getting started
 
@@ -293,3 +294,165 @@ account — you will see that in the next chapter once transactions exist.
 
 > The Playwright script behind this chapter:
 > [`e2e/user-guide/03-accounts.spec.ts`](../e2e/user-guide/03-accounts.spec.ts).
+
+## 4. Record transactions
+
+Transactions are the entries of a finance journal: **Chi tiêu** (expenses)
+and **Thu nhập** (income), each recorded against one of the journal's linked
+accounts, paid by a collaborator, and labelled with at least one tag. Notes
+and a spending category are optional.
+
+### 1. Open the transactions tab
+
+Open **Weekend Getaways** from your journals. The journal opens on the
+**Giao dịch** ("Transactions") tab, which has two sides: **Tổng quan thanh
+toán** ("Payment Summary") on the left — monthly summary, spending
+categories, usage breakdown and upcoming dues — and the transaction list on
+the right. A new journal shows
+"Chưa có giao dịch nào. Nhấn + Tạo giao dịch mới để bắt đầu ghi lại chi tiêu
+của bạn!" ("No transactions yet. Press + New Transaction to start recording
+your expenses!").
+
+![Empty transactions tab](screenshots/04-transactions-01-transactions-empty.png)
+
+### 2. Create the Team dinner expense
+
+Press **Tạo giao dịch mới** ("New Transaction") to open the transaction
+form.
+
+- **Loại** ("Type") — **Chi tiêu** ("Expense", the default) or **Thu nhập**
+  ("Income")
+- **Tiêu đề** ("Title") and **Số tiền** ("Amount")
+- **Ngày** ("Date") in `yyyy/MM/dd` format; defaults to today
+- **Quỹ** ("Category") — optional spending category (see chapter 5)
+- **Người thanh toán** ("Paid By") — defaults to you; collaborators can be
+  picked once the journal is shared
+- **Tài khoản** ("Account") — one of the accounts linked to the journal
+  (active accounts only)
+- **Nhãn** ("Tags") — up to three. Search an existing tag, or when the text
+  does not match anything choose **Add "…" to list**: the tag is saved on the
+  journal and selected. Tag names are title-cased automatically
+  (`food-drink` becomes `Food-drink`).
+- **Ghi chú** ("Notes") — optional free text
+
+Fill in the dinner: `Team dinner`, `1200000`, account `Techcombank Visa
+(**** 5678)`, a new `food-drink` tag and the note `Monthly team dinner`, then
+press **Lưu giao dịch** ("Save Transaction"). The toast "Tạo giao dịch thành
+công!" confirms the entry.
+
+![New transaction dialog](screenshots/04-transactions-02-new-transaction-dialog.png)
+
+![Team dinner created](screenshots/04-transactions-02-team-dinner-created.png)
+
+### 3. Create the Coffee beans expense
+
+Record a second expense — `Coffee beans`, `250000`, paid from **Ví tiền mặt**
+(the cash wallet) and reusing the existing **Food-drink** tag.
+
+![Coffee beans created](screenshots/04-transactions-03-coffee-created.png)
+
+### 4. Record freelance income
+
+Pick **Thu nhập** ("Income") as the type, then record `Freelance payment`,
+`5000000`, on **VCB Debit (**** 1234)** with a new `income` tag. Income
+amounts are displayed in green, expenses in red.
+
+![Freelance income recorded](screenshots/04-transactions-04-income-created.png)
+
+### 5. Record last month's groceries
+
+Expenses can be backdated: type a date from the previous month into
+**Ngày** (here the 20th of last month), then record `November groceries`,
+`2300000`, on **Techcombank Visa (**** 5678)** with a new `groceries` tag.
+Because the journal shows one month at a time, the new expense is not
+visible in the current month list yet.
+
+![Backdated transaction date](screenshots/04-transactions-05-backdated-date.png)
+
+### 6. Browse to the previous month
+
+The **Tóm tắt hàng tháng** ("Monthly Summary") card has ‹ and › chevrons next
+to the month name. Step back to the previous month: only **November
+groceries** remains in the list, and the summary totals switch to that month.
+Step forward again to return to the current month.
+
+![Previous month view](screenshots/04-transactions-06-previous-month.png)
+
+### 7. Search transactions by title
+
+Type into **Tìm kiếm...** ("Search...") above the list. Search matches
+transaction titles as you type (after a short pause) — `coffee` narrows the
+list to **Coffee beans**. Clear the box to see every transaction of the
+month again.
+
+![Search filtered](screenshots/04-transactions-07-search-filtered.png)
+
+### 8. Filter by account
+
+Press **Lọc theo tài khoản** ("Filter by Account") and pick an account in
+the radio list — choosing **Ví tiền mặt** shows only the cash transactions.
+**Clear** resets the filter.
+
+![Account filtered](screenshots/04-transactions-08-account-filtered.png)
+
+### 9. View a transaction's details
+
+Every transaction row has a **⋯** menu (**Open menu**) with **Chi tiết**
+("View"), **Chỉnh sửa** ("Edit"), **Tạo bản sao** ("Duplicate") and **Xóa**
+("Delete"). **Chi tiết** opens the read-only **Chi tiết giao dịch**
+("Transaction Details") dialog. You can also click a transaction's title.
+
+![Transaction details](screenshots/04-transactions-09-view-dialog.png)
+
+### 10. Edit the Team dinner transaction
+
+From the row's menu choose **Chỉnh sửa** ("Edit"), change **Tiêu đề** to
+`Team dinner & karaoke` and press **Lưu giao dịch** ("Save Transaction").
+The row is updated in place.
+
+![Edit transaction](screenshots/04-transactions-10-edit-dialog.png)
+
+![Edited row](screenshots/04-transactions-10-edited-row.png)
+
+### 11. Duplicate a transaction
+
+**Tạo bản sao** ("Duplicate") opens the transaction form pre-filled with the
+row's values; saving creates a second entry.
+
+![Duplicate created](screenshots/04-transactions-11-duplicate-created.png)
+
+### 12. Delete the duplicate
+
+Open the duplicate's menu and choose **Xóa** ("Delete"). The confirmation
+dialog **Xác nhận xóa giao dịch** ("Confirm delete transaction") asks first —
+press **Có, xóa giao dịch** ("Yes, delete transaction"). The toast
+"Successfully deleted transaction" confirms it.
+
+![Delete confirmation](screenshots/04-transactions-12-delete-confirm.png)
+
+![After delete](screenshots/04-transactions-12-after-delete.png)
+
+### 13. Deleting an in-use account is refused
+
+Once an account has transactions (or is linked to a journal), SpendWise
+protects it. On the **Tài khoản tiêu dùng** ("Accounts") page, try deleting
+**Techcombank Visa (**** 5678)** with its **⋮** menu → **Xóa** → **Có**:
+the delete is refused with the toast "Tài khoản này vẫn đang được một sổ chi
+tiêu sử dụng hoặc có giao dịch. Hãy gỡ liên kết trước." ("This account is
+still used by a journal or has transactions. Unlink it first.").
+
+![Delete account refused](screenshots/04-transactions-13-delete-refused.png)
+
+### 14. Unlinking an in-use account is refused
+
+The same protection applies inside a journal. Open the journal's **Tài
+khoản** ("Accounts") tab, open the **⋮** menu of **Ví tiền mặt** and choose
+**Hủy liên kết** ("Unlink"): the request is refused with "Could not unlink
+selected account: Account is already in use in some transactions or
+repayments". An account can only be unlinked while the journal has no
+transactions or repayments on it.
+
+![Unlink account refused](screenshots/04-transactions-14-unlink-refused.png)
+
+> The Playwright script behind this chapter:
+> [`e2e/user-guide/04-transactions.spec.ts`](../e2e/user-guide/04-transactions.spec.ts).

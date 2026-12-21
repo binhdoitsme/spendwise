@@ -77,12 +77,26 @@ function overlaySvg(
 }
 
 /**
- * Hides Next.js dev-only chrome (the floating dev-tools badge) for the
- * capture. Test-browser-only styling; the app's behavior is untouched.
+ * Hides dev-only chrome for the capture: the floating Next.js dev-tools
+ * badge, and the transaction form's development-only "Auto-fill" shortcut.
+ * Test-browser-only; the app's behavior is untouched.
  */
 async function hideDevOverlay(page: Page): Promise<void> {
   await page
     .addStyleTag({ content: "nextjs-portal { display: none !important; }" })
+    .catch(() => {
+      // page mid-navigation or closed — the screenshot below will report it
+    });
+  await page
+    .evaluate(() => {
+      document
+        .querySelectorAll('[role="dialog"] button')
+        .forEach((button) => {
+          if (button.textContent?.trim() === "Auto-fill") {
+            (button as HTMLElement).style.display = "none";
+          }
+        });
+    })
     .catch(() => {
       // page mid-navigation or closed — the screenshot below will report it
     });

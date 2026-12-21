@@ -4,6 +4,7 @@
  * Next.js dev server children together.
  */
 import { spawn, type ChildProcess } from "node:child_process";
+import fs from "node:fs";
 import net from "node:net";
 
 export interface AppServer {
@@ -83,9 +84,18 @@ export async function startAppServer(opts: {
   }
 
   const logLines: string[] = [];
+  const devLogFile = process.env.E2E_DEV_LOG;
   const append = (chunk: Buffer) => {
-    logLines.push(chunk.toString());
+    const text = chunk.toString();
+    logLines.push(text);
     if (logLines.length > 200) logLines.splice(0, logLines.length - 200);
+    if (devLogFile) {
+      try {
+        fs.appendFileSync(devLogFile, text);
+      } catch {
+        // debug log is best-effort
+      }
+    }
   };
 
   const child: ChildProcess = spawn(
