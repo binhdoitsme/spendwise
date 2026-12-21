@@ -33,6 +33,7 @@ interface BaseTransactionDialogProps {
   spendingCategories: SpendingCategoryDto[];
   onNoAccount: () => void;
   onUnknownTag: (tag: string) => Promise<void>;
+  currentUserId?: string;
 }
 
 interface NewTransactionDialogProps extends BaseTransactionDialogProps {
@@ -49,6 +50,7 @@ export function NewTransactionDialog({
   onSubmit,
   onNoAccount,
   onUnknownTag,
+  currentUserId,
 }: NewTransactionDialogProps) {
   return (
     <>
@@ -65,6 +67,7 @@ export function NewTransactionDialog({
         onSubmit={onSubmit}
         onNoAccount={onNoAccount}
         onUnknownTag={onUnknownTag}
+        currentUserId={currentUserId}
       />
     </>
   );
@@ -231,7 +234,7 @@ export function ViewAccountReportDialog({
       </DialogHeader>
       <div />
       <div className="space-y-3 h-96 overflow-scroll">
-        {!accountReports && <Skeleton className="h-[4rem] w-full rounded-xl" />}
+        {!accountReports && <Skeleton className="h-16 w-full rounded-xl" />}
         {!!accountReports?.upcomingDues?.length && (
           <>
             <h2 className="text-lg font-semibold">{labels.dueSoon}</h2>

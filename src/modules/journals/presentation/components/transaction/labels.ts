@@ -29,6 +29,8 @@ export interface TransactionLabels {
   account: string;
   accountPlaceholder: string;
   linkAccountOnNoAccount: string;
+  inactiveAccountSuffix: string;
+  expiredAccountSuffix: string;
   expense: string;
   income: string;
   notes: string;
@@ -69,6 +71,8 @@ export const transactionLabels: Record<Language, TransactionLabels> = {
     account: "Account",
     accountPlaceholder: "e.g. Cash, Bank",
     linkAccountOnNoAccount: "Link an account to add a transaction",
+    inactiveAccountSuffix: "(inactive)",
+    expiredAccountSuffix: "(expired)",
     expense: "Expense",
     income: "Income",
     notes: "Notes",
@@ -107,6 +111,8 @@ export const transactionLabels: Record<Language, TransactionLabels> = {
     account: "Tài khoản",
     accountPlaceholder: "Ví dụ: Tiền mặt, Thẻ, ...",
     linkAccountOnNoAccount: "Liên kết tài khoản để thêm giao dịch",
+    inactiveAccountSuffix: "(không hoạt động)",
+    expiredAccountSuffix: "(hết hạn)",
     expense: "Chi tiêu",
     income: "Thu nhập",
     notes: "Ghi chú",

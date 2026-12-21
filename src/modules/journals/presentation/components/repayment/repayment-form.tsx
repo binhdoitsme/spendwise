@@ -19,7 +19,7 @@ import {
 import { JournalUserBasicDto } from "@/modules/journals/application/dto/dtos.types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { AccountSelectProps } from "../transaction/transaction-form";
 
@@ -58,7 +58,7 @@ export function RepaymentForm({
     resolver: zodResolver(payoffFormSchema),
     defaultValues: {},
   });
-  const paidByUser = form.watch("paidBy");
+  const paidByUser = useWatch({ control: form.control, name: "paidBy" });
 
   const handleSubmitPayoffForm = async (
     data: z.infer<typeof payoffFormSchema>

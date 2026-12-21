@@ -241,7 +241,7 @@ export function DateInput({
               <CalendarIcon className="h-4 w-4" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="min-w-64 w-full p-0 h-[21rem]" align="end">
+          <PopoverContent className="min-w-64 w-full p-0 h-84" align="end">
             <Tabs defaultValue={activeTab} onValueChange={setActiveTab}>
               <TabsList className="w-full">
                 <TabsTrigger value="calendar">Calendar</TabsTrigger>

@@ -27,6 +27,7 @@ export interface JournalAccountBasicDto {
   displayName: string;
   type: string;
   isActive: boolean;
+  status: "active" | "inactive" | "expired";
   owner: {
     userId: string;
     firstName: string;
@@ -47,6 +48,16 @@ export interface TransactionDetailedDto {
   notes?: string;
   tags: string[];
   categoryId?: string;
+}
+
+export interface AccountTransactionDto extends TransactionDetailedDto {
+  currency: string;
+}
+
+export interface AccountMonthlySpendingDto {
+  accountId: string;
+  amount: number;
+  currency: string;
 }
 
 export interface RepaymentDto {

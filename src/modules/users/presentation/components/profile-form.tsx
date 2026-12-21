@@ -26,10 +26,8 @@ import { z } from "zod";
 const profileSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
-  gender: z.enum(["MALE", "FEMALE"], {
-    errorMap: () => ({ message: "Invalid gender" }),
-  }),
-  dob: z.date({ required_error: "Date of birth is required" }),
+  gender: z.enum(["MALE", "FEMALE"], { error: "Invalid gender" }),
+  dob: z.date({ error: "Date of birth is required" }),
   nationality: z.string().min(1, "Nationality is required"),
 });
 

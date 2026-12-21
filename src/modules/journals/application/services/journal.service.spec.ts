@@ -1,7 +1,9 @@
 import { AccountId, UserId } from "@/modules/shared/domain/identifiers";
 import { Email } from "@/modules/shared/domain/value-objects";
-import { DateTime } from "luxon";
+import { DateTime, Interval } from "luxon";
+import { JournalAccount } from "../../domain/account";
 import { Collaborator } from "../../domain/collaborator";
+import { Repayment } from "../../domain/repayments";
 import { Journal, JournalId } from "../../domain/journal";
 import { RichJournal } from "../../domain/rich-journal";
 import {
@@ -56,66 +58,66 @@ function makeTransaction() {
   });
 }
 
+let journal: Journal;
+let transaction: Transaction;
+let service: JournalServices;
+
+const journalRepository = {
+  findById: jest.fn(),
+  findByIdWithTransactions: jest.fn(),
+  findByUser: jest.fn(),
+  save: jest.fn(),
+};
+const transactionRepository = {
+  findById: jest.fn(),
+  findAllByIds: jest.fn(),
+  findBy: jest.fn(),
+  save: jest.fn(),
+  delete: jest.fn(),
+};
+const userResolver = {
+  resolveOne: jest.fn(),
+  resolveOneByEmail: jest.fn(),
+  resolveMany: jest.fn(),
+};
+const accountResolver = {
+  resolveOne: jest.fn(),
+  resolveMany: jest.fn(),
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  journal = makeJournal();
+  transaction = makeTransaction();
+  journalRepository.findById.mockResolvedValue(journal);
+  journalRepository.findByIdWithTransactions.mockImplementation(
+    async () => new RichJournal(journal, [])
+  );
+  journalRepository.findByUser.mockResolvedValue([journal]);
+  journalRepository.save.mockResolvedValue(undefined);
+  transactionRepository.findById.mockResolvedValue(transaction);
+  transactionRepository.findBy.mockResolvedValue([]);
+  transactionRepository.save.mockResolvedValue(undefined);
+  transactionRepository.delete.mockResolvedValue(undefined);
+  userResolver.resolveMany.mockResolvedValue(
+    ["owner-1", "writer-1", "reader-1"].map((id) => ({
+      id: new UserId(id),
+      email: Email.from(`${id}@example.com`),
+      firstName: id,
+      lastName: "User",
+    }))
+  );
+  accountResolver.resolveMany.mockResolvedValue([]);
+
+  service = new JournalServices(
+    journalRepository as unknown as JournalRepository,
+    transactionRepository as unknown as TransactionRepository,
+    userResolver as unknown as JournalUserResolver,
+    accountResolver as unknown as JournalAccountResolver
+  );
+});
+
 describe("JournalServices access guard", () => {
-  let journal: Journal;
-  let transaction: Transaction;
-  let service: JournalServices;
-
-  const journalRepository = {
-    findById: jest.fn(),
-    findByIdWithTransactions: jest.fn(),
-    findByUser: jest.fn(),
-    save: jest.fn(),
-  };
-  const transactionRepository = {
-    findById: jest.fn(),
-    findAllByIds: jest.fn(),
-    findBy: jest.fn(),
-    save: jest.fn(),
-    delete: jest.fn(),
-  };
-  const userResolver = {
-    resolveOne: jest.fn(),
-    resolveOneByEmail: jest.fn(),
-    resolveMany: jest.fn(),
-  };
-  const accountResolver = {
-    resolveOne: jest.fn(),
-    resolveMany: jest.fn(),
-  };
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-    journal = makeJournal();
-    transaction = makeTransaction();
-    journalRepository.findById.mockResolvedValue(journal);
-    journalRepository.findByIdWithTransactions.mockImplementation(
-      async () => new RichJournal(journal, [])
-    );
-    journalRepository.findByUser.mockResolvedValue([journal]);
-    journalRepository.save.mockResolvedValue(undefined);
-    transactionRepository.findById.mockResolvedValue(transaction);
-    transactionRepository.findBy.mockResolvedValue([]);
-    transactionRepository.save.mockResolvedValue(undefined);
-    transactionRepository.delete.mockResolvedValue(undefined);
-    userResolver.resolveMany.mockResolvedValue(
-      ["owner-1", "writer-1", "reader-1"].map((id) => ({
-        id: new UserId(id),
-        email: Email.from(`${id}@example.com`),
-        firstName: id,
-        lastName: "User",
-      }))
-    );
-    accountResolver.resolveMany.mockResolvedValue([]);
-
-    service = new JournalServices(
-      journalRepository as unknown as JournalRepository,
-      transactionRepository as unknown as TransactionRepository,
-      userResolver as unknown as JournalUserResolver,
-      accountResolver as unknown as JournalAccountResolver
-    );
-  });
-
   it("returns the journal to any member", async () => {
     await expect(service.getJournalById("j1", "reader-1")).resolves.toMatchObject(
       { id: "j1" }
@@ -231,5 +233,274 @@ describe("JournalServices access guard", () => {
         permission: "read",
       })
     ).rejects.toMatchObject({ code: 403 });
+  });
+});
+
+const accountBasic = (overrides: Record<string, unknown> = {}) => ({
+  id: new AccountId("a1"),
+  displayName: "Visa (**** 1234)",
+  type: "credit",
+  statementDay: 15,
+  isActive: true,
+  status: "active",
+  userId: new UserId("owner-1"),
+  ...overrides,
+});
+
+function journalWithAccount(repayments: Repayment[] = []) {
+  const base = makeJournal();
+  return Journal.restore({
+    id: base.id,
+    ownerId: base.ownerId,
+    ownerEmail: base.ownerEmail,
+    title: base.title,
+    currency: base.currency,
+    repayments,
+    tags: new Map(),
+    accounts: new Map([
+      ["a1", new JournalAccount(new AccountId("a1"), new UserId("owner-1"))],
+    ]),
+    collaborators: new Map(base.collaborators),
+    requiresApproval: base.requiresApproval,
+    isArchived: base.isArchived,
+    createdAt: base.createdAt,
+    updatedAt: base.updatedAt,
+  });
+}
+
+function repaymentForCard() {
+  return Repayment.restore({
+    id: "r1",
+    date: DateTime.utc(),
+    accountId: "a1",
+    journalId: "j1",
+    statementPeriod: Interval.fromDateTimes(
+      DateTime.utc(2026, 11, 1),
+      DateTime.utc(2026, 11, 30)
+    ),
+    amount: 10,
+    currency: "USD",
+  });
+}
+
+describe("JournalServices card guards", () => {
+  it("rejects creating a transaction with an expired account", async () => {
+    accountResolver.resolveOne.mockResolvedValue(
+      accountBasic({ status: "expired" })
+    );
+
+    await expect(
+      service.createTransaction(
+        "j1",
+        {
+          journalId: "j1",
+          title: "Lunch",
+          amount: 5,
+          date: "2026-12-01",
+          account: "a1",
+          type: "EXPENSE",
+          paidBy: "owner-1",
+        },
+        "owner-1"
+      )
+    ).rejects.toMatchObject({ code: 400 });
+    expect(transactionRepository.save).not.toHaveBeenCalled();
+  });
+
+  it("refuses to link an account owned by someone else", async () => {
+    accountResolver.resolveOne.mockResolvedValue(
+      accountBasic({ userId: new UserId("someone-else") })
+    );
+
+    await expect(
+      service.linkAccount(
+        { id: "j1", accountId: "a1", ownerId: "owner-1" },
+        "owner-1"
+      )
+    ).rejects.toMatchObject({ code: "TX-008" });
+    expect(journalRepository.save).not.toHaveBeenCalled();
+    expect(journal.hasAccount(new AccountId("a1"))).toBe(false);
+  });
+
+  it("links the caller's own account", async () => {
+    accountResolver.resolveOne.mockResolvedValue(accountBasic());
+
+    await expect(
+      service.linkAccount(
+        { id: "j1", accountId: "a1", ownerId: "owner-1" },
+        "owner-1"
+      )
+    ).resolves.toBeUndefined();
+    expect(journalRepository.save).toHaveBeenCalledTimes(1);
+    expect(journal.hasAccount(new AccountId("a1"))).toBe(true);
+  });
+
+  it("refuses to unlink an account used by transactions", async () => {
+    const linked = journalWithAccount();
+    journalRepository.findById.mockResolvedValue(linked);
+    journalRepository.findByIdWithTransactions.mockResolvedValue(
+      new RichJournal(linked, [makeTransaction()])
+    );
+
+    await expect(
+      service.unlinkAccount("j1", "a1", "owner-1")
+    ).rejects.toMatchObject({ code: "TX-006" });
+    expect(journalRepository.save).not.toHaveBeenCalled();
+    expect(linked.hasAccount(new AccountId("a1"))).toBe(true);
+  });
+
+  it("refuses to unlink an account that has repayments", async () => {
+    const linked = journalWithAccount([repaymentForCard()]);
+    journalRepository.findById.mockResolvedValue(linked);
+    journalRepository.findByIdWithTransactions.mockResolvedValue(
+      new RichJournal(linked, [])
+    );
+
+    await expect(
+      service.unlinkAccount("j1", "a1", "owner-1")
+    ).rejects.toMatchObject({ code: "TX-006" });
+    expect(journalRepository.save).not.toHaveBeenCalled();
+    expect(linked.hasAccount(new AccountId("a1"))).toBe(true);
+  });
+
+  it("unlinks a card with no transactions or repayments", async () => {
+    const linked = journalWithAccount();
+    journalRepository.findById.mockResolvedValue(linked);
+    journalRepository.findByIdWithTransactions.mockResolvedValue(
+      new RichJournal(linked, [])
+    );
+
+    await expect(
+      service.unlinkAccount("j1", "a1", "owner-1")
+    ).resolves.toBeUndefined();
+    expect(journalRepository.save).toHaveBeenCalledTimes(1);
+    expect(linked.hasAccount(new AccountId("a1"))).toBe(false);
+  });
+});
+
+function journalWithId(id: string, linksCard: boolean, currency = "USD") {
+  const base = makeJournal();
+  return Journal.restore({
+    id: new JournalId(id),
+    ownerId: base.ownerId,
+    ownerEmail: base.ownerEmail,
+    title: base.title,
+    currency,
+    repayments: [],
+    tags: new Map(),
+    accounts: linksCard
+      ? new Map([
+          [
+            "a1",
+            new JournalAccount(new AccountId("a1"), new UserId("owner-1")),
+          ],
+        ])
+      : new Map(),
+    collaborators: new Map(base.collaborators),
+    requiresApproval: base.requiresApproval,
+    isArchived: base.isArchived,
+    createdAt: base.createdAt,
+    updatedAt: base.updatedAt,
+  });
+}
+
+function cardTransaction(
+  id: string,
+  journalId: string,
+  date: DateTime
+): Transaction {
+  return Transaction.restore({
+    id: new TransactionId(id),
+    journalId: new JournalId(journalId),
+    title: `Transaction ${id}`,
+    amount: 10,
+    date,
+    account: new AccountId("a1"),
+    type: TransactionType.EXPENSE,
+    paidBy: new UserId("owner-1"),
+    tags: [],
+    status: TransactionStatus.AUTO_APPROVED,
+  });
+}
+
+describe("JournalServices.getMonthlySpendingByAccount", () => {
+  it("sums the month's transactions per linked account across accessible journals", async () => {
+    const j1 = journalWithId("j1", true, "USD");
+    const j2 = journalWithId("j2", true, "USD");
+    journalRepository.findByUser.mockResolvedValue([j1, j2]);
+    transactionRepository.findBy.mockImplementation(
+      async (journalId: JournalId) =>
+        journalId.value === "j1"
+          ? [cardTransaction("t1", "j1", DateTime.utc(2026, 12, 10))]
+          : journalId.value === "j2"
+            ? [cardTransaction("t2", "j2", DateTime.utc(2026, 12, 12))]
+            : []
+    );
+
+    const result = await service.getMonthlySpendingByAccount(
+      "owner-1",
+      DateTime.utc(2026, 12, 1)
+    );
+
+    expect(result).toEqual([{ accountId: "a1", amount: 20, currency: "USD" }]);
+    for (const [, specs] of transactionRepository.findBy.mock.calls) {
+      expect(specs).toEqual({
+        dateRange: { start: DateTime.utc(2026, 12, 1), end: DateTime.utc(2027, 1, 1) },
+      });
+    }
+  });
+
+  it("ignores transactions on accounts no accessible journal links", async () => {
+    journalRepository.findByUser.mockResolvedValue([journalWithId("j3", false)]);
+    transactionRepository.findBy.mockResolvedValue([
+      cardTransaction("t1", "j3", DateTime.utc(2026, 12, 10)),
+    ]);
+
+    await expect(
+      service.getMonthlySpendingByAccount("owner-1", DateTime.utc(2026, 12, 1))
+    ).resolves.toEqual([]);
+  });
+});
+
+describe("JournalServices.getTransactionsByAccount", () => {
+  it("returns the card's transactions across accessible journals, newest first", async () => {
+    const j1 = journalWithId("j1", true, "USD");
+    const j2 = journalWithId("j2", true, "EUR");
+    const j3 = journalWithId("j3", false, "USD");
+    const txJan = cardTransaction("t1", "j1", DateTime.utc(2026, 1, 15));
+    const txFeb = cardTransaction("t2", "j2", DateTime.utc(2026, 2, 10));
+    journalRepository.findByUser.mockResolvedValue([j1, j2, j3]);
+    transactionRepository.findBy.mockImplementation(
+      async (journalId: JournalId) =>
+        journalId.value === "j1"
+          ? [txJan]
+          : journalId.value === "j2"
+            ? [txFeb]
+            : []
+    );
+
+    const result = await service.getTransactionsByAccount("owner-1", "a1");
+
+    expect(result.map(({ id }) => id)).toEqual(["t2", "t1"]);
+    expect(result.map(({ currency }) => currency)).toEqual(["EUR", "USD"]);
+    expect(journalRepository.findByUser).toHaveBeenCalledWith(
+      new UserId("owner-1")
+    );
+    expect(
+      transactionRepository.findBy.mock.calls.map(([journalId]) => journalId.value)
+    ).toEqual(["j1", "j2"]);
+    for (const [, specs, options] of transactionRepository.findBy.mock.calls) {
+      expect(specs).toEqual({ accountIds: [new AccountId("a1")] });
+      expect(options).toEqual({ orderBy: "date", orderDesc: true });
+    }
+  });
+
+  it("returns an empty list when no accessible journal links the account", async () => {
+    journalRepository.findByUser.mockResolvedValue([journalWithId("j3", false)]);
+
+    await expect(
+      service.getTransactionsByAccount("owner-1", "a1")
+    ).resolves.toEqual([]);
+    expect(transactionRepository.findBy).not.toHaveBeenCalled();
   });
 });

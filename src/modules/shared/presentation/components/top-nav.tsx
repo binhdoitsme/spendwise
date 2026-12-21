@@ -75,7 +75,7 @@ export function TopNavigationBar() {
   }
 
   return (
-    <nav className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <nav className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
       <div className="flex h-16 items-center justify-between px-4 md:px-6">
         <Link href="/" className="flex items-center gap-2">
           <span className="text-xl font-bold">SpendWise</span>
@@ -100,7 +100,7 @@ export function TopNavigationBar() {
                   {labels[item.key]}
                   {isActive && (
                     <motion.div
-                      className="absolute -bottom-[1px] left-0 right-0 h-[2px] bg-foreground"
+                      className="absolute -bottom-px left-0 right-0 h-0.5 bg-foreground"
                       layoutId="navbar-indicator"
                       transition={{
                         type: "spring",
