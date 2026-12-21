@@ -1,6 +1,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { provideAccountServices } from "@/modules/accounts/account.module";
 import { getCurrentUserId } from "@/modules/auth/presentation/api/current-user";
+import { provideJournalServices } from "@/modules/journals/journal.module";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 import { MyAccountPageContent } from "./content";
@@ -9,9 +10,24 @@ async function AccountsData() {
   const headerStore = await headers();
   const userId = await getCurrentUserId(headerStore);
   const accountService = provideAccountServices();
-  const accounts = await accountService.getAccounts(userId!);
+  const journalService = provideJournalServices();
+  const [accounts, monthlySpending] = await Promise.all([
+    accountService.getAccounts(userId!),
+    journalService.getMonthlySpendingByAccount(userId!),
+  ]);
+  const spendingByAccount = Object.fromEntries(
+    monthlySpending.map(({ accountId, amount, currency }) => [
+      accountId,
+      { amount, currency },
+    ])
+  );
 
-  return <MyAccountPageContent accounts={accounts} />;
+  return (
+    <MyAccountPageContent
+      accounts={accounts}
+      monthlySpending={spendingByAccount}
+    />
+  );
 }
 
 function AccountsPageSkeleton() {

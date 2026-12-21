@@ -12,6 +12,11 @@ export interface AccountPageLabels {
   failedToDelete: string;
   accountInUse: string;
   failedToCreate: string;
+  allAccounts: string;
+  activeAccounts: string;
+  inactiveAccounts: string;
+  noAccountsInCategory: string;
+  failedToToggleActive: string;
 }
 
 export const accountPageLabels: Record<Language, AccountPageLabels> = {
@@ -28,6 +33,11 @@ export const accountPageLabels: Record<Language, AccountPageLabels> = {
     accountInUse:
       "This account is still used by a journal or has transactions. Unlink it first.",
     failedToCreate: "Failed to create account:",
+    allAccounts: "All",
+    activeAccounts: "Active",
+    inactiveAccounts: "Inactive",
+    noAccountsInCategory: "No accounts match this category",
+    failedToToggleActive: "Failed to update account status!",
   },
   vi: {
     myAccounts: "Tài khoản của tôi",
@@ -42,5 +52,10 @@ export const accountPageLabels: Record<Language, AccountPageLabels> = {
     accountInUse:
       "Tài khoản này vẫn đang được một sổ chi tiêu sử dụng hoặc có giao dịch. Hãy gỡ liên kết trước.",
     failedToCreate: "Tạo tài khoản thất bại:",
+    allAccounts: "Tất cả",
+    activeAccounts: "Đang hoạt động",
+    inactiveAccounts: "Không hoạt động",
+    noAccountsInCategory: "Không có tài khoản nào trong mục này",
+    failedToToggleActive: "Cập nhật trạng thái tài khoản thất bại!",
   },
 };

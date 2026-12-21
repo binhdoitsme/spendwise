@@ -1,4 +1,3 @@
-import { JournalId } from "@/modules/journals/domain/journal";
 import { AccountId } from "@/modules/shared/domain/identifiers";
 import { AccountReportRepository } from "../../domain/repositories";
 import { MonthlyAccountReport } from "../../domain/account-report";
@@ -16,7 +15,6 @@ function reportFor(statementMonth: DateTime) {
   );
   return new MonthlyAccountReport(
     accountId,
-    new JournalId("journal-1"),
     { amount: 100000, currency: "VND" },
     period,
     false,

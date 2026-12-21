@@ -18,7 +18,7 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FilterIcon } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { transactionLabels } from "./labels";
 
@@ -73,9 +73,10 @@ export function TransactionQuickFilters({
           filterByDate: false,
         },
   });
-  const filterByDate = form.watch("filterByDate");
-  const quickFilterCount =
-    Number(form.watch("showCredit")) + Number(form.watch("filterByDate"));
+  const filterByDate = useWatch({ control: form.control, name: "filterByDate" });
+  const showCredit = useWatch({ control: form.control, name: "showCredit" });
+  const datePreset = useWatch({ control: form.control, name: "datePreset" });
+  const quickFilterCount = Number(showCredit) + Number(filterByDate);
 
   const onSubmit = form.handleSubmit(async (data) => {
     await handleFilter(data);
@@ -216,7 +217,7 @@ export function TransactionQuickFilters({
                     </FormItem>
                   )}
                 />
-                {form.watch("datePreset") === "custom" && (
+                {datePreset === "custom" && (
                   <div className="grid grid-cols-2 gap-4 px-4">
                     <FormField
                       name="startDate"

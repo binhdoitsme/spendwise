@@ -146,7 +146,6 @@ export function FinanceJournalPageContent({
               owner={owner!}
               language={language}
               labels={labels}
-              authContext={authContext}
               accountSummary={accountSummary}
               handleRefreshJournal={handleRefreshJournal}
             />

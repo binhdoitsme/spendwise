@@ -19,6 +19,8 @@ import { TransactionId, TransactionType } from "../../domain/transactions";
 import { JournalAccountResolver } from "../contracts/account-resolver";
 import { JournalUserResolver } from "../contracts/user-resolver";
 import {
+  AccountMonthlySpendingDto,
+  AccountTransactionDto,
   JournalCreateDto,
   JournalEditDto,
   RepaymentPayload,
@@ -166,6 +168,72 @@ export class JournalServices {
     return transactions.map(mapTransactionToDetailedDto);
   }
 
+  async getTransactionsByAccount(
+    userId: string,
+    accountId: string
+  ): Promise<AccountTransactionDto[]> {
+    const journals = await this.journalRepository.findByUser(
+      new UserId(userId)
+    );
+    const cardId = new AccountId(accountId);
+    const linked = journals.filter((journal) => journal.hasAccount(cardId));
+    const grouped = await Promise.all(
+      linked.map(async (journal) =>
+        (
+          await this.transactionRepository.findBy(
+            journal.id,
+            { accountIds: [cardId] },
+            { orderBy: "date", orderDesc: true }
+          )
+        ).map((transaction) => ({
+          ...mapTransactionToDetailedDto(transaction),
+          currency: journal.currency,
+        }))
+      )
+    );
+    return grouped
+      .flat()
+      .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  }
+
+  async getMonthlySpendingByAccount(
+    userId: string,
+    month: DateTime = DateTime.utc().startOf("month")
+  ): Promise<AccountMonthlySpendingDto[]> {
+    const journals = await this.journalRepository.findByUser(
+      new UserId(userId)
+    );
+    const accountIds = new Set(
+      journals.flatMap((journal) => Array.from(journal.accounts.keys()))
+    );
+    const start = month.startOf("month");
+    const end = start.plus({ months: 1 });
+    const perAccount = new Map<string, { amount: number; currency: string }>();
+    await Promise.all(
+      journals.map(async (journal) => {
+        const transactions = await this.transactionRepository.findBy(
+          journal.id,
+          { dateRange: { start, end } },
+          { orderBy: "date", orderDesc: true }
+        );
+        for (const transaction of transactions) {
+          const key = transaction.account.value;
+          if (!accountIds.has(key)) continue;
+          const current = perAccount.get(key) ?? {
+            amount: 0,
+            currency: journal.currency,
+          };
+          current.amount += transaction.amount;
+          perAccount.set(key, current);
+        }
+      })
+    );
+    return Array.from(perAccount.entries()).map(([accountId, spending]) => ({
+      accountId,
+      ...spending,
+    }));
+  }
+
   private async getOwnJournal(id: string, userId: string) {
     const journal = await this.getAccessibleJournal(id, userId);
     if (journal.ownerId.value !== userId) {
@@ -237,6 +305,15 @@ export class JournalServices {
     const journal = await this.getAccessibleJournal(id, userId, {
       write: true,
     });
+    const account = await this.accountResolver.resolveOne(
+      new AccountId(accountId)
+    );
+    if (!account) {
+      throw journalErrors.accountNotFound;
+    }
+    if (account.userId.value !== ownerId) {
+      throw journalErrors.accountNotOwned;
+    }
     journal.linkAccount(new AccountId(accountId), new UserId(ownerId));
     await this.journalRepository.save(journal);
   }
@@ -251,7 +328,10 @@ export class JournalServices {
     if (!richJournal) {
       throw this.journalNotFound;
     }
-    if (richJournal.transactions.some((t) => t.account.value === accountId)) {
+    if (
+      richJournal.transactions.some((t) => t.account.value === accountId) ||
+      journal.repayments.some((r) => r.accountId.value === accountId)
+    ) {
       throw journalErrors.accountAlreadyInUse;
     }
     journal.unlinkAccount(new AccountId(accountId));
@@ -364,8 +444,11 @@ export class JournalServices {
     if (!account) {
       throw journalErrors.accountNotFound;
     }
-    if (!account.isActive) {
-      throw { code: 400, message: "Cannot select an inactive account" };
+    if (account.status !== "active") {
+      throw {
+        code: 400,
+        message: "Cannot select an inactive or expired account",
+      };
     }
   }
 

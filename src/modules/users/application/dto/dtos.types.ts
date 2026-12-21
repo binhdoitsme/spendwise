@@ -11,6 +11,7 @@ interface AvatarDto {
 
 // Represents basic user information
 export interface UserBasicDto {
+  id: string;
   email: string;
   profileCompleted: boolean;
   avatar?: AvatarDto;
@@ -27,6 +28,7 @@ export interface UserProfileDto {
 
 export function mapToUserBasicDto(user: User): UserBasicDto {
   return {
+    id: user.id.value,
     email: user.email.value,
     avatar: user.profile?.avatar
       ? { url: user.profile.avatar.url.toString() }
@@ -36,6 +38,7 @@ export function mapToUserBasicDto(user: User): UserBasicDto {
 }
 
 export interface UserDetailedDto {
+  id: string;
   profileCompleted: boolean;
   email: string;
   avatar?: AvatarDto;
@@ -49,6 +52,7 @@ export interface UserDetailedDto {
 export function mapToUserDetailedDto(user: User): UserDetailedDto {
   const profile = user.profile;
   return {
+    id: user.id.value,
     profileCompleted: !!user.profile,
     email: user.email.value,
     avatar: user.profile?.avatar

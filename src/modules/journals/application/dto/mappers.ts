@@ -84,6 +84,7 @@ export function mapRichJournalToJournalDetailedDto(
           displayName: resolvedAccount.displayName,
           type: resolvedAccount.type,
           isActive: resolvedAccount.isActive,
+          status: resolvedAccount.status,
           owner: {
             userId: owner.id.value,
             email: owner.email.value,

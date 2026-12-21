@@ -31,7 +31,7 @@ import { SpendingCategoryDto } from "@/modules/shared/application/dto/dtos.types
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { transactionFormSchema, TransactionFormSchema } from "../forms";
 import { Colorized } from "../tag/tag-colors";
 import { Tags } from "../tag/tag-item";
@@ -40,7 +40,7 @@ import { transactionLabels } from "./labels";
 export interface AccountSelectProps {
   accountId: string;
   name: string;
-  isActive: boolean;
+  status: "active" | "inactive" | "expired";
 }
 
 export interface TransactionFormProps extends Localizable {
@@ -54,6 +54,7 @@ export interface TransactionFormProps extends Localizable {
   onSubmit: (data: TransactionFormSchema) => void | Promise<void>;
   onUnknownTag?: (tag: string) => Promise<void>;
   onNoAccount?: () => void | Promise<void>;
+  currentUserId?: string;
 }
 
 export function TransactionForm({
@@ -67,6 +68,7 @@ export function TransactionForm({
   onSubmit,
   onNoAccount,
   onUnknownTag,
+  currentUserId,
 }: TransactionFormProps) {
   const isDevMode = process.env.NODE_ENV !== "production";
   const labels = transactionLabels[language];
@@ -97,13 +99,18 @@ export function TransactionForm({
           account: "",
           tags: [],
           type: "EXPENSE",
-          paidBy: "",
+          // Prefill the payer with the signed-in user; the picker still
+          // lets them choose a collaborator.
+          paidBy: currentUserId ?? "",
           notes: "",
         },
   });
-  const paidByUser = form.watch("paidBy");
-  const account = form.watch("account");
-  const watchedCategoryId = form.watch("categoryId");
+  const paidByUser = useWatch({ control: form.control, name: "paidBy" });
+  const account = useWatch({ control: form.control, name: "account" });
+  const watchedCategoryId = useWatch({
+    control: form.control,
+    name: "categoryId",
+  });
 
   useEffect(() => {
     if (
@@ -328,12 +335,17 @@ export function TransactionForm({
                       {paidByUser &&
                         accounts[paidByUser ?? transaction?.paidBy]
                           ?.filter(
-                            ({ accountId, isActive }) =>
-                              isActive || transaction?.accountId === accountId
+                            ({ accountId, status }) =>
+                              status === "active" ||
+                              transaction?.accountId === accountId
                           )
-                          .map(({ accountId, name, isActive }) => (
+                          .map(({ accountId, name, status }) => (
                             <SelectItem key={accountId} value={accountId}>
-                              {name} {!isActive ? "(inactive)" : ""}
+                              {name}{" "}
+                              {status !== "active" &&
+                                (status === "expired"
+                                  ? labels.expiredAccountSuffix
+                                  : labels.inactiveAccountSuffix)}
                             </SelectItem>
                           ))}
                     </SelectContent>

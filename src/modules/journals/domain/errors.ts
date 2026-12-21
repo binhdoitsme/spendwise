@@ -24,10 +24,14 @@ export const journalErrors = {
   } as ApplicationError,
   accountAlreadyInUse: {
     code: "TX-006",
-    message: "Account is already in use in some transactions",
+    message: "Account is already in use in some transactions or repayments",
   } as ApplicationError,
   accountNotFound: {
     code: "TX-007",
     message: "Account is not found",
+  },
+  accountNotOwned: {
+    code: "TX-008",
+    message: "You can only link your own accounts",
   },
 } as const;

@@ -67,4 +67,14 @@ describe("AccountService ownership guard", () => {
       expect(repository.delete).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe("getAccount", () => {
+    it("returns undefined for an account owned by another user", async () => {
+      const { service } = buildService();
+
+      await expect(
+        service.getAccount("acc-1", foreignUserId.value)
+      ).resolves.toBeUndefined();
+    });
+  });
 });

@@ -8,6 +8,8 @@ export enum AccountType {
   LOAN = "loan",
 }
 
+export type AccountStatus = "active" | "inactive" | "expired";
+
 export type CashAccountData = object & {};
 
 export interface DebitAccountData {
@@ -70,6 +72,19 @@ export class Account<T extends AccountType = AccountType> {
 
   getBillingCycle(date: DateTime): BillingCycle | null {
     return this.behavior.getBillingCycle(this, date);
+  }
+
+  getStatus(now: DateTime = DateTime.utc()): AccountStatus {
+    if (!this._isActive) {
+      return "inactive";
+    }
+    if (this.type === AccountType.CREDIT) {
+      const { expiration } = this.data as CreditAccountData;
+      if (now > expiration) {
+        return "expired";
+      }
+    }
+    return "active";
   }
 
   get isActive(): boolean {

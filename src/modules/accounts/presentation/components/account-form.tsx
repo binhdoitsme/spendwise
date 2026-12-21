@@ -2,7 +2,6 @@
 
 import { Localizable } from "@/components/common/i18n";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Form,
   FormControl,
@@ -21,7 +20,7 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { accountLabels } from "../labels";
 
@@ -86,7 +85,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
     disabled,
   });
 
-  const type = form.watch("type");
+  const type = useWatch({ control: form.control, name: "type" });
   const labels = accountLabels[language];
 
   return (
@@ -128,23 +127,6 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                     value={field.value ?? ""}
                   />
                 </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="isActive"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-center gap-2 space-y-0">
-                <FormControl>
-                  <Checkbox
-                    checked={field.value ?? true}
-                    onCheckedChange={field.onChange}
-                  />
-                </FormControl>
-                <FormLabel>Active</FormLabel>
                 <FormMessage />
               </FormItem>
             )}

@@ -1,4 +1,4 @@
-import { AccountId } from "@/modules/shared/domain/identifiers";
+import { AccountId, UserId } from "@/modules/shared/domain/identifiers";
 
 export interface AccountBasic {
   id: AccountId;
@@ -6,6 +6,8 @@ export interface AccountBasic {
   type: string;
   statementDay: number;
   isActive: boolean;
+  status: "active" | "inactive" | "expired";
+  userId: UserId;
 }
 
 export abstract class JournalAccountResolver {
