@@ -55,7 +55,7 @@ Status legend: ✅ built and available in the UI · 🔌 built as a REST API onl
 
 ### Account Management
 
-- ✅ Create new Accounts (Cash, Debit, Credit, Loan — one Cash account per user; an E-Wallet type is 🚧 planned).
+- ✅ Create new Accounts (Cash, Debit, Credit, Loan — one Cash account per user; an E-Wallet type is 🚧 planned). Known issue: Loan creation in the UI fails client-side validation on Original Amount (`Invalid input: expected number, received string`); create loans via `POST /api/accounts` until fixed.
 - ✅ Edit Accounts (e.g., statement day, grace period, expiration and credit limit for Credit; loan dates and original amount for Loan).
 - ✅ Delete Accounts (refused while transactions, repayments or journal links still reference them).
 - ✅ Activate / deactivate Accounts (credit cards past expiration display as expired).

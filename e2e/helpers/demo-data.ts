@@ -27,6 +27,21 @@ export const COLLABORATOR_PROFILE = {
 export const JOURNAL_TITLE = "Weekend Getaways";
 export const JOURNAL_CURRENCY = "VND";
 
+/**
+ * Demo accounts. displayName mirrors the app's getDisplayName():
+ * cash/loan use the plain name, debit/credit append "(**** last4)".
+ */
+export const ACCOUNTS = {
+  cash: { name: "Ví tiền mặt", displayName: "Ví tiền mặt" },
+  debit: { name: "VCB Debit", displayName: "VCB Debit (**** 1234)" },
+  credit: {
+    name: "Techcombank Visa",
+    displayName: "Techcombank Visa (**** 5678)",
+  },
+  loan: { name: "Home Loan", displayName: "Home Loan" },
+  spare: { name: "Old Card", displayName: "Old Card (**** 9999)" },
+} as const;
+
 export type DemoProfile = {
   firstName: string;
   lastName: string;

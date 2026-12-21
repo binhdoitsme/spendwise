@@ -27,6 +27,7 @@ For the full feature status (what is built, API-only, or planned), see
 
 1. [Getting started](#1-getting-started)
 2. [Create a finance journal](#2-create-a-finance-journal)
+3. [Set up your accounts](#3-set-up-your-accounts)
 
 ## 1. Getting started
 
@@ -146,3 +147,149 @@ cập** ("Access"). A brand-new journal shows its empty states.
 
 > The Playwright script behind this chapter:
 > [`e2e/user-guide/02-journals.spec.ts`](../e2e/user-guide/02-journals.spec.ts).
+
+## 3. Set up your accounts
+
+Accounts are personal: they belong to you and can be linked into any
+journal you can write to. SpendWise supports four types — **Tiền mặt**
+(Cash), **Thẻ ghi nợ** (Debit), **Thẻ tín dụng** (Credit) and **Khoản vay**
+(Loan). You can hold at most one cash account.
+
+### 1. Open the accounts page
+
+Click **Tài khoản tiêu dùng** ("Accounts") in the top navigation. The page
+is headed **Tài khoản của tôi** ("My Accounts") and splits accounts into
+**Tất cả** (All), **Đang hoạt động** (Active) and **Không hoạt động**
+(Inactive) tabs.
+
+![Accounts page, empty](screenshots/03-accounts-01-accounts-empty.png)
+
+### 2. Create the cash wallet
+
+Press **Tạo tài khoản mới** ("New Account"). The type already defaults to
+**Tiền mặt** ("Cash") — give the account a name under **Tên tài khoản**
+("Account Name") and press **Lưu tài khoản** ("Save Account").
+
+![Cash account created](screenshots/03-accounts-02-cash-created.png)
+
+### 3. Create the VCB debit card
+
+In the same dialog pick **Thẻ ghi nợ** ("Debit"), then fill in **Tên tài
+khoản**, **Ngân hàng** ("Bank Name") and **4 số cuối** ("Last 4 digits").
+Debit and credit cards show their name together with the masked last four
+digits — here `VCB Debit (**** 1234)`.
+
+![Debit card created](screenshots/03-accounts-03-debit-created.png)
+
+### 4. Create the Techcombank Visa credit card
+
+Pick **Thẻ tín dụng** ("Credit") and fill in the card details:
+
+- **Ngân hàng** ("Bank Name") and **4 số cuối** ("Last 4 digits")
+- **Ngày sao kê** ("Statement Day", 1–28) — the day of the month the
+  statement closes
+- **Số ngày miễn lãi** ("Grace Period (days)") — how long after the
+  statement date the payment is due
+- **Hạn mức tín dụng** ("Credit Limit") — optional, used for the limit
+  utilization bar
+- **Expiration** — the card is shown as expired (and refused for new
+  transactions) after this date
+
+![Credit card form](screenshots/03-accounts-04-credit-form.png)
+
+With all fields filled, press **Lưu tài khoản** ("Save Account").
+
+![Credit card created](screenshots/03-accounts-04-credit-created.png)
+
+### 5. Create the home loan
+
+Pick **Khoản vay** ("Loan") and fill in **Ngân hàng**, **Ngày bắt đầu vay**
+("Loan Start Date"), **Ngày kết thúc vay** ("Loan End Date") and **Số tiền
+gốc** ("Original Amount").
+
+> **Known issue.** The loan form currently refuses to save: the original
+> amount is validated as text and the form reports `Invalid input: expected
+> number, received string`. Until this is fixed, create loan accounts
+> through the API:
+>
+> ```bash
+> curl -X POST http://localhost:3000/api/accounts \
+>   -H 'Content-Type: application/json' \
+>   -d '{"type":"loan","name":"Home Loan","bankName":"BIDV","loanStartDate":"2026-01-01","loanEndDate":"2031-01-01","originalAmount":500000000}'
+> ```
+>
+> The account then appears in the list like any other.
+
+![Loan form validation error](screenshots/03-accounts-05-loan-form-error.png)
+
+![Loan account created through the API](screenshots/03-accounts-05-loan-created.png)
+
+### 6. See all four accounts
+
+The **Đang hoạt động** ("Active") tab now lists the cash wallet, the debit
+card, the credit card and the loan.
+
+![All accounts](screenshots/03-accounts-06-accounts-all.png)
+
+### 7. Open the credit card's detail page
+
+Click the card name (or use the **⋮** menu → **Xem**, "View"). The account
+detail page shows **Tổng quan chi tiêu** ("Spending Summary") with monthly
+usage and upcoming dues, and **Lịch sử giao dịch** ("Transaction History") —
+both empty until the card is used. The **Quay lại tài khoản** link returns
+to the accounts list.
+
+![Credit card detail page](screenshots/03-accounts-07-credit-detail-empty.png)
+
+### 8. Edit the debit card
+
+Open the card's **⋮** menu and choose **Chỉnh sửa** ("Edit"). Change a field
+(here **Ngân hàng** to `Vietcombank North`) and press **Lưu tài khoản**
+("Save Account"). Opening the card again with **Xem** ("View") shows the
+read-only form with the saved value.
+
+![Debit card edited](screenshots/03-accounts-08-debit-edited.png)
+
+### 9. Deactivate and reactivate the loan
+
+The switch in the bottom-right corner of an account card toggles it between
+**Đang hoạt động** ("Active") and **Không hoạt động** ("Inactive"). A
+deactivated account moves to the **Không hoạt động** tab, can no longer be
+picked for new transactions, and keeps its history. Flip the switch again to
+reactivate it.
+
+![Loan deactivated](screenshots/03-accounts-09-loan-deactivated.png)
+
+### 10. Link accounts into the journal
+
+Transactions are recorded against an account *linked to the journal*. Open
+the journal, go to the **Tài khoản** ("Accounts") tab and press **Liên kết
+tài khoản** ("Link Account"). The dialog lists your unlinked accounts —
+click one to link it. Repeat for all four accounts; each link is confirmed
+by the toast "Successfully linked account to journal!".
+
+![Accounts linked to the journal](screenshots/03-accounts-10-journal-accounts-linked.png)
+
+### 11. Unlink and delete a spare account
+
+As a demo of removal, create a spare debit card **Old Card**
+(`Vietcombank`, last 4 digits `9999`) on the accounts page, link it into the
+journal, then open its **⋮** menu in the journal and choose **Hủy liên kết**
+("Unlink"):
+
+![Unlink menu](screenshots/03-accounts-11-spare-unlink-menu.png)
+
+The toast "Successfully unlinked account from journal!" confirms it. Back on
+the accounts page, the same **⋮** menu offers **Xóa** ("Delete"):
+
+![Delete account confirmation](screenshots/03-accounts-11-spare-delete-confirm.png)
+
+Confirm with **Có** ("Yes") — the card disappears.
+
+![Spare account deleted](screenshots/03-accounts-11-spare-deleted.png)
+
+Unlinking and deleting are refused while anything still references the
+account — you will see that in the next chapter once transactions exist.
+
+> The Playwright script behind this chapter:
+> [`e2e/user-guide/03-accounts.spec.ts`](../e2e/user-guide/03-accounts.spec.ts).
