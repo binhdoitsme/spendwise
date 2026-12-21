@@ -35,6 +35,8 @@ export interface AccountLabels {
   openMenu: string;
   inactive: string;
   expired: string;
+  active: string;
+  spentThisMonth: string;
 }
 
 export const accountLabels: Record<Language, AccountLabels> = {
@@ -73,6 +75,8 @@ export const accountLabels: Record<Language, AccountLabels> = {
     openMenu: "Open menu",
     inactive: "Inactive",
     expired: "Expired",
+    active: "Active",
+    spentThisMonth: "Spent this month",
   },
   vi: {
     accountType: "Loại tài khoản",
@@ -109,5 +113,7 @@ export const accountLabels: Record<Language, AccountLabels> = {
     openMenu: "Mở menu",
     inactive: "Không hoạt động",
     expired: "Hết hạn",
+    active: "Đang hoạt động",
+    spentThisMonth: "Đã tiêu tháng này",
   },
 };

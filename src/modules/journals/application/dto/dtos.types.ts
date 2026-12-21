@@ -54,6 +54,12 @@ export interface AccountTransactionDto extends TransactionDetailedDto {
   currency: string;
 }
 
+export interface AccountMonthlySpendingDto {
+  accountId: string;
+  amount: number;
+  currency: string;
+}
+
 export interface RepaymentDto {
   id: string;
   accountId: string;

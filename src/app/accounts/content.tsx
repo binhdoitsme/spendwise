@@ -12,18 +12,20 @@ import { AccountDialogContent, AccountDialogType } from "./dialogs";
 import { accountPageLabels } from "./labels";
 
 import { useI18n } from "@/components/common/i18n";
+import { useAuthContext } from "@/modules/auth/presentation/components/auth-context";
 import {
   deleteAccount,
   editAccount,
   viewAccount,
 } from "@/modules/accounts/presentation/components/account-commands";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 import { AxiosError } from "axios";
-import { ChevronDown, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -31,8 +33,10 @@ import { useLoader } from "../loader.context";
 
 export function MyAccountPageContent({
   accounts,
+  monthlySpending = {},
 }: {
   accounts: AccountBasicDto[];
+  monthlySpending?: Record<string, { amount: number; currency: string }>;
 }) {
   const [dialog, setDialog] = useState<AccountDialogType>({ type: null });
   const [open, setOpen] = useState(false);
@@ -42,6 +46,7 @@ export function MyAccountPageContent({
   const api = useMemo(() => new AccountApi(), []);
   const router = useRouter();
   const { loadingStart, loadingEnd } = useLoader();
+  const { user } = useAuthContext();
   const { language } = useI18n();
   const labels = accountPageLabels[language];
 
@@ -62,21 +67,49 @@ export function MyAccountPageContent({
     ({ status }) => status !== "active"
   );
 
+  const handleActiveChange = (account: AccountBasicDto) => async (
+    isActive: boolean
+  ) => {
+    try {
+      // The PATCH merges partial input with the stored account, so the
+      // flag alone is enough.
+      await api.editAccount(account.id, { isActive });
+      router.refresh();
+    } catch (err) {
+      console.error(err);
+      toast.error(labels.failedToToggleActive);
+    }
+  };
+
   const renderAccountCard = (account: AccountBasicDto) => (
     <AccountCard
       language={language}
       key={account.id}
-      className="flex flex-row justify-between"
       account={account}
       titleHref={`/accounts/${account.id}`}
+      onActiveChange={handleActiveChange(account)}
+      monthlySpending={monthlySpending[account.id]}
+      currentUserEmail={user?.email}
+      // This page only ever lists the signed-in user's own accounts.
+      showOwner={false}
       commands={[
         viewAccount(language)(showViewAccountDialog),
         editAccount(language)(showEditAccountDialog),
         deleteAccount(language)(showConfirmDeleteAccountDialog),
       ]}
-      layout="row"
     />
   );
+
+  const renderAccountGrid = (list: AccountBasicDto[]) =>
+    list.length === 0 ? (
+      <p className="text-sm text-muted-foreground italic py-4">
+        {labels.noAccountsInCategory}
+      </p>
+    ) : (
+      <div className="grid lg:grid-cols-3 grid-cols-2 gap-2">
+        {list.map(renderAccountCard)}
+      </div>
+    );
 
   const handleDelete = (account: AccountBasicDto) => async () => {
     try {
@@ -160,28 +193,29 @@ export function MyAccountPageContent({
   };
 
   return (
-    <div className="w-full p-6 grid lg:grid-cols-3 grid-cols-2 gap-2">
-      <div className="col-span-2 lg:col-span-3 mb-4 flex flex-col gap-4 items-start">
+    <div className="w-full p-6">
+      <div className="mb-4 flex flex-col gap-4 items-start">
         <h1 className="text-2xl font-bold">{labels.myAccounts}</h1>
         <Button onClick={showNewAccountDialog}>
           <Plus /> {labels.newAccount}
         </Button>
       </div>
-      {activeAccounts.map(renderAccountCard)}
-      {inactiveAccounts.length > 0 && (
-        <Collapsible className="col-span-2 lg:col-span-3 mt-4">
-          <CollapsibleTrigger asChild>
-            <Button variant="ghost" className="gap-2">
-              <ChevronDown /> {labels.inactiveAccounts} ({inactiveAccounts.length})
-            </Button>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <div className="grid lg:grid-cols-3 grid-cols-2 gap-2 mt-2">
-              {inactiveAccounts.map(renderAccountCard)}
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
-      )}
+      <Tabs defaultValue="active">
+        <TabsList>
+          <TabsTrigger value="all">{labels.allAccounts}</TabsTrigger>
+          <TabsTrigger value="active">{labels.activeAccounts}</TabsTrigger>
+          <TabsTrigger value="inactive">{labels.inactiveAccounts}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="all">
+          {renderAccountGrid(visibleAccounts)}
+        </TabsContent>
+        <TabsContent value="active">
+          {renderAccountGrid(activeAccounts)}
+        </TabsContent>
+        <TabsContent value="inactive">
+          {renderAccountGrid(inactiveAccounts)}
+        </TabsContent>
+      </Tabs>
       <Dialog
         open={open}
         onOpenChange={(v) => (v ? setOpen(true) : handleDialogClose())}

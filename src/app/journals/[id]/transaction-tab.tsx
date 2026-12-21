@@ -64,12 +64,13 @@ import {
 } from "lucide-react";
 import { DateTime, Interval } from "luxon";
 import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { TransactionDialogContent } from "../transaction-dialogs";
 import { useJournalActions, useJournalStates } from "./hooks";
 import { JournalDetailsPageLabels } from "./labels";
+import { useAuthContext } from "@/modules/auth/presentation/components/auth-context";
 
 export function TransactionTabV2({
   journal,
@@ -88,11 +89,11 @@ export function TransactionTabV2({
   owner: JournalUserBasicDto;
   language: Language;
   labels: JournalDetailsPageLabels;
-  authContext: { user?: { email?: string } };
   accountSummary: AccountSummaryDto;
   handleRefreshJournal: () => void | Promise<void>;
 }) {
   const [month, setMonth] = useState(DateTime.now().startOf("month"));
+  const authContext = useAuthContext();
   const {
     groupedByDate,
     currencyFormatter,
@@ -123,6 +124,28 @@ export function TransactionTabV2({
     handleRefreshJournal,
   });
 
+  // Card/account usage for the titled month: one row per active account,
+  // plus inactive accounts that still incurred a transaction that month.
+  // Values come from the same date-filtered figures as the list below.
+  const monthlyAccountSpending = useMemo(() => {
+    const byAccount = new Map(
+      transactionsByAccount.map((row) => [row.id, row]),
+    );
+    return (journal?.accounts ?? [])
+      .filter(
+        (account) =>
+          account.status === "active" || byAccount.has(account.accountId),
+      )
+      .map(
+        (account) =>
+          byAccount.get(account.accountId) ?? {
+            id: account.accountId,
+            name: account.displayName,
+            value: 0,
+          },
+      );
+  }, [journal, transactionsByAccount]);
+
   const selectableAccounts =
     journal?.accounts
       .map(({ ownerId, displayName, accountId, status }) => ({
@@ -136,7 +159,7 @@ export function TransactionTabV2({
           ...prev,
           [next.ownerId]: [...(prev[next.ownerId] ?? []), next],
         }),
-        {} as Record<string, AccountSelectProps[]>
+        {} as Record<string, AccountSelectProps[]>,
       ) ?? {};
 
   const monthlySummary: JournalSummaryDto = {
@@ -153,7 +176,7 @@ export function TransactionTabV2({
                   tag.slice(1).replace("-", " ")
                 : tag,
             amount: t.amount,
-          }))
+          })),
         )
         .reduce<Record<string, { name: string; amount: number }>>(
           (acc, curr) => {
@@ -164,8 +187,8 @@ export function TransactionTabV2({
             }
             return acc;
           },
-          {}
-        )
+          {},
+        ),
     )
       .sort((a, b) => b.amount - a.amount)
       .slice(0, 5),
@@ -197,43 +220,42 @@ export function TransactionTabV2({
     useState<string>();
 
   const reportsApi = useMemo(() => new ReportsApi(), []);
-  const [currentAccountReports, setCurrentAccountReports] =
-    useState<AccountSummaryDto>();
-
   const [accountReportsCache, setAccountReportsCache] = useState<{
     [key: string]: AccountSummaryDto;
   }>({});
 
+  // Derived from the cache instead of mirrored into state: undefined until
+  // the fetch below stores the reports (avoids setState in the effect body).
+  const currentAccountReports = selectedAccountId
+    ? accountReportsCache[selectedAccountId]
+    : undefined;
+
   useEffect(() => {
-    setCurrentAccountReports(undefined);
     if (selectedAccountId && !(selectedAccountId in accountReportsCache)) {
       reportsApi
         .getPaymentSummary({ accountId: selectedAccountId })
-        .then((reports) => {
-          setCurrentAccountReports(reports);
+        .then((reports) =>
           setAccountReportsCache((current) => ({
             ...current,
             [selectedAccountId]: reports,
-          }));
-        });
-    } else if (selectedAccountId) {
-      setCurrentAccountReports(accountReportsCache[selectedAccountId]);
+          }))
+        );
     }
   }, [accountReportsCache, selectedAccountId, reportsApi]);
 
   const selectedAccountUpcomingDue = useMemo(() => {
     return selectedAccountId
-      ? accountSummary.upcomingDues.find(
+      ? (accountSummary.upcomingDues.find(
           (item) =>
             item?.account?.id === selectedAccountId &&
-            item?.statementMonth === selectedAccountIdMonth
+            item?.statementMonth === selectedAccountIdMonth,
         ) ??
           currentAccountReports?.upcomingDues.find(
             (item) =>
               item.account.id === selectedAccountId &&
-              item.statementMonth === selectedAccountIdMonth
+              item.statementMonth === selectedAccountIdMonth,
           ) ??
-          undefined
+          undefined)
       : undefined;
   }, [
     selectedAccountId,
@@ -248,14 +270,19 @@ export function TransactionTabV2({
   const accountFilterForm = useForm<z.infer<typeof accountFilterSchema>>({
     resolver: zodResolver(accountFilterSchema),
   });
-  const filteredAccountId = accountFilterForm.watch("accountId");
+  // useWatch instead of form.watch(): the latter returns a function React
+  // Compiler cannot memoize safely (react-hooks/incompatible-library).
+  const filteredAccountId = useWatch({
+    control: accountFilterForm.control,
+    name: "accountId",
+  });
   // Filter groupedByDate's values by filteredAccountId
   const filteredGroupedByDate = useMemo(() => {
     if (!filteredAccountId) return groupedByDate;
     const result: typeof groupedByDate = {};
     Object.entries(groupedByDate).forEach(([date, records]) => {
       const filteredRecords = records.filter(
-        (tx) => tx.accountId === filteredAccountId
+        (tx) => tx.accountId === filteredAccountId,
       );
       if (filteredRecords.length > 0) {
         result[date] = filteredRecords;
@@ -286,7 +313,7 @@ export function TransactionTabV2({
         const updatedAccountDueIndex = summary.upcomingDues.findIndex(
           (due) =>
             due.account.id === accountId &&
-            due.statementMonth === statementMonth
+            due.statementMonth === statementMonth,
         );
         return {
           ...summary,
@@ -401,7 +428,7 @@ export function TransactionTabV2({
                       .deleteSpendingCategory(journal.id, categoryId)
                       .then(() => {
                         setSpendingCategories((categories) =>
-                          categories.filter((cat) => cat.id !== categoryId)
+                          categories.filter((cat) => cat.id !== categoryId),
                         );
                         toast.success("Category deleted successfully!");
                       })
@@ -434,24 +461,22 @@ export function TransactionTabV2({
                     month.setLocale(language).toLocaleString({
                       month: "long",
                       year: "numeric",
-                    })
+                    }),
                   )}
                 </CardTitle>
               </CardHeader>
               <Separator />
               <CardContent className="space-y-4">
-                {accountSummary?.monthlySpends?.length ? (
-                  accountSummary.monthlySpends.map((spend, index) => (
-                    <div key={index} className="flex justify-between text-sm">
-                      <span>{spend.account.displayName}</span>
-                      <span>
-                        {spend.spentAmount.amount} {spend.spentAmount.currency}
-                      </span>
-                    </div>
-                  ))
-                ) : (
-                  <Skeleton className="h-[4rem] w-full col-span-1 rounded-xl" />
-                )}
+                {/* One row per active account, counted by transaction date
+                    like the transaction list below it. The statement rows are
+                    per-billing-period and can belong to other months, so
+                    they don't answer "spent this month". */}
+                {monthlyAccountSpending.map(({ id, name, value }) => (
+                  <div key={id} className="flex justify-between text-sm">
+                    <span>{name}</span>
+                    <span>{currencyFormatter.format(value)}</span>
+                  </div>
+                ))}
               </CardContent>
             </Card>
 
@@ -469,8 +494,8 @@ export function TransactionTabV2({
                       !!statementPeriod &&
                       !Interval.fromDateTimes(
                         DateTime.fromISO(statementPeriod.start),
-                        DateTime.fromISO(statementPeriod.end)
-                      ).contains(now)
+                        DateTime.fromISO(statementPeriod.end),
+                      ).contains(now),
                   )
                   ?.map((item, index) => (
                     <PaymentDueRow
@@ -485,7 +510,7 @@ export function TransactionTabV2({
                       }}
                     />
                   )) ?? (
-                  <Skeleton className="h-[4rem] w-full col-span-1 rounded-xl" />
+                  <Skeleton className="h-16 w-full col-span-1 rounded-xl" />
                 )}
               </CardContent>
             </Card>
@@ -519,7 +544,7 @@ export function TransactionTabV2({
                   <Form {...accountFilterForm}>
                     <form
                       onSubmit={accountFilterForm.handleSubmit(() =>
-                        accountFilterForm.setValue("accountId", undefined)
+                        accountFilterForm.setValue("accountId", undefined),
                       )}
                     >
                       <FormField
@@ -594,7 +619,7 @@ export function TransactionTabV2({
                       key={transaction.id}
                       onTitleClick={() => {
                         actions.showViewTransactionDialog(
-                          transaction as unknown as TransactionDetailedDto
+                          transaction as unknown as TransactionDetailedDto,
                         );
                       }}
                       onAccountClick={() =>
@@ -609,7 +634,7 @@ export function TransactionTabV2({
                         detailedTags: transaction.tags
                           .map(
                             (tag) =>
-                              colorizedTags!.find(({ id }) => id === tag)!
+                              colorizedTags!.find(({ id }) => id === tag)!,
                           )
                           .filter(Boolean),
                         detailedPaidBy: collaborators[transaction.paidBy],
@@ -637,6 +662,7 @@ export function TransactionTabV2({
               dialogType={dialogType}
               labels={labels}
               language={language}
+              currentUserId={authContext.user?.id}
               selectableAccounts={selectableAccounts}
               colorizedTags={colorizedTags ?? []}
               collaborators={
@@ -652,7 +678,7 @@ export function TransactionTabV2({
               onDelete={() =>
                 selectedTransaction
                   ? actions.handleDeleteTransaction(
-                      selectedTransaction as TransactionDetailedDto
+                      selectedTransaction as TransactionDetailedDto,
                     )
                   : Promise.resolve()
               }

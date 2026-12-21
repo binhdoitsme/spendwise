@@ -15,7 +15,7 @@ export const transactionFormSchema = z.object({
   date: z.date(),
   account: z.string().nonempty("Account is required"),
   tags: z.array(z.string()).nonempty(),
-  type: z.enum(["INCOME", "EXPENSE"], { required_error: "Type is required" }),
+  type: z.enum(["INCOME", "EXPENSE"], { error: "Type is required" }),
   paidBy: z.string().nonempty("Paid by is required"),
   notes: z.string().optional(),
   categoryId: z.string().optional(),

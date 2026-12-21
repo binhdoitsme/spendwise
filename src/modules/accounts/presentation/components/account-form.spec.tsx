@@ -43,6 +43,12 @@ describe("AccountForm inputs", () => {
     expect(calls.some((c) => uncontrolledWarning.test(c))).toBe(false);
   });
 
+  it("has no active control in the form", () => {
+    render(<Harness />);
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+
   it("does not warn when typing into loan fields with no initial value", () => {
     render(<Harness />);
 

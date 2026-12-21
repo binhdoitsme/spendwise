@@ -19,6 +19,7 @@ import { TransactionId, TransactionType } from "../../domain/transactions";
 import { JournalAccountResolver } from "../contracts/account-resolver";
 import { JournalUserResolver } from "../contracts/user-resolver";
 import {
+  AccountMonthlySpendingDto,
   AccountTransactionDto,
   JournalCreateDto,
   JournalEditDto,
@@ -193,6 +194,44 @@ export class JournalServices {
     return grouped
       .flat()
       .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  }
+
+  async getMonthlySpendingByAccount(
+    userId: string,
+    month: DateTime = DateTime.utc().startOf("month")
+  ): Promise<AccountMonthlySpendingDto[]> {
+    const journals = await this.journalRepository.findByUser(
+      new UserId(userId)
+    );
+    const accountIds = new Set(
+      journals.flatMap((journal) => Array.from(journal.accounts.keys()))
+    );
+    const start = month.startOf("month");
+    const end = start.plus({ months: 1 });
+    const perAccount = new Map<string, { amount: number; currency: string }>();
+    await Promise.all(
+      journals.map(async (journal) => {
+        const transactions = await this.transactionRepository.findBy(
+          journal.id,
+          { dateRange: { start, end } },
+          { orderBy: "date", orderDesc: true }
+        );
+        for (const transaction of transactions) {
+          const key = transaction.account.value;
+          if (!accountIds.has(key)) continue;
+          const current = perAccount.get(key) ?? {
+            amount: 0,
+            currency: journal.currency,
+          };
+          current.amount += transaction.amount;
+          perAccount.set(key, current);
+        }
+      })
+    );
+    return Array.from(perAccount.entries()).map(([accountId, spending]) => ({
+      accountId,
+      ...spending,
+    }));
   }
 
   private async getOwnJournal(id: string, userId: string) {

@@ -20,6 +20,7 @@ const linkable: AccountBasicDto[] = [
     type: "cash",
     isActive: true,
     status: "active",
+    name: "Wallet",
     displayName: "Wallet",
     owner: { userId: "u1", firstName: "A", lastName: "B", email: "a@b.com" },
     createdAt: "2026-01-01",

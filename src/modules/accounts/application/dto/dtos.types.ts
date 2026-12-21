@@ -52,6 +52,7 @@ export interface AccountBasicDto {
   type: "cash" | "debit" | "credit" | "loan";
   isActive: boolean;
   status: AccountStatus;
+  name: string;
   displayName: string;
   owner: {
     userId: string;

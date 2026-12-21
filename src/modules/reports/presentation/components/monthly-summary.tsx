@@ -95,7 +95,7 @@ export function MonthlySummary(props: MonthlySummaryProps) {
             <h3 className="font-semibold">{labels.totalSpent}</h3>
             {props.isNavigatingMonth && (
               <div>
-                <Skeleton className="h-[4rem] w-full col-span-1 rounded-xl" />
+                <Skeleton className="h-16 w-full col-span-1 rounded-xl" />
               </div>
             )}
             {!props.isNavigatingMonth && (
@@ -123,7 +123,7 @@ export function MonthlySummary(props: MonthlySummaryProps) {
           <Separator />
           {props.isNavigatingMonth && (
             <div>
-              <Skeleton className="h-[4rem] w-full col-span-1 rounded-xl" />
+              <Skeleton className="h-16 w-full col-span-1 rounded-xl" />
             </div>
           )}
           {!props.isNavigatingMonth && spendingTags.length > 0 && (

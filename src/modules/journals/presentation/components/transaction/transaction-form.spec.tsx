@@ -145,6 +145,17 @@ describe("TransactionForm account picker", () => {
     ],
   };
 
+  it("prefills the payer with the current user", async () => {
+    render(<TransactionForm {...baseProps} currentUserId="user1" />);
+
+    const paidByField = screen
+      .getByText("Paid By")
+      .closest('[data-slot="form-item"]') as HTMLElement;
+    expect(
+      paidByField.querySelector('[data-slot="select-value"]')?.textContent
+    ).toMatch(/A B/);
+  });
+
   it("hides expired and inactive accounts for new transactions", async () => {
     render(<TransactionForm {...baseProps} accounts={pickerAccounts} />);
     const paidByField = screen

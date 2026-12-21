@@ -129,6 +129,7 @@ export function AccountTab(props: AccountTabProps) {
               account={{
                 ...account,
                 id: account.accountId,
+                name: account.displayName,
                 type: account.type as "cash" | "credit" | "debit" | "loan",
               }}
               currentUserEmail={authContext.user?.email}

@@ -423,6 +423,45 @@ function cardTransaction(
   });
 }
 
+describe("JournalServices.getMonthlySpendingByAccount", () => {
+  it("sums the month's transactions per linked account across accessible journals", async () => {
+    const j1 = journalWithId("j1", true, "USD");
+    const j2 = journalWithId("j2", true, "USD");
+    journalRepository.findByUser.mockResolvedValue([j1, j2]);
+    transactionRepository.findBy.mockImplementation(
+      async (journalId: JournalId) =>
+        journalId.value === "j1"
+          ? [cardTransaction("t1", "j1", DateTime.utc(2026, 12, 10))]
+          : journalId.value === "j2"
+            ? [cardTransaction("t2", "j2", DateTime.utc(2026, 12, 12))]
+            : []
+    );
+
+    const result = await service.getMonthlySpendingByAccount(
+      "owner-1",
+      DateTime.utc(2026, 12, 1)
+    );
+
+    expect(result).toEqual([{ accountId: "a1", amount: 20, currency: "USD" }]);
+    for (const [, specs] of transactionRepository.findBy.mock.calls) {
+      expect(specs).toEqual({
+        dateRange: { start: DateTime.utc(2026, 12, 1), end: DateTime.utc(2027, 1, 1) },
+      });
+    }
+  });
+
+  it("ignores transactions on accounts no accessible journal links", async () => {
+    journalRepository.findByUser.mockResolvedValue([journalWithId("j3", false)]);
+    transactionRepository.findBy.mockResolvedValue([
+      cardTransaction("t1", "j3", DateTime.utc(2026, 12, 10)),
+    ]);
+
+    await expect(
+      service.getMonthlySpendingByAccount("owner-1", DateTime.utc(2026, 12, 1))
+    ).resolves.toEqual([]);
+  });
+});
+
 describe("JournalServices.getTransactionsByAccount", () => {
   it("returns the card's transactions across accessible journals, newest first", async () => {
     const j1 = journalWithId("j1", true, "USD");

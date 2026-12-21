@@ -67,7 +67,7 @@ export function TransactionItem({
           className={cn(
             "col-span-6 md:col-span-2 flex items-center justify-end md:justify-start gap-2 text-sm",
             "cursor-pointer hover:text-muted-foreground transition-colors duration-150",
-            "order-2 md:order-none"
+            "order-2 md:order-0"
           )}
           onClick={onAccountClick}
         >
@@ -79,10 +79,10 @@ export function TransactionItem({
           )}
           {detailedAccount.displayName}
         </div>
-        <div className="col-span-6 md:col-span-3 order-3 md:order-none flex flex-col justify-end md:justify-start gap-1">
+        <div className="col-span-6 md:col-span-3 order-3 md:order-0 flex flex-col justify-end md:justify-start gap-1">
           <Tags tags={detailedTags} />
         </div>
-        <div className="col-span-6 md:col-span-1 order-1 md:order-none flex flex-row justify-end gap-2 text-sm font-semibold h-fit">
+        <div className="col-span-6 md:col-span-1 order-1 md:order-0 flex flex-row justify-end gap-2 text-sm font-semibold h-fit">
           <span
             className={
               formattedAmount.startsWith("-")
