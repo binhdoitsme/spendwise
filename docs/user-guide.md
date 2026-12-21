@@ -32,6 +32,7 @@ For the full feature status (what is built, API-only, or planned), see
 5. [Budget with spending categories](#5-budget-with-spending-categories)
 6. [Pay off card dues](#6-pay-off-card-dues)
 7. [Share the journal](#7-share-the-journal)
+8. [Read your summaries](#8-read-your-summaries)
 
 ## 1. Getting started
 
@@ -615,3 +616,72 @@ confirm with **Có, xóa quyền truy cập** ("Yes, remove access").
 
 > The Playwright script behind this chapter:
 > [`e2e/user-guide/07-access.spec.ts`](../e2e/user-guide/07-access.spec.ts).
+
+## 8. Read your summaries
+
+SpendWise summarises your data in two places: the journal's **Tổng quan
+thanh toán** ("Payment Summary") column and each account's detail page. A
+global dashboard page does not exist yet (see "What's coming" below).
+
+### 1. Read the journal's monthly summary
+
+Open the journal's **Giao dịch** ("Transactions") tab. The **Tóm tắt hàng
+tháng** ("Monthly Summary") card shows the month selected with its ‹ and ›
+chevrons:
+
+- **Tổng chi tiêu** ("Total Expenses") — the month's amount and its change
+  against the previous month (green when lower, red when higher)
+- **Hạng mục chi tiêu nhiều nhất** ("Top Spending Tags") — the tags with the
+  largest amounts of the month
+- **Phân bổ theo tài khoản** ("Spending by Account") — a pie chart with a
+  legend listing each account
+
+> **Known issue.** **Tổng chi tiêu** adds *every* transaction of the month,
+> income included: with the data from this guide it shows `6.450.000 ₫`
+> (1,200,000 dinner + 250,000 coffee + 5,000,000 income) and a change of
+> `+4.150.000 ₫` against last month's `2.300.000 ₫`. The top tags and the
+> account pie include income as well (hence **Income** at `5.000.000 ₫`).
+> Until this is corrected, read the card as the month's total transaction
+> volume rather than expenses only.
+
+![Monthly summary](screenshots/08-reporting-01-monthly-summary.png)
+
+### 2. See the usage breakdown
+
+Under the summary, the **Đã tiêu (tháng 12 năm 2026)** ("Usage Breakdown")
+card lists each active account linked to the journal with the month's
+transactions recorded on it — **VCB Debit (**** 1234)** `5.000.000 ₫`,
+**Home Loan** `0 ₫`, **Ví tiền mặt** `250.000 ₫` and **Techcombank Visa
+(**** 5678)** `1.200.000 ₫`.
+
+![Usage breakdown](screenshots/08-reporting-02-usage-breakdown.png)
+
+### 3. Review account summaries on the accounts page
+
+Each card on the **Tài khoản tiêu dùng** ("Accounts") page shows **Đã tiêu
+tháng này** ("Spent this month") — the current month's total for that
+account (`1.200.000 ₫` on Techcombank Visa, `5.000.000 ₫` on VCB Debit,
+`250.000 ₫` on Ví tiền mặt; accounts without transactions omit the line).
+
+![Accounts page with monthly spending](screenshots/08-reporting-03-accounts-summaries.png)
+
+### 4. Revisit the credit card's detail page
+
+Open **Techcombank Visa (**** 5678)** from the accounts page. Its **Tổng
+quan chi tiêu** ("Spending Summary") now shows one usage row per statement
+period:
+
+- **Thg 12 2026** — **Đã chi:** `1.200.000 ₫` / **Hạn mức:** `20.000.000 ₫`,
+  **Đã tiêu:** `6%` (green bar)
+- **Thg 11 2026** — `2.300.000 ₫`, **Đã tiêu:** `11.5%`
+
+**Các khoản sắp đến hạn** ("Upcoming Dues") lists the open period (**Kỳ hiện
+tại**, due 29 January) and the statement you paid off in chapter 6, with a
+disabled **Đã thanh toán** button. **Lịch sử giao dịch** ("Transaction
+History") lists the card's transactions — **Team dinner & karaoke** and
+**November groceries** — with date, type and amount.
+
+![Credit card detail after activity](screenshots/08-reporting-04-credit-detail-updated.png)
+
+> The Playwright script behind this chapter:
+> [`e2e/user-guide/08-reporting.spec.ts`](../e2e/user-guide/08-reporting.spec.ts).
