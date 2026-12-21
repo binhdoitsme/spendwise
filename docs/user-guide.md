@@ -30,6 +30,7 @@ For the full feature status (what is built, API-only, or planned), see
 3. [Set up your accounts](#3-set-up-your-accounts)
 4. [Record transactions](#4-record-transactions)
 5. [Budget with spending categories](#5-budget-with-spending-categories)
+6. [Pay off card dues](#6-pay-off-card-dues)
 
 ## 1. Getting started
 
@@ -514,3 +515,52 @@ kept — they are simply unlinked from it.
 
 > The Playwright script behind this chapter:
 > [`e2e/user-guide/05-spending-categories.spec.ts`](../e2e/user-guide/05-spending-categories.spec.ts).
+
+## 6. Pay off card dues
+
+Credit cards and loans get statement periods from their statement day (for a
+credit card, statement day `5` means periods run from the 5th of a month to
+the 4th of the next). Every **closed** statement period with spending appears
+in the **Các khoản đến hạn** ("Upcoming Dues") card until it is paid off;
+the open period you are currently in is excluded. Each row shows the account,
+the statement period (**Kỳ sao kê**), the due date (**Đến hạn**), the amount
+and a status badge — **Chưa đến hạn** ("Not yet due"), **Đến hạn sau N ngày**
+("Due in N days"), **Đến hạn hôm nay** ("Due today") or **Quá hạn**
+("Overdue").
+
+### 1. See the upcoming credit card due
+
+Open the journal. With last month's groceries on **Techcombank Visa
+(**** 5678)**, the card lists the closed statement period *5 November – 4
+December*, due *29 December* (four days after the statement closes on 4
+December, plus the card's 25-day grace period), for `2.300.000 ₫`, with the
+**Thanh toán** ("Mark as Paid") button.
+
+![Upcoming due](screenshots/06-repayments-01-upcoming-due.png)
+
+### 2. Start the payoff
+
+Press **Thanh toán** ("Mark as Paid"). The **Thanh toán tín dụng** ("Credit
+Repayment") dialog repeats the due and asks for the payment details under
+**Payment info**: **Date**, **Paid by**, **Account** and **Submit**.
+
+![Repayment dialog](screenshots/06-repayments-02-repayment-dialog.png)
+
+### 3. Submit the payment
+
+Pick today's date, **Paid by** `Minh Nguyễn (user-guide@spendwise.dev)` and
+**Account** `Ví tiền mặt`, then press **Submit**. SpendWise computes the
+amount from the statement period's transactions — you only choose how to
+pay. The toast "Successfully paid off!" confirms the payment, and the row
+switches from **Thanh toán** to a disabled **Đã thanh toán** ("Paid off")
+button.
+
+A repayment is its own record for that account and statement period (one per
+period); it does not add a transaction to the ledger.
+
+![Repayment filled](screenshots/06-repayments-03-repayment-filled.png)
+
+![Due paid off](screenshots/06-repayments-03-due-paid-off.png)
+
+> The Playwright script behind this chapter:
+> [`e2e/user-guide/06-repayments.spec.ts`](../e2e/user-guide/06-repayments.spec.ts).
