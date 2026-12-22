@@ -100,3 +100,25 @@ export interface AccountListResponse {
     total: number;
   };
 }
+
+export interface CashbackCategoryDto {
+  id: string;
+  accountId: string;
+  name: string;
+  rateBps: number;
+  capPerMonth?: number;
+  isDefault: boolean;
+}
+
+export interface CashbackCategoryCreateInput {
+  name: string;
+  rateBps: number;
+  capPerMonth?: number;
+}
+
+export interface CashbackCategoryEditInput {
+  name?: string;
+  rateBps?: number;
+  capPerMonth?: number | null;
+  isDefault?: boolean;
+}

@@ -5,8 +5,13 @@ import {
   DebitAccountData,
   LoanAccountData,
 } from "../../domain/account";
+import { CashbackCategory } from "../../domain/cashback-category";
 import { AccountUserBasic } from "../contracts/user-resolver";
-import { AccountBasicDto, AccountDetailedDto } from "./dtos.types";
+import {
+  AccountBasicDto,
+  AccountDetailedDto,
+  CashbackCategoryDto,
+} from "./dtos.types";
 
 export function mapAccountToBasicDto(
   account: Account,
@@ -70,4 +75,17 @@ export function mapAccountToDetailedDto(
       };
     }
   }
+}
+
+export function mapCashbackCategoryToDto(
+  category: CashbackCategory
+): CashbackCategoryDto {
+  return {
+    id: category.id.value,
+    accountId: category.accountId.value,
+    name: category.name,
+    rateBps: category.rateBps,
+    capPerMonth: category.capPerMonth,
+    isDefault: category.isDefault,
+  };
 }
