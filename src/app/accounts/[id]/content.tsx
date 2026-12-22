@@ -13,25 +13,31 @@ import {
   AccountDetailedDto,
 } from "@/modules/accounts/application/dto/dtos.types";
 import { AccountTransactionDto } from "@/modules/journals/application/dto/dtos.types";
-import { AccountSummaryDto } from "@/modules/reports/application/dto/dtos.types";
+import {
+  AccountSummaryDto,
+  CashbackMonthSummaryDto,
+} from "@/modules/reports/application/dto/dtos.types";
 import { MonthlyUsage } from "@/modules/reports/presentation/components/monthly-usage";
 import { PaymentDueRow } from "@/modules/reports/presentation/components/payment-due";
 import { ArrowLeft } from "lucide-react";
 import { DateTime } from "luxon";
 import Link from "next/link";
 import { useMemo } from "react";
+import { CreditCashbackSection } from "./components/credit-cashback-section";
 import { accountDetailLabels } from "./labels";
 
 export interface AccountDetailContentProps {
   account: AccountDetailedDto;
   summary: AccountSummaryDto;
   transactions: AccountTransactionDto[];
+  cashback?: CashbackMonthSummaryDto;
 }
 
 export function AccountDetailContent({
   account,
   summary,
   transactions,
+  cashback,
 }: AccountDetailContentProps) {
   const { language } = useI18n();
   const labels = accountDetailLabels[language];
@@ -119,6 +125,13 @@ export function AccountDetailContent({
           )}
         </CardContent>
       </Card>
+
+      {account.type === "credit" && cashback && (
+        <CreditCashbackSection
+          accountId={account.id}
+          initialSummary={cashback}
+        />
+      )}
 
       <Card className="gap-3">
         <CardHeader>

@@ -1,7 +1,10 @@
 import { I18nProvider } from "@/components/common/i18n";
 import { AccountDetailedDto } from "@/modules/accounts/application/dto/dtos.types";
 import { AccountTransactionDto } from "@/modules/journals/application/dto/dtos.types";
-import { AccountSummaryDto } from "@/modules/reports/application/dto/dtos.types";
+import {
+  AccountSummaryDto,
+  CashbackMonthSummaryDto,
+} from "@/modules/reports/application/dto/dtos.types";
 import { render, screen } from "@testing-library/react";
 import { DateTime } from "luxon";
 import { AccountDetailContent } from "./content";
@@ -57,6 +60,12 @@ const transactions: AccountTransactionDto[] = [
     currency: "VND",
   },
 ];
+
+const cashbackSummary: CashbackMonthSummaryDto = {
+  month: "2025-12",
+  categories: [],
+  currencies: [],
+};
 
 const renderContent = (
   props: Partial<Parameters<typeof AccountDetailContent>[0]> = {}
@@ -134,5 +143,32 @@ describe("AccountDetailContent", () => {
     expect(
       screen.getByText("No transactions recorded for this account yet.")
     ).toBeInTheDocument();
+  });
+
+  it("renders the cashback section for credit cards when a summary is provided", () => {
+    renderContent({ cashback: cashbackSummary });
+    expect(screen.getByText("Cashback")).toBeInTheDocument();
+    expect(screen.getByText("Cashback categories")).toBeInTheDocument();
+  });
+
+  it("does not render cashback for non-credit accounts", () => {
+    renderContent({
+      account: {
+        id: "acc-2",
+        type: "cash",
+        isActive: true,
+        status: "active",
+        name: "Wallet",
+        displayName: "Wallet",
+        owner: {
+          userId: "u1",
+          firstName: "A",
+          lastName: "B",
+          email: "a@b.com",
+        },
+      } as AccountDetailedDto,
+      cashback: cashbackSummary,
+    });
+    expect(screen.queryByText("Cashback categories")).toBeNull();
   });
 });
