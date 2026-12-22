@@ -12,6 +12,7 @@ import { Suspense } from "react";
 import "./globals.css";
 import { LoaderProvider } from "./loader.context";
 import { I18nProvider } from "@/components/common/i18n";
+import { APP_LANGUAGE } from "@/config/language";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -35,7 +36,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
   const user = userId ? await userService.getUserById(userId) : undefined;
   return (
     <AuthProvider initialUser={user}>
-      <I18nProvider language="vi">
+      <I18nProvider language={APP_LANGUAGE}>
         <LoaderProvider>
           <RedirectOnAuthExpiration />
           <TopNavigationBar />

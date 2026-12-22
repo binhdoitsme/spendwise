@@ -24,6 +24,7 @@ Status legend: ✅ built and available in the UI · 🔌 built as a REST API onl
 
 - ✅ Sign in with email and password (JWT session cookies, refreshed automatically).
 - ✅ Sign out from the top navigation bar.
+- ✅ Read the in-app user guide from the **Hỗ trợ** / Help tab (`/help`), rendered from `docs/user-guide.vi.md` or `docs/user-guide.md` according to the app language (currently Vietnamese); both editions share the screenshots in `docs/user-guide/screenshots/`.
 - ✅ Complete your profile (first name, last name, gender, date of birth, nationality) — enforced on first sign-in.
 - 🔌 Register a new user with `{ email, password }` via `POST /api/registration` (the sign-up page is currently disabled, so accounts are created through the API).
 - 🚧 SSO sign-in (a Google button renders, but no OAuth flow is wired up).

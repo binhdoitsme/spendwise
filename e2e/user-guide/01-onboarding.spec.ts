@@ -78,14 +78,42 @@ test("Chapter 1: Getting started", async ({ page, request }) => {
     await snap(page, CHAPTER, 6, "landing-page", { fullPage: true });
   });
 
+  await test.step("Open the in-app user guide", async () => {
+    await page.getByRole("link", { name: "Hỗ trợ", exact: true }).click();
+    await expect(page).toHaveURL(/\/help$/);
+    // The app language is Vietnamese, so /help renders docs/user-guide.vi.md.
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Hướng dẫn sử dụng SpendWise" })
+    ).toBeVisible();
+    // The guide's first screenshot is served through /help/screenshots and
+    // actually loads (naturalWidth > 0).
+    const firstImage = page.locator(".user-guide img").first();
+    await expect(firstImage).toBeVisible();
+    await expect
+      .poll(
+        () =>
+          firstImage.evaluate((element) => {
+            const img = element as HTMLImageElement;
+            return img.complete && img.naturalWidth > 0;
+          }),
+        { timeout: 15_000 }
+      )
+      .toBe(true);
+    await snap(page, CHAPTER, 7, "help-tab");
+  });
+
   await test.step("Sign out", async () => {
     const signOutButton = page.getByRole("button", { name: "Đăng xuất" });
-    await snap(page, CHAPTER, 7, "sign-out-button", {
+    await snap(page, CHAPTER, 8, "sign-out-button", {
       targets: signOutButton,
     });
     await signOutButton.click();
     await expect(page).toHaveURL(/\/auth\/sign-in$/);
-    await expect(page.getByText("Đăng nhập vào SpendWise")).toBeVisible();
-    await snap(page, CHAPTER, 7, "signed-out");
+    // The hidden /help route stays mounted and its guide text also mentions
+    // "Đăng nhập vào SpendWise", so match the visible sign-in card title.
+    await expect(
+      page.getByText("Đăng nhập vào SpendWise").filter({ visible: true })
+    ).toBeVisible();
+    await snap(page, CHAPTER, 8, "signed-out");
   });
 });

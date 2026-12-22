@@ -12,13 +12,15 @@ throwaway copy of SpendWise, and the script behind each chapter lives in
 [`e2e/user-guide/`](../e2e/user-guide/) — each guide step matches a
 `test.step` title in the matching spec file.
 
-Two notes before you start:
+Three notes before you start:
 
 - **The interface is in Vietnamese.** Each step quotes the Vietnamese labels
   you will see and gives the English meaning next to them.
 - **Amber highlights.** Boxes drawn on screenshots mark the control the step
   interacts with; numbered badges (1, 2, …) mark the order when a step has
   several targets.
+- **Also in the app.** Signed in, the **Hỗ trợ** ("Help") tab in the top
+  navigation opens this guide inside SpendWise (see [1.7](#7-open-the-in-app-user-guide)).
 
 For the full feature status (what is built, API-only, or planned), see
 [`Business.md`](../Business.md).
@@ -101,14 +103,25 @@ SpendWise**, "How to use SpendWise").
 
 ![Landing guide](user-guide/screenshots/01-onboarding-06-landing-page.png)
 
-### 7. Sign out
+### 7. Open the in-app user guide
+
+The **Hỗ trợ** ("Help") tab in the top navigation (next to **Sổ chi tiêu** and
+**Tài khoản tiêu dùng**) opens this guide inside SpendWise at `/help`. The
+table of contents links jump to each section and the screenshots are served
+from the app. The app currently runs in Vietnamese, so `/help` shows the
+Vietnamese edition of this guide (`docs/user-guide.vi.md`); both editions
+share the same screenshots.
+
+![In-app user guide](user-guide/screenshots/01-onboarding-07-help-tab.png)
+
+### 8. Sign out
 
 The **Đăng xuất** ("Sign out") button in the top navigation ends the
 session and returns you to the sign-in page.
 
-![Sign-out button](user-guide/screenshots/01-onboarding-07-sign-out-button.png)
+![Sign-out button](user-guide/screenshots/01-onboarding-08-sign-out-button.png)
 
-![Signed out](user-guide/screenshots/01-onboarding-07-signed-out.png)
+![Signed out](user-guide/screenshots/01-onboarding-08-signed-out.png)
 
 > The Playwright script behind this chapter:
 > [`e2e/user-guide/01-onboarding.spec.ts`](../e2e/user-guide/01-onboarding.spec.ts).
@@ -951,3 +964,7 @@ pnpm test:e2e        # replay chapters 01-09 and rewrite docs/user-guide/screens
   the dev-server log of a run for debugging.
 - `pnpm lint` and `pnpm test` cover the rest of the repository; jest ignores
   `e2e/`.
+- The guide exists in two editions: `docs/user-guide.md` (English) and
+  `docs/user-guide.vi.md` (Vietnamese). Both reference the same screenshots;
+  `/help` serves the edition matching the app language (`APP_LANGUAGE` in
+  `src/config/language.ts`, currently `vi`).

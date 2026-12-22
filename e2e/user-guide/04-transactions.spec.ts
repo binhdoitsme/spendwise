@@ -47,7 +47,6 @@ async function openNewTransactionDialog(page: Page): Promise<Locator> {
  * The transaction form has three selects in DOM order:
  * 0 = category (Quỹ), 1 = paid by (Người thanh toán), 2 = account (Tài khoản).
  */
-const CATEGORY_SELECT = 0;
 const ACCOUNT_SELECT = 2;
 
 async function chooseOption(
