@@ -23,14 +23,17 @@ import {
 import { LoadingSpinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  JournalCashbackCategoryDto,
   JournalUserBasicDto,
   TagDto,
   TransactionDetailedDto,
 } from "@/modules/journals/application/dto/dtos.types";
 import { SpendingCategoryDto } from "@/modules/shared/application/dto/dtos.types";
+import { roundHalfUpToCurrency } from "@/modules/shared/domain/money";
+import { ISOCurrency } from "@/modules/shared/presentation/currencies";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { transactionFormSchema, TransactionFormSchema } from "../forms";
 import { Colorized } from "../tag/tag-colors";
@@ -41,6 +44,8 @@ export interface AccountSelectProps {
   accountId: string;
   name: string;
   status: "active" | "inactive" | "expired";
+  type?: string;
+  cashbackCategories?: JournalCashbackCategoryDto[];
 }
 
 export interface TransactionFormProps extends Localizable {
@@ -51,6 +56,7 @@ export interface TransactionFormProps extends Localizable {
   collaborators: JournalUserBasicDto[];
   tags: (TagDto & Colorized)[];
   categories?: SpendingCategoryDto[];
+  currency?: string;
   onSubmit: (data: TransactionFormSchema) => void | Promise<void>;
   onUnknownTag?: (tag: string) => Promise<void>;
   onNoAccount?: () => void | Promise<void>;
@@ -63,6 +69,7 @@ export function TransactionForm({
   collaborators,
   tags,
   categories = [],
+  currency = "VND",
   language,
   isReadonly = false,
   onSubmit,
@@ -91,6 +98,7 @@ export function TransactionForm({
           type: transaction.type as "INCOME" | "EXPENSE",
           notes: transaction.notes,
           categoryId: transaction.categoryId,
+          cashbackCategoryId: transaction.cashbackCategoryId,
         }
       : {
           title: "",
@@ -103,6 +111,7 @@ export function TransactionForm({
           // lets them choose a collaborator.
           paidBy: currentUserId ?? "",
           notes: "",
+          cashbackCategoryId: undefined,
         },
   });
   const paidByUser = useWatch({ control: form.control, name: "paidBy" });
@@ -111,6 +120,28 @@ export function TransactionForm({
     control: form.control,
     name: "categoryId",
   });
+  const watchedType = useWatch({ control: form.control, name: "type" });
+  const watchedAmount = useWatch({ control: form.control, name: "amount" });
+  const watchedCashbackCategoryId = useWatch({
+    control: form.control,
+    name: "cashbackCategoryId",
+  });
+
+  const selectedAccount = (accounts[paidByUser] ?? []).find(
+    ({ accountId }) => accountId === account
+  );
+  const isCredit = selectedAccount?.type === "credit";
+  const cashbackCategories = useMemo(
+    () => selectedAccount?.cashbackCategories ?? [],
+    [selectedAccount]
+  );
+  const defaultCashbackCategory = cashbackCategories.find(
+    ({ isDefault }) => isDefault
+  );
+  const [fromDefault, setFromDefault] = useState(
+    !transaction?.cashbackCategoryId
+  );
+  const previousAccountId = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     if (
@@ -121,6 +152,54 @@ export function TransactionForm({
       form.resetField("account", { defaultValue: "" });
     }
   }, [form, paidByUser, accounts, account]);
+
+  useEffect(() => {
+    const accountId = selectedAccount?.accountId;
+    const accountChanged =
+      previousAccountId.current !== undefined &&
+      previousAccountId.current !== accountId;
+    previousAccountId.current = accountId;
+
+    if (!isCredit || watchedType !== "EXPENSE") return;
+
+    const current = form.getValues("cashbackCategoryId");
+    const isValid =
+      !!current && cashbackCategories.some(({ id }) => id === current);
+
+    if (accountChanged || !isValid) {
+      const next = defaultCashbackCategory?.id;
+      if (current !== next) {
+        form.setValue("cashbackCategoryId", next);
+      }
+      setFromDefault(true);
+    }
+  }, [
+    form,
+    isCredit,
+    watchedType,
+    selectedAccount,
+    cashbackCategories,
+    defaultCashbackCategory,
+  ]);
+
+  const showCashbackField = isCredit && watchedType === "EXPENSE";
+  const selectedCashbackCategory = cashbackCategories.find(
+    ({ id }) => id === watchedCashbackCategoryId
+  );
+  const estimateCashbackCategory =
+    selectedCashbackCategory ?? defaultCashbackCategory;
+  const usingDefaultCashback = !selectedCashbackCategory;
+  const cashbackEstimate =
+    estimateCashbackCategory && (watchedAmount ?? 0) > 0
+      ? roundHalfUpToCurrency(
+          ((watchedAmount ?? 0) * estimateCashbackCategory.rateBps) / 10000,
+          currency as ISOCurrency
+        )
+      : undefined;
+  const cashbackFormatter = new Intl.NumberFormat(
+    language === "vi" ? "vi-VN" : "en-US",
+    { style: "currency", currency }
+  );
 
   const tagOptions = tags.map(({ id, name }) => ({ label: name, value: id }));
 
@@ -149,7 +228,15 @@ export function TransactionForm({
           withLoading<[TransactionFormSchema], void>({
             loadingStart,
             loadingEnd,
-          })(onSubmit)
+          })((data) =>
+            onSubmit({
+              ...data,
+              cashbackCategoryId:
+                isCredit && data.type === "EXPENSE"
+                  ? data.cashbackCategoryId
+                  : undefined,
+            })
+          )
         )}
       >
         <div className="max-h-[calc(100vh-300px)] overflow-y-scroll flex flex-col gap-2 p-1">
@@ -355,6 +442,70 @@ export function TransactionForm({
               </FormItem>
             )}
           />
+          {showCashbackField && (
+            <FormField
+              name="cashbackCategoryId"
+              control={form.control}
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{labels.cashbackCategory}</FormLabel>
+                  <FormControl>
+                    <Select
+                      disabled={field.disabled}
+                      value={
+                        field.value &&
+                        cashbackCategories.some(({ id }) => id === field.value)
+                          ? field.value
+                          : "none"
+                      }
+                      onValueChange={(value) => {
+                        field.onChange(
+                          value === "none" ? undefined : value
+                        );
+                        setFromDefault(false);
+                      }}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue
+                          placeholder={labels.cashbackCategoryPlaceholder}
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">
+                          {labels.cashbackNoneOption}
+                        </SelectItem>
+                        {cashbackCategories.map(({ id, name, rateBps }) => (
+                          <SelectItem key={id} value={id}>
+                            {name} · {rateBps / 100}%
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <p className="text-xs text-muted-foreground">
+                    {labels.cashbackCategoryHint}
+                  </p>
+                  {estimateCashbackCategory ? (
+                    cashbackEstimate !== undefined && (
+                      <p className="text-sm font-medium">
+                        ≈ +{cashbackFormatter.format(cashbackEstimate)}{" "}
+                        {labels.cashbackEstimateWord} ·{" "}
+                        {estimateCashbackCategory.name}{" "}
+                        {estimateCashbackCategory.rateBps / 100}%
+                        {(usingDefaultCashback || fromDefault) &&
+                          ` ${labels.cashbackCardDefault}`}
+                      </p>
+                    )
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      {labels.cashbackNoDefaultHint}
+                    </p>
+                  )}
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
           {isReadonly ? (
             <FormItem>
               <FormLabel>{labels.tags}</FormLabel>

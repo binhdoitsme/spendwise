@@ -39,6 +39,13 @@ export interface TransactionLabels {
   category: string;
   categoryPlaceholder: string;
   clearCategory: string;
+  cashbackCategory: string;
+  cashbackCategoryPlaceholder: string;
+  cashbackNoneOption: string;
+  cashbackCategoryHint: string;
+  cashbackEstimateWord: string;
+  cashbackCardDefault: string;
+  cashbackNoDefaultHint: string;
 }
 
 export const transactionLabels: Record<Language, TransactionLabels> = {
@@ -81,6 +88,14 @@ export const transactionLabels: Record<Language, TransactionLabels> = {
     category: "Category",
     categoryPlaceholder: "Select a category...",
     clearCategory: "Clear category",
+    cashbackCategory: "Cashback category",
+    cashbackCategoryPlaceholder: "Select a category...",
+    cashbackNoneOption: "No cashback category",
+    cashbackCategoryHint:
+      "From this card's categories. Unset transactions use the card's default.",
+    cashbackEstimateWord: "cashback",
+    cashbackCardDefault: "(card default)",
+    cashbackNoDefaultHint: "No cashback category set → earns nothing",
   },
   vi: {
     searchPlaceholder: "Tìm kiếm...",
@@ -121,5 +136,13 @@ export const transactionLabels: Record<Language, TransactionLabels> = {
     category: "Quỹ",
     categoryPlaceholder: "Chọn quỹ để dùng ngân sách...",
     clearCategory: "Xóa quỹ",
+    cashbackCategory: "Danh mục hoàn tiền",
+    cashbackCategoryPlaceholder: "Chọn danh mục...",
+    cashbackNoneOption: "Không chọn danh mục",
+    cashbackCategoryHint:
+      "Từ danh mục của thẻ này. Giao dịch để trống dùng danh mục mặc định của thẻ.",
+    cashbackEstimateWord: "hoàn tiền",
+    cashbackCardDefault: "(mặc định của thẻ)",
+    cashbackNoDefaultHint: "Chưa có danh mục hoàn tiền → không được hoàn tiền",
   },
 };

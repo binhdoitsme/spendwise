@@ -107,6 +107,7 @@ export function useTransactionActions({
             status: tx!.status,
             date: data.date.toISOString().split("T")[0],
             categoryId: data.categoryId,
+            cashbackCategoryId: data.cashbackCategoryId,
           });
         })().then(() => setOpen(false)),
         journalApi.editTransaction(journal.id, data.id!, {
