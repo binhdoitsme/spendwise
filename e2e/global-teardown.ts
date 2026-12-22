@@ -30,17 +30,33 @@ function isAlive(pid: number): boolean {
 export default async function globalTeardown(): Promise<void> {
   if (!fs.existsSync(RUNTIME_STATE_FILE)) return;
 
-  const state = JSON.parse(
-    fs.readFileSync(RUNTIME_STATE_FILE, "utf8")
-  ) as RuntimeState;
+  let state: RuntimeState;
+  try {
+    state = JSON.parse(
+      fs.readFileSync(RUNTIME_STATE_FILE, "utf8")
+    ) as RuntimeState;
+  } catch (error) {
+    // A truncated state file gives us nothing to clean up by; drop it and
+    // fail loudly so leftover processes are cleaned up by hand.
+    fs.rmSync(RUNTIME_STATE_FILE, { force: true });
+    throw new Error(
+      `Could not parse ${RUNTIME_STATE_FILE}; removed it. Check for leftover processes (lsof -ti :3100) and temp dirs under $TMPDIR.`,
+      { cause: error }
+    );
+  }
   const active = takeActiveRuntime();
 
   if (active) {
-    await active.app.stop();
-    await active.db.stop();
+    try {
+      await active.app.stop();
+    } finally {
+      await active.db.stop();
+    }
   } else {
     // Fallback when teardown did not share memory with setup: stop by pid.
-    await stopProcessTree(state.appPid);
+    if (state.appPid !== null) {
+      await stopProcessTree(state.appPid);
+    }
     const pidFile = path.join(state.dataDir, "postmaster.pid");
     if (fs.existsSync(pidFile)) {
       const pgPid = Number(fs.readFileSync(pidFile, "utf8").split("\n")[0]);

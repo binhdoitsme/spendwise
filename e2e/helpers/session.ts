@@ -15,7 +15,8 @@ export interface RuntimeState {
   dbPort: number;
   dataDir: string;
   appPort: number;
-  appPid: number;
+  /** Null while setup has the database up but not yet the dev server. */
+  appPid: number | null;
 }
 
 let activeRuntime: { db: ThrowawayDb; app: AppServer } | null = null;

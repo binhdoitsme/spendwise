@@ -66,7 +66,7 @@ curl -X POST http://localhost:3000/api/registration \
 ```
 
 A successful registration answers `201 Created`. The payload is just
-`email` and `password` (at least 8 characters).
+`email` and `password`.
 
 ### 3. Try a wrong password
 
