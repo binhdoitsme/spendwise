@@ -511,6 +511,178 @@ describe("JournalServices.getTransactionsByAccount", () => {
   });
 });
 
+describe("JournalServices transaction cashback categories", () => {
+  const diningCategory = () => ({
+    id: new CashbackCategoryId("c1"),
+    name: "Dining",
+    rateBps: 1000,
+    isDefault: false,
+  });
+
+  const createPayload = (overrides: Record<string, unknown> = {}) => ({
+    journalId: "j1",
+    title: "Lunch",
+    amount: 5,
+    date: "2026-12-01",
+    account: "a1",
+    type: "EXPENSE",
+    paidBy: "owner-1",
+    ...overrides,
+  });
+
+  const makeTransactionWithCashback = (categoryId?: string) =>
+    Transaction.restore({
+      id: new TransactionId("t1"),
+      journalId: new JournalId("j1"),
+      title: "Coffee",
+      amount: 5,
+      date: DateTime.utc(),
+      account: new AccountId("a1"),
+      type: TransactionType.EXPENSE,
+      paidBy: new UserId("owner-1"),
+      tags: [],
+      status: TransactionStatus.AUTO_APPROVED,
+      cashbackCategoryId: categoryId
+        ? new CashbackCategoryId(categoryId)
+        : undefined,
+    });
+
+  it("stores a cashback category that belongs to the credit account on create", async () => {
+    accountResolver.resolveOne.mockResolvedValue(accountBasic());
+    accountResolver.resolveCashbackCategories.mockResolvedValue({
+      a1: [diningCategory()],
+    });
+
+    const dto = await service.createTransaction(
+      "j1",
+      createPayload({ cashbackCategoryId: "c1" }),
+      "owner-1"
+    );
+
+    expect(dto.cashbackCategoryId).toBe("c1");
+    expect(accountResolver.resolveCashbackCategories).toHaveBeenCalledWith([
+      new AccountId("a1"),
+    ]);
+    const saved = transactionRepository.save.mock
+      .calls[0][0] as Transaction;
+    expect(saved.cashbackCategoryId?.value).toBe("c1");
+  });
+
+  it("rejects a cashback category on a non-credit account on create", async () => {
+    accountResolver.resolveOne.mockResolvedValue(accountBasic({ type: "debit" }));
+
+    await expect(
+      service.createTransaction(
+        "j1",
+        createPayload({ cashbackCategoryId: "c1" }),
+        "owner-1"
+      )
+    ).rejects.toMatchObject({ code: "TX-009" });
+    expect(transactionRepository.save).not.toHaveBeenCalled();
+    expect(accountResolver.resolveCashbackCategories).not.toHaveBeenCalled();
+  });
+
+  it("rejects a cashback category that does not belong to the account on create", async () => {
+    accountResolver.resolveOne.mockResolvedValue(accountBasic());
+    accountResolver.resolveCashbackCategories.mockResolvedValue({
+      a1: [diningCategory()],
+    });
+
+    await expect(
+      service.createTransaction(
+        "j1",
+        createPayload({ cashbackCategoryId: "c2" }),
+        "owner-1"
+      )
+    ).rejects.toMatchObject({ code: "TX-010" });
+    expect(transactionRepository.save).not.toHaveBeenCalled();
+  });
+
+  it("accepts a cashback category for an income transaction on a credit account", async () => {
+    accountResolver.resolveOne.mockResolvedValue(accountBasic());
+    accountResolver.resolveCashbackCategories.mockResolvedValue({
+      a1: [diningCategory()],
+    });
+
+    const dto = await service.createTransaction(
+      "j1",
+      createPayload({ type: "INCOME", cashbackCategoryId: "c1" }),
+      "owner-1"
+    );
+
+    expect(dto.cashbackCategoryId).toBe("c1");
+    const saved = transactionRepository.save.mock
+      .calls[0][0] as Transaction;
+    expect(saved.cashbackCategoryId?.value).toBe("c1");
+  });
+
+  it("clears the stored cashback category when the account changes without a new one", async () => {
+    transaction = makeTransactionWithCashback("c1");
+    transactionRepository.findById.mockResolvedValue(transaction);
+    accountResolver.resolveOne.mockResolvedValue(
+      accountBasic({ id: new AccountId("a2") })
+    );
+
+    await service.editTransaction("t1", { account: "a2" }, "owner-1");
+
+    expect(transaction.account.value).toBe("a2");
+    expect(transaction.cashbackCategoryId).toBeUndefined();
+    expect(accountResolver.resolveCashbackCategories).not.toHaveBeenCalled();
+    expect(transactionRepository.save).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects an explicit cashback category that does not belong to the account on edit", async () => {
+    transaction = makeTransactionWithCashback();
+    transactionRepository.findById.mockResolvedValue(transaction);
+    accountResolver.resolveOne.mockResolvedValue(accountBasic());
+    accountResolver.resolveCashbackCategories.mockResolvedValue({
+      a1: [diningCategory()],
+    });
+
+    await expect(
+      service.editTransaction("t1", { cashbackCategoryId: "c2" }, "owner-1")
+    ).rejects.toMatchObject({ code: "TX-010" });
+    expect(transactionRepository.save).not.toHaveBeenCalled();
+  });
+
+  it("clears the cashback category when edit sends an empty string", async () => {
+    transaction = makeTransactionWithCashback("c1");
+    transactionRepository.findById.mockResolvedValue(transaction);
+
+    await service.editTransaction("t1", { cashbackCategoryId: "" }, "owner-1");
+
+    expect(transaction.cashbackCategoryId).toBeUndefined();
+    expect(accountResolver.resolveCashbackCategories).not.toHaveBeenCalled();
+  });
+
+  it("sets the cashback category when edit sends a valid id", async () => {
+    transaction = makeTransactionWithCashback();
+    transactionRepository.findById.mockResolvedValue(transaction);
+    accountResolver.resolveOne.mockResolvedValue(accountBasic());
+    accountResolver.resolveCashbackCategories.mockResolvedValue({
+      a1: [diningCategory()],
+    });
+
+    await service.editTransaction("t1", { cashbackCategoryId: "c1" }, "owner-1");
+
+    expect(transaction.cashbackCategoryId?.value).toBe("c1");
+    expect(accountResolver.resolveCashbackCategories).toHaveBeenCalledWith([
+      new AccountId("a1"),
+    ]);
+  });
+
+  it("rejects a cashback category on a non-credit effective account on edit", async () => {
+    transaction = makeTransactionWithCashback();
+    transactionRepository.findById.mockResolvedValue(transaction);
+    accountResolver.resolveOne.mockResolvedValue(accountBasic({ type: "debit" }));
+
+    await expect(
+      service.editTransaction("t1", { cashbackCategoryId: "c1" }, "owner-1")
+    ).rejects.toMatchObject({ code: "TX-009" });
+    expect(transactionRepository.save).not.toHaveBeenCalled();
+  });
+});
+
 describe("JournalServices.getJournalById cashback categories", () => {
   it("resolves and attaches cashback categories for the journal's accounts", async () => {
     const linked = journalWithAccount();

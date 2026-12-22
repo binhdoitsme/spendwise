@@ -16,9 +16,8 @@ import { DrizzleJournalUserResolver } from "./infrastructure/external/user-resol
 export function provideJournalServices(
   connectionPool: Pool = getDbConnectionPool()
 ): JournalServices {
-  const dbInstance = drizzle(connectionPool, { schema });
   const journalRepository = provideJournalRepository(connectionPool);
-  const transactionRepository = new DrizzleTransactionRepository(dbInstance);
+  const transactionRepository = provideTransactionRepository(connectionPool);
   const userResolver = new DrizzleJournalUserResolver(
     provideUserRepository(connectionPool)
   );
@@ -37,4 +36,11 @@ export function provideJournalServices(
 export function provideJournalRepository(connectionPool: Pool) {
   const dbInstance = drizzle(connectionPool, { schema });
   return new DrizzleJournalRepository(dbInstance);
+}
+
+export function provideTransactionRepository(
+  connectionPool: Pool = getDbConnectionPool()
+) {
+  const dbInstance = drizzle(connectionPool, { schema });
+  return new DrizzleTransactionRepository(dbInstance);
 }
