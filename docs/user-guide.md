@@ -735,7 +735,7 @@ curl -b cookies.txt -X POST http://localhost:3000/api/journals \
     "ownerEmail": "user-guide@spendwise.dev",
     "title": "API Scratch Pad",
     "isArchived": false,
-    "createdAt": "2026-12-21",
+    "createdAt": "2026-12-22",
     "currency": "VND"
   }
 }
@@ -770,7 +770,7 @@ Post a transaction to the archived journal (with an active account id from
 ```bash
 curl -b cookies.txt -X POST http://localhost:3000/api/journals/<journal-id>/transactions \
   -H 'Content-Type: application/json' \
-  -d '{"title":"Rejected entry","amount":1000,"date":"2026-12-21T00:00:00.000Z","account":"<account-id>","tags":["archive-check"],"type":"EXPENSE","paidBy":"<user-id>"}'
+  -d '{"title":"Rejected entry","amount":1000,"date":"2026-12-22T00:00:00.000Z","account":"<account-id>","tags":["archive-check"],"type":"EXPENSE","paidBy":"<user-id>"}'
 ```
 
 `400 Bad Request` with the domain error in `data`:
@@ -810,7 +810,7 @@ spending categories. A `GET` afterwards answers `404 Not Found`.
 ```bash
 curl -b cookies.txt -X POST http://localhost:3000/api/journals/<journal-id>/aggregate \
   -H 'Content-Type: application/json' \
-  -d '{"journalId":"<journal-id>","month":"202612","today":"2026-12-21"}'
+  -d '{"journalId":"<journal-id>","month":"202612","today":"2026-12-22"}'
 ```
 
 `200 OK` with `{ journal, accountSummary, journalSummary }` for the month

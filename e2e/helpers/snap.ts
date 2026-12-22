@@ -102,6 +102,34 @@ async function hideDevOverlay(page: Page): Promise<void> {
     });
 }
 
+/**
+ * Waits for the page to settle before a capture:
+ * 1. finite CSS animations (Radix dialog/popover enter, toast transitions)
+ *    finish — infinite ones (spinners) are ignored; capped at 1.5s;
+ * 2. Recharts animates its pie from JS (not CSS), so when a chart is on
+ *    screen wait out its default 1500ms animation.
+ */
+async function settleAnimations(page: Page): Promise<void> {
+  await page
+    .evaluate(async () => {
+      const running = document.getAnimations().filter((animation) => {
+        const timing = animation.effect?.getComputedTiming();
+        if (!timing || timing.iterations === Infinity) return false;
+        return animation.playState === "running";
+      });
+      await Promise.race([
+        Promise.all(running.map((a) => a.finished.catch(() => undefined))),
+        new Promise((resolve) => setTimeout(resolve, 1500)),
+      ]);
+      if (document.querySelector(".recharts-wrapper")) {
+        await new Promise((resolve) => setTimeout(resolve, 1600));
+      }
+    })
+    .catch(() => {
+      // page mid-navigation or closed — the screenshot below will report it
+    });
+}
+
 export async function snap(
   page: Page,
   chapter: string,
@@ -114,6 +142,7 @@ export async function snap(
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
 
   await hideDevOverlay(page);
+  await settleAnimations(page);
 
   const targetList = opts.targets
     ? Array.isArray(opts.targets)
