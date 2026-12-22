@@ -182,6 +182,7 @@ Do not skip a skill because the task looks simple. This AGENTS.md and direct use
 5. **Tests and checks:** `pnpm lint` and `pnpm test` must pass for the touched area; if you changed `schemas.ts`, generate and apply a migration.
 6. **Commit style:** short conventional subjects (`feat: ...`, `fix: ...`) as seen in history; release commits are `Release vX.Y.Z (#PR)`.
 7. **Never commit:** `.env*`, `node_modules`, `.next`, `coverage`, build output, or secrets.
+8. **Tracking:** planned features go in `docs/upcoming-features.md` (next free `UF-NN` id) and confirmed bugs in `docs/known-issues.md` (next free `KI-NN` id); update them when something ships or is fixed. Keep the user guide (`docs/user-guide.md`, `docs/user-guide.vi.md`) free of planned/known-issue sections and of API or test-harness instructions.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

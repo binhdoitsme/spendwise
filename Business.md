@@ -1,5 +1,7 @@
 # SpendWise (Finance Journal Model)
 
+> Planned features are tracked in [docs/upcoming-features.md](docs/upcoming-features.md) and confirmed bugs in [docs/known-issues.md](docs/known-issues.md). New features added from now on are recorded there rather than in the user guide.
+
 ## ✨ Glossary
 
 | Term                             | Definition                                                                                                                      |

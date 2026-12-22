@@ -17,9 +17,6 @@ Ba lưu ý trước khi bắt đầu:
   hướng mở chính hướng dẫn này ngay trong SpendWise (xem
   [1.6](#6-mở-hướng-dẫn-trong-ứng-dụng)).
 
-Các tính năng đang được dự kiến nhưng chưa có sẽ được liệt kê ở mục
-[Sắp ra mắt](#sắp-ra-mắt) cuối hướng dẫn này.
-
 ## Mục lục
 
 1. [Bắt đầu](#1-bắt-đầu)
@@ -30,8 +27,6 @@ Các tính năng đang được dự kiến nhưng chưa có sẽ được liệ
 6. [Thanh toán các khoản đến hạn](#6-thanh-toán-các-khoản-đến-hạn)
 7. [Chia sẻ sổ chi tiêu](#7-chia-sẻ-sổ-chi-tiêu)
 8. [Xem tổng quan của bạn](#8-xem-tổng-quan-của-bạn)
-- [Sắp ra mắt](#sắp-ra-mắt)
-- [Các vấn đề đã biết](#các-vấn-đề-đã-biết)
 
 ## 1. Bắt đầu
 
@@ -540,8 +535,7 @@ cập**.
 ## 8. Xem tổng quan của bạn
 
 SpendWise tóm tắt dữ liệu của bạn ở hai nơi: cột **Tổng quan thanh toán**
-của sổ và trang chi tiết từng tài khoản. Trang tổng quan chung chưa có (xem
-"Sắp ra mắt" bên dưới).
+của sổ và trang chi tiết từng tài khoản. Trang tổng quan chung chưa có.
 
 ### 1. Đọc tóm tắt hàng tháng của sổ
 
@@ -598,58 +592,3 @@ bị vô hiệu hóa. **Lịch sử giao dịch** liệt kê các giao dịch c�
 dinner & karaoke** và **November groceries** — kèm ngày, loại và số tiền.
 
 ![Chi tiết thẻ tín dụng sau khi có giao dịch](user-guide/screenshots/08-reporting-04-credit-detail-updated.png)
-
-## Sắp ra mắt
-
-Những khả năng sau đang được dự kiến — hiện **chưa** có:
-
-- **Quy trình phê duyệt giao dịch** — trạng thái Pending / Approved /
-  Rejected có trong mô hình dữ liệu, nhưng mọi giao dịch hiện được tự động
-  duyệt và không có thao tác duyệt/từ chối.
-- **Cài đặt sổ chi tiêu** — chưa có cách nào yêu cầu phê duyệt giao dịch hoặc
-  định nghĩa mặc định cho nhãn, tài khoản hay cộng tác viên mới.
-- **Chuyển khoản** — giao dịch chỉ có **Chi tiêu** hoặc **Thu nhập**; bút
-  toán chuyển khoản và tài khoản đích đang được dự kiến.
-- **Quản lý nhãn** — nhãn có thể tạo nhưng chưa đổi tên hay xóa được, và
-  chưa có việc gán lại giao dịch khi xóa.
-- **Lịch sử thay đổi giao dịch** — chưa có nhật ký thay đổi cho giao dịch.
-- **Bộ lọc nâng cao** — lọc theo nhãn, khoảng số tiền, quỹ, trạng thái hoặc
-  người thanh toán chưa được triển khai (đã có tìm kiếm, chuyển tháng và lọc
-  theo tài khoản).
-- **Sửa khoản thanh toán** — khoản thanh toán không thể sửa hay xóa.
-- **Sửa quỹ chi tiêu** — hạn mức của quỹ cố định sau khi tạo, và kỳ hạn mức
-  chỉ theo tháng.
-- **Số dư tài khoản** và loại tài khoản **Ví điện tử (E-Wallet)**.
-- **SaveVault** — két tiết kiệm và mục tiêu tiết kiệm chưa tồn tại.
-- **Trang tổng quan** — trang tổng quan chung mới là chỗ giữ chỗ; các tóm tắt
-  hiện nằm ở trang sổ và trang tài khoản (xem chương 8). Tóm tắt thu nhập và
-  số dư ròng, phân bổ theo cộng tác viên, xuất CSV và biểu đồ tiến độ mục
-  tiêu tiết kiệm cũng đang được dự kiến.
-- **Thông báo** — cho yêu cầu phê duyệt, cột mốc mục tiêu tiết kiệm và các
-  ngày đến hạn sắp tới.
-- **SSO và quản lý mật khẩu** — đăng nhập chỉ bằng email + mật khẩu; chưa có
-  luồng đổi hay đặt lại mật khẩu.
-
-## Các vấn đề đã biết
-
-Phát hiện trong quá trình kiểm thử hướng dẫn này:
-
-- **Tạo khoản vay trên giao diện bị lỗi** — trường **Số tiền gốc** báo
-  `Invalid input: expected number, received string` và biểu mẫu không lưu
-  được, nên hiện chưa thể tạo khoản vay trong ứng dụng (xem
-  [3.5](#5-tạo-khoản-vay-mua-nhà)).
-- **Tóm tắt hàng tháng của sổ gồm cả thu nhập** — trên trang sổ, **Tổng chi
-  tiêu** cộng mọi giao dịch của tháng, kể cả thu nhập, và các nhãn hàng đầu
-  cùng biểu đồ theo tài khoản cũng vậy (xem
-  [8.1](#1-đọc-tóm-tắt-hàng-tháng-của-sổ)).
-- **Xóa cộng tác viên để lại danh sách cũ** — việc xóa thành công, nhưng
-  thành viên vẫn hiển thị ở tab Quyền truy cập cho tới khi dữ liệu sổ được
-  tải lại (xem [7.3](#3-xóa-cộng-tác-viên)).
-- **Bị đăng xuất khi phiên làm mới dưới tải** — access token hết hạn sau 30
-  giây và các yêu cầu tiếp theo sẽ làm mới nó. Nếu nhiều yêu cầu đến cùng
-  lúc quanh thời điểm hết hạn, việc làm mới có thể thất bại và bạn bị đưa về
-  trang đăng nhập; hãy đăng nhập lại.
-- **Tiến độ quỹ chi tiêu trên máy chủ không phải UTC** — nhóm theo tháng của
-  quỹ chi tiêu được tính theo múi giờ địa phương của máy chủ nhưng lại đọc
-  như UTC, nên trên máy chủ có múi giờ không phải UTC, thanh tiến độ có thể
-  không hiển thị số đã chi của tháng hiện tại. Hãy chạy máy chủ ở UTC.

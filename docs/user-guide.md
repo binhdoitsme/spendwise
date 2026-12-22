@@ -16,9 +16,6 @@ Three notes before you start:
 - **Also in the app.** Signed in, the **Hỗ trợ** ("Help") tab in the top
   navigation opens this guide inside SpendWise (see [1.6](#6-open-the-in-app-user-guide)).
 
-Features that are planned but not available yet are listed under
-[What's coming](#whats-coming) at the end of this guide.
-
 ## Contents
 
 1. [Getting started](#1-getting-started)
@@ -29,8 +26,6 @@ Features that are planned but not available yet are listed under
 6. [Pay off card dues](#6-pay-off-card-dues)
 7. [Share the journal](#7-share-the-journal)
 8. [Read your summaries](#8-read-your-summaries)
-- [What's coming](#whats-coming)
-- [Known issues](#known-issues)
 
 ## 1. Getting started
 
@@ -588,7 +583,7 @@ confirm with **Có, xóa quyền truy cập** ("Yes, remove access").
 
 SpendWise summarises your data in two places: the journal's **Tổng quan
 thanh toán** ("Payment Summary") column and each account's detail page. A
-global dashboard page does not exist yet (see "What's coming" below).
+global dashboard page does not exist yet.
 
 ### 1. Read the journal's monthly summary
 
@@ -649,58 +644,3 @@ History") lists the card's transactions — **Team dinner & karaoke** and
 **November groceries** — with date, type and amount.
 
 ![Credit card detail after activity](user-guide/screenshots/08-reporting-04-credit-detail-updated.png)
-
-## What's coming
-
-The following capabilities are planned — they are **not** available yet:
-
-- **Transaction approval workflow** — Pending / Approved / Rejected statuses
-  exist in the data model, but every transaction is auto-approved today and
-  there is no approve/reject action.
-- **Journal settings** — there is no way to require approval for transactions
-  or define defaults for new tags, accounts or collaborators.
-- **Transfers** — transactions can only be **Chi tiêu** (expense) or **Thu
-  nhập** (income); transfer entries and destination accounts are planned.
-- **Tag management** — tags can be created but not renamed or deleted, and
-  there is no reassignment of transactions on delete.
-- **Transaction audit history** — no change log for transactions.
-- **Richer filters** — filtering by tags, amount range, category, status or
-  payer is not implemented (search, month navigation and the account filter
-  are).
-- **Repayment editing** — a repayment cannot be edited or deleted.
-- **Spending category editing** — a category's limit is fixed after creation,
-  and limit periods are monthly only.
-- **Account balances** and an **E-Wallet** account type.
-- **SaveVault** — savings vaults and saving goals do not exist yet.
-- **Dashboard page** — the global dashboard is a placeholder; summaries live
-  on the journal and account pages for now (see chapter 8). Summaries of
-  income and net balance, breakdowns by collaborator, CSV export and saving
-  goal progress graphs are also planned.
-- **Notifications** — for approval requests, saving-goal milestones and
-  approaching due dates.
-- **SSO and password management** — sign-in is email + password only; there
-  is no password change or reset flow.
-
-## Known issues
-
-Found while testing this guide:
-
-- **Creating a loan account in the UI fails** — the **Số tiền gốc**
-  ("Original Amount") field reports `Invalid input: expected number,
-  received string` and the form does not save, so loan accounts cannot be
-  created in the app yet (see [3.5](#5-create-the-home-loan)).
-- **The journal's monthly summary includes income** — on the journal page,
-  **Tổng chi tiêu** ("Total Expenses") adds every transaction of the month,
-  income included, and the top tags and account pie do too (see
-  [8.1](#1-read-the-journals-monthly-summary)).
-- **Removing a collaborator leaves a stale list** — the removal succeeds, but
-  the member stays visible in the Access tab until the journal data is
-  reloaded (see [7.3](#3-remove-the-collaborator)).
-- **Signed out when the session refreshes under load** — the access token
-  expires after 30 seconds and the next requests refresh it. If several
-  requests arrive at the same instant around expiry, the refresh can fail
-  and you are sent back to the sign-in page; sign in again.
-- **Spending-category progress on non-UTC servers** — month buckets for
-  spending categories are computed in the server's local timezone but read as
-  UTC, so on a server whose timezone is not UTC the progress bar can show no
-  spent amount for the current month. Run the server in UTC.

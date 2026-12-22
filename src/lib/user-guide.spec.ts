@@ -96,14 +96,16 @@ describe("renderUserGuideMarkdown", () => {
     // numbers like (**** 1234) legitimately contain **).
     const withoutCode = html.replace(/<code[\s\S]*?<\/code>/g, "");
     expect(withoutCode).not.toContain("**");
-    expect(html).toContain('id="whats-coming"');
-    expect(html).toContain("id=\"known-issues\"");
-    // The user guide carries no API walkthroughs or test-harness references.
+    // The user guide carries no API walkthroughs, test-harness references,
+    // or back-matter sections (planned features and known issues are tracked
+    // in docs/upcoming-features.md and docs/known-issues.md).
     expect(html).not.toContain("/api/");
     expect(html).not.toContain("e2e/user-guide");
     expect(html).not.toContain("language-bash");
     expect(html).not.toContain('id="regenerating-this-guide"');
     expect(html).not.toContain('id="9-appendix-api-only-features"');
+    expect(html).not.toContain('id="whats-coming"');
+    expect(html).not.toContain("id=\"known-issues\"");
   });
 });
 
@@ -120,15 +122,16 @@ describe("Vietnamese guide", () => {
 
     expect(viHtml).toContain('id="1-bắt-đầu"');
     expect(viHtml).toContain('id="6-mở-hướng-dẫn-trong-ứng-dụng"');
-    expect(viHtml).toContain('id="sắp-ra-mắt"');
-    expect(viHtml).toContain('id="các-vấn-đề-đã-biết"');
     expect(viHtml).not.toContain('src="user-guide/screenshots/');
     expect(viHtml).not.toContain('href="../');
-    // No API appendix, test-script footers or regeneration instructions.
+    // No API appendix, test-script footers, back-matter sections or
+    // regeneration instructions.
     expect(viHtml).not.toContain("/api/");
     expect(viHtml).not.toContain("e2e/user-guide");
     expect(viHtml).not.toContain("language-bash");
     expect(viHtml).not.toContain('id="tạo-lại-hướng-dẫn-này"');
+    expect(viHtml).not.toContain('id="sắp-ra-mắt"');
+    expect(viHtml).not.toContain('id="các-vấn-đề-đã-biết"');
 
     // Every in-page anchor link points at a heading id rendered on the page.
     const ids = new Set(
@@ -137,7 +140,7 @@ describe("Vietnamese guide", () => {
       )
     );
     const anchors = viHtml.match(/href="#[^"]+"/g) ?? [];
-    expect(anchors.length).toBeGreaterThan(10);
+    expect(anchors.length).toBeGreaterThanOrEqual(8);
     for (const anchor of anchors) {
       expect(ids.has(anchor.replace(/^href="#|"$/g, ""))).toBe(true);
     }
