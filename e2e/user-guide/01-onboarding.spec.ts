@@ -85,6 +85,10 @@ test("Chapter 1: Getting started", async ({ page, request }) => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Hướng dẫn sử dụng SpendWise" })
     ).toBeVisible();
+    // The table of contents is a sidebar next to the article.
+    const toc = page.locator(".guide-toc");
+    await expect(toc).toBeVisible();
+    await expect(toc.getByRole("link")).toHaveCount(8);
     // The guide's first screenshot is served through /help/screenshots and
     // actually loads (naturalWidth > 0).
     const firstImage = page.locator(".user-guide img").first();
@@ -100,6 +104,13 @@ test("Chapter 1: Getting started", async ({ page, request }) => {
       )
       .toBe(true);
     await snap(page, CHAPTER, 7, "help-tab");
+    // A sidebar entry jumps to its chapter.
+    await toc
+      .getByRole("link", { name: "Ghi giao dịch", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "4. Ghi giao dịch", exact: true })
+    ).toBeInViewport();
   });
 
   await test.step("Sign out", async () => {

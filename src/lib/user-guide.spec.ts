@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   readUserGuideMarkdown,
+  renderUserGuide,
   renderUserGuideMarkdown,
   resolveGuideScreenshotPath,
   slugifyHeading,
@@ -150,6 +151,44 @@ describe("Vietnamese guide", () => {
       (html.match(/src="\/help\/screenshots\/[^"]+\.png"/g) ?? []).sort();
     expect(images(viHtml)).toEqual(images(enHtml));
     expect(images(viHtml).length).toBeGreaterThan(50);
+  });
+});
+
+describe("renderUserGuide (sidebar table of contents)", () => {
+  for (const [language, label] of [
+    ["en", "Contents"],
+    ["vi", "Mục lục"],
+  ] as const) {
+    it(`extracts the ${language} table of contents and keeps matches with body headings`, () => {
+      const { tocHtml, bodyHtml } = renderUserGuide(
+        readUserGuideMarkdown(language)
+      );
+
+      expect(tocHtml).toContain(`<nav class="guide-toc" aria-label="${label}">`);
+      const tocLinks = tocHtml.match(/href="#[^"]+"/g) ?? [];
+      expect(tocLinks).toHaveLength(8);
+
+      // The Contents heading and its list are not duplicated in the article.
+      expect(bodyHtml).not.toContain(`>${label}</h2>`);
+      expect(bodyHtml).not.toContain('href="#1-');
+
+      // Every sidebar link targets a heading rendered in the article body.
+      const ids = new Set(
+        (bodyHtml.match(/<h[1-6] id="([^"]+)"/g) ?? []).map((tag) =>
+          tag.replace(/.*id="([^"]+)"/, "$1")
+        )
+      );
+      for (const link of tocLinks) {
+        expect(ids.has(link.replace(/^href="#|"$/g, ""))).toBe(true);
+      }
+    });
+  }
+
+  it("returns no toc and the full body when the markdown has no contents section", () => {
+    const { tocHtml, bodyHtml } = renderUserGuide("# Title\n\nHello.\n");
+    expect(tocHtml).toBe("");
+    expect(bodyHtml).toContain('<h1 id="title">Title</h1>');
+    expect(bodyHtml).toContain("<p>Hello.</p>");
   });
 });
 

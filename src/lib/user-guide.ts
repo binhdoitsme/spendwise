@@ -72,6 +72,53 @@ export function renderUserGuideMarkdown(markdown: string): string {
   return renderBlocks(markdown.replace(/\r\n/g, "\n").split("\n"), new Map());
 }
 
+export interface RenderedUserGuide {
+  /** Sidebar navigation extracted from the "Contents" / "Mục lục" section. */
+  tocHtml: string;
+  /** The article body without the table of contents section. */
+  bodyHtml: string;
+}
+
+const TOC_HEADING = /^##\s+(Contents|Mục lục)\s*$/;
+const TOC_ITEM = /^\s*(?:-|\d+\.)\s+(.+?)\s*$/;
+
+/**
+ * Splits the guide into a sidebar table of contents and the remaining body so
+ * the Help page can render the TOC as a sticky sidebar.
+ */
+export function renderUserGuide(markdown: string): RenderedUserGuide {
+  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+  const start = lines.findIndex((line) => TOC_HEADING.test(line));
+  if (start === -1) {
+    return { tocHtml: "", bodyHtml: renderBlocks(lines, new Map()) };
+  }
+
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i++) {
+    if (/^##\s/.test(lines[i])) {
+      end = i;
+      break;
+    }
+  }
+
+  const title = TOC_HEADING.exec(lines[start])![1];
+  const tocItems = lines
+    .slice(start + 1, end)
+    .map((line) => TOC_ITEM.exec(line))
+    .filter((match): match is RegExpExecArray => match !== null)
+    .map((match) => renderInline(match[1]));
+
+  const tocHtml =
+    tocItems.length > 0
+      ? `<nav class="guide-toc" aria-label="${escapeHtml(title)}"><p class="guide-toc-title">${escapeHtml(title)}</p><ul>${tocItems
+          .map((item) => `<li>${item}</li>`)
+          .join("")}</ul></nav>`
+      : "";
+
+  const bodyLines = [...lines.slice(0, start), ...lines.slice(end)];
+  return { tocHtml, bodyHtml: renderBlocks(bodyLines, new Map()) };
+}
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
