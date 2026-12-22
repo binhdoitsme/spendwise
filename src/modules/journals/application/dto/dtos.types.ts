@@ -21,6 +21,13 @@ export interface JournalBasicWithTransactionsDto extends JournalBasicDto {
   transactions: TransactionDetailedDto[];
 }
 
+export interface JournalCashbackCategoryDto {
+  id: string;
+  name: string;
+  rateBps: number;
+  isDefault: boolean;
+}
+
 export interface JournalAccountBasicDto {
   accountId: string;
   ownerId: string;
@@ -34,6 +41,7 @@ export interface JournalAccountBasicDto {
     lastName: string;
     email: string;
   };
+  cashbackCategories: JournalCashbackCategoryDto[];
 }
 
 export interface TransactionDetailedDto {
@@ -48,6 +56,7 @@ export interface TransactionDetailedDto {
   notes?: string;
   tags: string[];
   categoryId?: string;
+  cashbackCategoryId?: string;
 }
 
 export interface AccountTransactionDto extends TransactionDetailedDto {
@@ -121,6 +130,7 @@ export interface TransactionEditDto {
   tags?: string[];
   notes?: string;
   categoryId?: string;
+  cashbackCategoryId?: string;
 }
 
 export interface TransactionCreateDto {
@@ -134,6 +144,7 @@ export interface TransactionCreateDto {
   tags?: string[];
   notes?: string;
   categoryId?: string;
+  cashbackCategoryId?: string;
 }
 
 export interface RepaymentPayload {

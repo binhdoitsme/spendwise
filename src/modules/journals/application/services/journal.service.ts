@@ -122,10 +122,18 @@ export class JournalServices {
         )
       )
     );
-    const accounts = await this.accountResolver.resolveMany(
-      Array.from(journal.journal.accounts.keys()).map((id) => new AccountId(id))
+    const accountIds = Array.from(journal.journal.accounts.keys()).map(
+      (accountId) => new AccountId(accountId)
     );
-    return mapRichJournalToJournalDetailedDto(journal, collaborators, accounts);
+    const accounts = await this.accountResolver.resolveMany(accountIds);
+    const cashbackCategories =
+      await this.accountResolver.resolveCashbackCategories(accountIds);
+    return mapRichJournalToJournalDetailedDto(
+      journal,
+      collaborators,
+      accounts,
+      cashbackCategories
+    );
   }
 
   async getTransactionsByJournalId(

@@ -109,6 +109,7 @@ function makeJournalServices() {
   };
   const accountResolver = {
     resolveMany: jest.fn().mockResolvedValue([]),
+    resolveCashbackCategories: jest.fn().mockResolvedValue({}),
   };
   return new JournalServices(
     journalRepository as unknown as JournalRepository,

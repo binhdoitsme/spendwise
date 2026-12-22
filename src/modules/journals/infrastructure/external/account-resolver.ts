@@ -2,15 +2,22 @@ import { AccountId } from "@/modules/shared/domain/identifiers";
 import {
   AccountBasic,
   JournalAccountResolver,
+  JournalCashbackCategory,
 } from "../../application/contracts/account-resolver";
-import { AccountRepository } from "@/modules/accounts/domain/repositories";
+import {
+  AccountRepository,
+  CashbackCategoryRepository,
+} from "@/modules/accounts/domain/repositories";
 import {
   AccountType,
   CreditAccountData,
 } from "@/modules/accounts/domain/account";
 
 export class DrizzleJournalAccountResolver implements JournalAccountResolver {
-  constructor(private readonly accountRepository: AccountRepository) {}
+  constructor(
+    private readonly accountRepository: AccountRepository,
+    private readonly cashbackCategoryRepository: CashbackCategoryRepository
+  ) {}
 
   async resolveOne(id: AccountId): Promise<AccountBasic | undefined> {
     const account = await this.accountRepository.findById(id);
@@ -45,5 +52,27 @@ export class DrizzleJournalAccountResolver implements JournalAccountResolver {
           ? (account.data as CreditAccountData).statementDay
           : 1,
     }));
+  }
+
+  async resolveCashbackCategories(
+    accountIds: AccountId[]
+  ): Promise<Record<string, JournalCashbackCategory[]>> {
+    const entries = await Promise.all(
+      accountIds.map(async (id) => {
+        const categories = await this.cashbackCategoryRepository.findByAccount(
+          id
+        );
+        const resolved: JournalCashbackCategory[] = categories.map(
+          (category) => ({
+            id: category.id,
+            name: category.name,
+            rateBps: category.rateBps,
+            isDefault: category.isDefault,
+          })
+        );
+        return [id.value, resolved] as const;
+      })
+    );
+    return Object.fromEntries(entries);
   }
 }

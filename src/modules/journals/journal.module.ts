@@ -2,7 +2,10 @@ import { getDbConnectionPool } from "@/db";
 import * as schema from "@/modules/journals/infrastructure/db/schemas";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import { provideAccountRepository } from "../accounts/account.module";
+import {
+  provideAccountRepository,
+  provideCashbackCategoryRepository,
+} from "../accounts/account.module";
 import { provideUserRepository } from "../users/users.module";
 import { JournalServices } from "./application/services/journal.service";
 import { DrizzleJournalRepository } from "./infrastructure/db/repositories/journal.repository";
@@ -20,7 +23,8 @@ export function provideJournalServices(
     provideUserRepository(connectionPool)
   );
   const accountResolver = new DrizzleJournalAccountResolver(
-    provideAccountRepository(connectionPool)
+    provideAccountRepository(connectionPool),
+    provideCashbackCategoryRepository(connectionPool)
   );
   return new JournalServices(
     journalRepository,

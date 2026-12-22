@@ -1,7 +1,10 @@
 import { Journal } from "@/modules/journals/domain/journal";
 import { RichJournal } from "@/modules/journals/domain/rich-journal";
 import { Transaction } from "@/modules/journals/domain/transactions";
-import { AccountBasic } from "../contracts/account-resolver";
+import {
+  AccountBasic,
+  JournalCashbackCategory,
+} from "../contracts/account-resolver";
 import { JournalUserBasic } from "../contracts/user-resolver";
 import {
   JournalBasicDto,
@@ -33,7 +36,8 @@ function mapUserBasicToDto(user: JournalUserBasic): JournalUserBasicDto {
 export function mapRichJournalToJournalDetailedDto(
   richJournal: RichJournal,
   users: JournalUserBasic[],
-  accounts: AccountBasic[]
+  accounts: AccountBasic[],
+  cashbackCategories: Record<string, JournalCashbackCategory[]> = {}
 ): JournalDetailedDto {
   const { journal, transactions } = richJournal;
   const usersById = users.reduce<Record<string, JournalUserBasic>>(
@@ -91,6 +95,14 @@ export function mapRichJournalToJournalDetailedDto(
             firstName: owner.firstName,
             lastName: owner.lastName,
           },
+          cashbackCategories: (
+            cashbackCategories[account.accountId.value] ?? []
+          ).map((category) => ({
+            id: category.id.value,
+            name: category.name,
+            rateBps: category.rateBps,
+            isDefault: category.isDefault,
+          })),
         },
       ];
     }),
@@ -112,6 +124,7 @@ export function mapRichJournalToJournalDetailedDto(
       paidBy: transaction.paidBy.value,
       tags: transaction.tags,
       categoryId: transaction.categoryId?.value,
+      cashbackCategoryId: transaction.cashbackCategoryId?.value,
     })),
     repayments: journal.repayments.map(
       (repayment): RepaymentDto => ({
@@ -162,6 +175,7 @@ export function mapTransactionToDetailedDto(
     tags: transaction.tags,
     notes: transaction.notes,
     categoryId: transaction.categoryId?.value,
+    cashbackCategoryId: transaction.cashbackCategoryId?.value,
   };
 }
 

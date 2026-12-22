@@ -1,4 +1,8 @@
-import { AccountId, UserId } from "@/modules/shared/domain/identifiers";
+import {
+  AccountId,
+  CashbackCategoryId,
+  UserId,
+} from "@/modules/shared/domain/identifiers";
 import { Email } from "@/modules/shared/domain/value-objects";
 import { DateTime, Interval } from "luxon";
 import { JournalAccount } from "../../domain/account";
@@ -83,6 +87,7 @@ const userResolver = {
 const accountResolver = {
   resolveOne: jest.fn(),
   resolveMany: jest.fn(),
+  resolveCashbackCategories: jest.fn(),
 };
 
 beforeEach(() => {
@@ -108,6 +113,7 @@ beforeEach(() => {
     }))
   );
   accountResolver.resolveMany.mockResolvedValue([]);
+  accountResolver.resolveCashbackCategories.mockResolvedValue({});
 
   service = new JournalServices(
     journalRepository as unknown as JournalRepository,
@@ -502,5 +508,32 @@ describe("JournalServices.getTransactionsByAccount", () => {
       service.getTransactionsByAccount("owner-1", "a1")
     ).resolves.toEqual([]);
     expect(transactionRepository.findBy).not.toHaveBeenCalled();
+  });
+});
+
+describe("JournalServices.getJournalById cashback categories", () => {
+  it("resolves and attaches cashback categories for the journal's accounts", async () => {
+    const linked = journalWithAccount();
+    journalRepository.findById.mockResolvedValue(linked);
+    journalRepository.findByIdWithTransactions.mockResolvedValue(
+      new RichJournal(linked, [])
+    );
+    accountResolver.resolveMany.mockResolvedValue([accountBasic()]);
+    const categoryId = new CashbackCategoryId("c1");
+    accountResolver.resolveCashbackCategories.mockResolvedValue({
+      a1: [
+        { id: categoryId, name: "Dining", rateBps: 1000, isDefault: true },
+      ],
+    });
+
+    const dto = await service.getJournalById("j1", "owner-1");
+
+    expect(accountResolver.resolveCashbackCategories).toHaveBeenCalledWith([
+      new AccountId("a1"),
+    ]);
+    expect(dto.accounts).toHaveLength(1);
+    expect(dto.accounts[0].cashbackCategories).toEqual([
+      { id: "c1", name: "Dining", rateBps: 1000, isDefault: true },
+    ]);
   });
 });

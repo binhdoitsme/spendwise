@@ -1,4 +1,8 @@
-import { AccountId, UserId } from "@/modules/shared/domain/identifiers";
+import {
+  AccountId,
+  CashbackCategoryId,
+  UserId,
+} from "@/modules/shared/domain/identifiers";
 import { Email } from "@/modules/shared/domain/value-objects";
 import { DateTime, Interval } from "luxon";
 import { Collaborator } from "../../domain/collaborator";
@@ -85,7 +89,7 @@ const collaboratorUser = {
   lastName: "User",
 };
 
-const transactionWith = (id: string) =>
+const transactionWith = (id: string, cashbackCategoryId?: CashbackCategoryId) =>
   Transaction.restore({
     id: new TransactionId(id),
     journalId: new JournalId("journal-1"),
@@ -97,6 +101,7 @@ const transactionWith = (id: string) =>
     paidBy: new UserId("owner-1"),
     tags: [],
     status: TransactionStatus.AUTO_APPROVED,
+    cashbackCategoryId,
   });
 
 describe("mapRichJournalToJournalDetailedDto", () => {
@@ -226,5 +231,57 @@ describe("mapRichJournalToJournalDetailedDto", () => {
     expect(ids(dto.transactions)).toEqual([...ids(dto.transactions)].sort());
     expect(dto.tags.map((t) => t.id)).toEqual(["alpha-tag", "zeta-tag"]);
     expect(ids(dto.transactions)).toEqual(["tx-1", "tx-2"]);
+  });
+
+  it("maps account cashback categories and transaction cashbackCategoryId", () => {
+    const categoryId = new CashbackCategoryId("c1");
+    const dto = mapRichJournalToJournalDetailedDto(
+      new RichJournal(journalWith(["acc-1", "acc-2"]), [
+        transactionWith("tx-1", categoryId),
+      ]),
+      [owner],
+      [
+        {
+          id: new AccountId("acc-1"),
+          displayName: "Card",
+          type: "credit",
+          statementDay: 1,
+          isActive: true,
+          status: "active" as const,
+          userId: new UserId("owner-1"),
+        },
+        {
+          id: new AccountId("acc-2"),
+          displayName: "Wallet",
+          type: "cash",
+          statementDay: 1,
+          isActive: true,
+          status: "active" as const,
+          userId: new UserId("owner-1"),
+        },
+      ],
+      {
+        "acc-1": [
+          {
+            id: categoryId,
+            name: "Dining",
+            rateBps: 1000,
+            isDefault: true,
+          },
+        ],
+      }
+    );
+
+    expect(
+      dto.accounts.find((account) => account.accountId === "acc-1")
+        ?.cashbackCategories
+    ).toEqual([
+      { id: "c1", name: "Dining", rateBps: 1000, isDefault: true },
+    ]);
+    expect(
+      dto.accounts.find((account) => account.accountId === "acc-2")
+        ?.cashbackCategories
+    ).toEqual([]);
+    expect(dto.transactions[0].cashbackCategoryId).toBe("c1");
   });
 });
