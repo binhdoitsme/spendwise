@@ -4,6 +4,7 @@ export interface AccountBasic {
   id: AccountId;
   displayName: string;
   type: string;
+  userId: string;
 }
 
 export abstract class AccountResolver {

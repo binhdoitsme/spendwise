@@ -54,3 +54,50 @@ export interface JournalSummaryDto {
   accounts: AccountSpentDto[];
   currency: string;
 }
+
+export interface CashbackMonthQueryInput {
+  accountId: string;
+  month?: string; // yyyy-MM format, defaults to the current UTC month
+}
+
+export interface CashbackCategoryDto {
+  id: string;
+  name: string;
+  rateBps: number;
+  capPerMonth?: number;
+  isDefault: boolean;
+}
+
+export interface CashbackCategoryTotalDto {
+  categoryId: string;
+  earned: number;
+  capped: boolean;
+}
+
+export interface CashbackTransactionDto {
+  id: string;
+  title: string;
+  date: string; // ISO date
+  amount: number;
+  type: string;
+  cashbackAmount: number;
+  categoryId?: string;
+  rateBps?: number;
+  fromDefault: boolean;
+  capped: boolean;
+}
+
+export interface CashbackCurrencySummaryDto {
+  currency: string;
+  spent: number;
+  cashback: number;
+  effective: number;
+  perCategory: CashbackCategoryTotalDto[];
+  transactions: CashbackTransactionDto[];
+}
+
+export interface CashbackMonthSummaryDto {
+  month: string;
+  categories: CashbackCategoryDto[];
+  currencies: CashbackCurrencySummaryDto[];
+}

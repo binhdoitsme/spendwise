@@ -36,14 +36,21 @@ describe("ReportServices.getMonthlyAccountSummary", () => {
     } as unknown as AccountReportRepository;
     const accountResolver = {
       resolveMany: jest.fn().mockResolvedValue([
-        { id: accountId, displayName: "Credit Card", type: "credit" },
+        {
+          id: accountId,
+          displayName: "Credit Card",
+          type: "credit",
+          userId: "user-1",
+        },
       ]),
     } as unknown as AccountResolver;
     const service = new ReportServices(
       accountReportRepository,
       {} as never,
       accountResolver,
-      {} as JournalResolver
+      {} as JournalResolver,
+      {} as never,
+      {} as never
     );
 
     const summary = await service.getMonthlyAccountSummary({
