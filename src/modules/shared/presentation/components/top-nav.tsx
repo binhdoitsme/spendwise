@@ -33,6 +33,7 @@ export function TopNavigationBar() {
         // { key: "dashboard", href: "/dashboard" },
         { key: "journals", href: "/journals" },
         { key: "accounts", href: "/accounts" },
+        { key: "help", href: "/help" },
       ];
     } else {
       return [];

@@ -21,6 +21,7 @@ pnpm build           # next build
 pnpm lint            # eslint .
 pnpm test            # jest
 pnpm test:coverage   # jest --coverage
+pnpm test:e2e        # Playwright user-guide suite: replays docs/user-guide chapters and rewrites screenshots (throwaway Postgres + dev server on :3100)
 pnpm drizzle:generate  # generate a migration from schemas.ts changes
 pnpm drizzle:up        # apply migrations
 pnpm drizzle:down      # drizzle-kit drop
@@ -152,6 +153,7 @@ Rules:
 - Jest is configured through `next/jest` with the `jsdom` environment (`jest.config.ts`).
 - Colocate tests as `*.spec.ts` next to the code, especially domain logic. Follow `src/modules/journals/domain/journal.spec.ts` (plain Jest `describe`/`it`/`expect`, no DB).
 - Add or update a spec whenever domain behaviour changes, then run `pnpm test` (and `pnpm lint`) before claiming completion.
+- The user guide is executable: `e2e/user-guide/NN-*.spec.ts` holds one spec per guide chapter, and every guide step matches a `test.step` title in the matching spec. `e2e/helpers/snap.ts` captures the screenshots into `docs/user-guide/screenshots/` (shared by both guide editions). Run `pnpm test:e2e` after any UI change.
 
 ## Naming & formatting
 
@@ -182,6 +184,18 @@ Do not skip a skill because the task looks simple. This AGENTS.md and direct use
 5. **Tests and checks:** `pnpm lint` and `pnpm test` must pass for the touched area; if you changed `schemas.ts`, generate and apply a migration.
 6. **Commit style:** short conventional subjects (`feat: ...`, `fix: ...`) as seen in history; release commits are `Release vX.Y.Z (#PR)`.
 7. **Never commit:** `.env*`, `node_modules`, `.next`, `coverage`, build output, or secrets.
+8. **Tracking:** planned features go in `docs/upcoming-features.md` (next free `UF-NN` id) and confirmed bugs in `docs/known-issues.md` (next free `KI-NN` id); update them when something ships or is fixed. Keep the user guide (`docs/user-guide.md`, `docs/user-guide.vi.md`) free of planned/known-issue sections and of API or test-harness instructions.
+9. **Ship features with their user guide:** every feature request (and every user-facing behaviour change, including bug fixes that change what users see) is not done until the user guide and its Playwright trace are updated and regenerated — see "Shipping a feature = shipping its user guide" below.
+
+### Shipping a feature = shipping its user guide
+
+Every feature request that changes what a user can see or do must land with these updates in the same change:
+
+1. **Guide text, both editions:** update `docs/user-guide.md` (English) and `docs/user-guide.vi.md` (Vietnamese) — same structure, translated wording, shared screenshots. Add new steps (or a new chapter) with headings/anchors kept valid for the table of contents. Never add API walkthroughs or test-harness instructions to the guide.
+2. **Playwright trace:** implement/extend the matching chapter spec under `e2e/user-guide/` with `test.step` titles equal to the new guide step headings, asserting the feature really works (including a toast check before screenshotting toasts) and capturing annotated screenshots via `snap(...)`. If the feature adds a chapter, add the next numbered spec file and chapter section in both editions.
+3. **Regenerate assets and verify:** run `pnpm test:e2e` (rewrites `docs/user-guide/screenshots/`), then `pnpm lint` and `pnpm test`; commit the regenerated screenshots with the guide text. Keep `src/lib/user-guide.spec.ts` assertions in sync when guide structure changes.
+4. **Status and tracking docs:** flip the matching use case in `Business.md` to ✅ (UI) or 🔌 (API-only); mark the `UF-NN` entry shipped/remove it from **Planned** in `docs/upcoming-features.md`; fix or remove the relevant `KI-NN` entry in `docs/known-issues.md` and drop any e2e workaround tied to it.
+5. **If a new request is planned but not built yet:** record it in `docs/upcoming-features.md` (and note the limitation in `docs/known-issues.md` if it is a bug) instead of describing it in the user guide.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
