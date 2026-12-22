@@ -12,6 +12,8 @@ const config: Config = {
   testEnvironment: "jsdom",
   // Load jest-dom matchers (toBeInTheDocument, etc.) for component specs
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
+  // Playwright e2e specs live under e2e/ and are run by playwright, not jest.
+  testPathIgnorePatterns: ["/node_modules/", "/.next/", "<rootDir>/e2e/"],
 };
 
 // createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async

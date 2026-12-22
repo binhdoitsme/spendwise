@@ -1,3 +1,4 @@
+import { APP_LANGUAGE } from "@/config/language";
 import { SignInForm } from "@/modules/auth/presentation/components/sign-in-form";
 import { Metadata } from "next";
 
@@ -14,7 +15,7 @@ export default function SignInPage() {
   return (
     <SignInForm
       ssoProviders={ssoProviders}
-      language="vi"
+      language={APP_LANGUAGE}
       redirectTo="/journals"
     />
   );
