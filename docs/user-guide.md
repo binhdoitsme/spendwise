@@ -6,12 +6,6 @@ optionally budgeted with *spending categories*. You can invite other people
 to a journal as *collaborators*, pay off credit and loan statements, and
 follow monthly summaries.
 
-This guide is generated from the running application. Every screenshot is
-captured by Playwright while the step it illustrates is executed against a
-throwaway copy of SpendWise, and the script behind each chapter lives in
-[`e2e/user-guide/`](../e2e/user-guide/) — each guide step matches a
-`test.step` title in the matching spec file.
-
 Three notes before you start:
 
 - **The interface is in Vietnamese.** Each step quotes the Vietnamese labels
@@ -20,10 +14,10 @@ Three notes before you start:
   interacts with; numbered badges (1, 2, …) mark the order when a step has
   several targets.
 - **Also in the app.** Signed in, the **Hỗ trợ** ("Help") tab in the top
-  navigation opens this guide inside SpendWise (see [1.7](#7-open-the-in-app-user-guide)).
+  navigation opens this guide inside SpendWise (see [1.6](#6-open-the-in-app-user-guide)).
 
-For the full feature status (what is built, API-only, or planned), see
-[`Business.md`](../Business.md).
+Features that are planned but not available yet are listed under
+[What's coming](#whats-coming) at the end of this guide.
 
 ## Contents
 
@@ -35,15 +29,13 @@ For the full feature status (what is built, API-only, or planned), see
 6. [Pay off card dues](#6-pay-off-card-dues)
 7. [Share the journal](#7-share-the-journal)
 8. [Read your summaries](#8-read-your-summaries)
-9. [Appendix: API-only features](#9-appendix-api-only-features)
 - [What's coming](#whats-coming)
 - [Known issues](#known-issues)
-- [Regenerating this guide](#regenerating-this-guide)
 
 ## 1. Getting started
 
 This chapter walks through first contact with SpendWise: opening the app,
-creating an account, signing in, completing your profile, and signing out.
+signing in, completing your profile, and signing out.
 
 ### 1. Open the app
 
@@ -56,21 +48,7 @@ anonymous visit goes straight to the sign-in page at `/auth/sign-in`.
 Vietnamese labels: **Đăng nhập vào SpendWise** ("Sign in to SpendWise"),
 **Email**, **Mật khẩu** ("Password"), **Đăng nhập** ("Sign in").
 
-### 2. Register an account via the API
-
-The sign-up page is not enabled in the app, so accounts are created through
-the registration endpoint. Register the demo account:
-
-```bash
-curl -X POST http://localhost:3000/api/registration \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"user-guide@spendwise.dev","password":"SpendWise-Guide-2026"}'
-```
-
-A successful registration answers `201 Created`. The payload is just
-`email` and `password`.
-
-### 3. Try a wrong password
+### 2. Try a wrong password
 
 Type the email and a wrong password, then press **Đăng nhập** ("Sign in").
 SpendWise refuses the sign-in and shows the toast
@@ -78,14 +56,14 @@ SpendWise refuses the sign-in and shows the toast
 
 ![Wrong password error](user-guide/screenshots/01-onboarding-03-sign-in-error.png)
 
-### 4. Sign in with the demo account
+### 3. Sign in with the demo account
 
 With the correct password you are signed in — and because a fresh account
 has no profile yet, SpendWise takes you to the **Edit Profile** page first.
 
 ![Complete-profile form](user-guide/screenshots/01-onboarding-04-complete-profile-form.png)
 
-### 5. Complete the profile
+### 4. Complete the profile
 
 Fill in **First Name**, **Last Name**, **Gender**, **Date of Birth**
 (`yyyy/MM/dd` format), and **Nationality**, then press **Save Profile**.
@@ -95,7 +73,7 @@ Journals").
 
 ![First sign-in lands on journals](user-guide/screenshots/01-onboarding-05-first-sign-in-lands-on-journals.png)
 
-### 6. Explore the landing guide
+### 5. Explore the landing guide
 
 Click the **SpendWise** logo in the top-left corner to open the landing
 guide at `/` — a four-card overview of the main concepts (**Cách sử dụng
@@ -103,7 +81,7 @@ SpendWise**, "How to use SpendWise").
 
 ![Landing guide](user-guide/screenshots/01-onboarding-06-landing-page.png)
 
-### 7. Open the in-app user guide
+### 6. Open the in-app user guide
 
 The **Hỗ trợ** ("Help") tab in the top navigation (next to **Sổ chi tiêu** and
 **Tài khoản tiêu dùng**) opens this guide inside SpendWise at `/help`. The
@@ -114,7 +92,7 @@ share the same screenshots.
 
 ![In-app user guide](user-guide/screenshots/01-onboarding-07-help-tab.png)
 
-### 8. Sign out
+### 7. Sign out
 
 The **Đăng xuất** ("Sign out") button in the top navigation ends the
 session and returns you to the sign-in page.
@@ -122,9 +100,6 @@ session and returns you to the sign-in page.
 ![Sign-out button](user-guide/screenshots/01-onboarding-08-sign-out-button.png)
 
 ![Signed out](user-guide/screenshots/01-onboarding-08-signed-out.png)
-
-> The Playwright script behind this chapter:
-> [`e2e/user-guide/01-onboarding.spec.ts`](../e2e/user-guide/01-onboarding.spec.ts).
 
 ## 2. Create a finance journal
 
@@ -166,9 +141,6 @@ Click the journal card. The journal page opens on the **Giao dịch**
 cập** ("Access"). A brand-new journal shows its empty states.
 
 ![Journal detail](user-guide/screenshots/02-journals-04-journal-detail-empty.png)
-
-> The Playwright script behind this chapter:
-> [`e2e/user-guide/02-journals.spec.ts`](../e2e/user-guide/02-journals.spec.ts).
 
 ## 3. Set up your accounts
 
@@ -231,20 +203,12 @@ gốc** ("Original Amount").
 
 > **Known issue.** The loan form currently refuses to save: the original
 > amount is validated as text and the form reports `Invalid input: expected
-> number, received string`. Until this is fixed, create loan accounts
-> through the API:
->
-> ```bash
-> curl -X POST http://localhost:3000/api/accounts \
->   -H 'Content-Type: application/json' \
->   -d '{"type":"loan","name":"Home Loan","bankName":"BIDV","loanStartDate":"2026-01-01","loanEndDate":"2031-01-01","originalAmount":500000000}'
-> ```
->
-> The account then appears in the list like any other.
+> number, received string`. Until this is fixed, loan accounts cannot be
+> created in the app.
 
 ![Loan form validation error](user-guide/screenshots/03-accounts-05-loan-form-error.png)
 
-![Loan account created through the API](user-guide/screenshots/03-accounts-05-loan-created.png)
+![Loan account created](user-guide/screenshots/03-accounts-05-loan-created.png)
 
 ### 6. See all four accounts
 
@@ -315,9 +279,6 @@ Confirm with **Có** ("Yes") — the card disappears.
 
 Unlinking and deleting are refused while anything still references the
 account — you will see that in the next chapter once transactions exist.
-
-> The Playwright script behind this chapter:
-> [`e2e/user-guide/03-accounts.spec.ts`](../e2e/user-guide/03-accounts.spec.ts).
 
 ## 4. Record transactions
 
@@ -478,9 +439,6 @@ transactions or repayments on it.
 
 ![Unlink account refused](user-guide/screenshots/04-transactions-14-unlink-refused.png)
 
-> The Playwright script behind this chapter:
-> [`e2e/user-guide/04-transactions.spec.ts`](../e2e/user-guide/04-transactions.spec.ts).
-
 ## 5. Budget with spending categories
 
 Spending categories (**Quỹ chi tiêu**, spending envelopes) are per-journal
@@ -535,9 +493,6 @@ kept — they are simply unlinked from it.
 
 ![Category deleted](user-guide/screenshots/05-spending-categories-05-category-deleted.png)
 
-> The Playwright script behind this chapter:
-> [`e2e/user-guide/05-spending-categories.spec.ts`](../e2e/user-guide/05-spending-categories.spec.ts).
-
 ## 6. Pay off card dues
 
 Credit cards and loans get statement periods from their statement day (for a
@@ -584,16 +539,12 @@ period); it does not add a transaction to the ledger.
 
 ![Due paid off](user-guide/screenshots/06-repayments-03-due-paid-off.png)
 
-> The Playwright script behind this chapter:
-> [`e2e/user-guide/06-repayments.spec.ts`](../e2e/user-guide/06-repayments.spec.ts).
-
 ## 7. Share the journal
 
 A finance journal is a shared ledger. Its owner can add other SpendWise users
 as collaborators and remove them again. The invitee must already have a
-SpendWise account — create it through the registration API first (see
-[1.2](#2-register-an-account-via-the-api)); in this walkthrough the second
-account is `collaborator@spendwise.dev`.
+SpendWise account — in this walkthrough the second account is
+`collaborator@spendwise.dev`.
 
 ### 1. Open the Access tab
 
@@ -613,8 +564,7 @@ confirms it and the list shows `Lan Phạm
 (collaborator@spendwise.dev)` with the `write` permission.
 
 The invite takes effect immediately — there is no acceptance step. The
-dialog always grants `write`; the API also accepts a read-only permission
-(see the appendix).
+dialog always grants `write` (write access to the journal).
 
 ![Invite dialog](user-guide/screenshots/07-access-02-invite-dialog.png)
 
@@ -633,9 +583,6 @@ confirm with **Có, xóa quyền truy cập** ("Yes, remove access").
 ![Remove collaborator confirmation](user-guide/screenshots/07-access-03-remove-confirm.png)
 
 ![Collaborator removed](user-guide/screenshots/07-access-03-collaborator-removed.png)
-
-> The Playwright script behind this chapter:
-> [`e2e/user-guide/07-access.spec.ts`](../e2e/user-guide/07-access.spec.ts).
 
 ## 8. Read your summaries
 
@@ -703,193 +650,15 @@ History") lists the card's transactions — **Team dinner & karaoke** and
 
 ![Credit card detail after activity](user-guide/screenshots/08-reporting-04-credit-detail-updated.png)
 
-> The Playwright script behind this chapter:
-> [`e2e/user-guide/08-reporting.spec.ts`](../e2e/user-guide/08-reporting.spec.ts).
-
-## 9. Appendix: API-only features
-
-Some capabilities exist only as REST endpoints. Every request below is
-executed by
-[`e2e/user-guide/09-api-appendix.spec.ts`](../e2e/user-guide/09-api-appendix.spec.ts)
-against the throwaway app. The examples use a cookie jar: sign in once (step
-1) and pass `-b cookies.txt` afterwards. Replace `<journal-id>` with the
-journal's id — the last path segment of its `/journals/<id>` page URL
-(creating, editing, archiving and deleting in this appendix are done on a
-scratch journal, never on the demo one).
-
-### 1. Sign in via the API
-
-```bash
-curl -c cookies.txt -X POST http://localhost:3000/api/sessions \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"user-guide@spendwise.dev","password":"SpendWise-Guide-2026"}'
-```
-
-`201 Created` with an empty body. The response sets two httpOnly cookies,
-`accessToken` (30-second lifetime) and `refreshToken`; `PATCH /api/sessions`
-renews them from the refresh cookie and `DELETE /api/sessions` signs out.
-
-### 2. Create a scratch journal via the API
-
-```bash
-curl -b cookies.txt -X POST http://localhost:3000/api/journals \
-  -H 'Content-Type: application/json' \
-  -d '{"title":"API Scratch Pad","currency":"VND"}'
-```
-
-`201 Created`:
-
-```json
-{
-  "statusCode": 201,
-  "data": {
-    "id": "<journal-id>",
-    "ownerId": "<user-id>",
-    "ownerEmail": "user-guide@spendwise.dev",
-    "title": "API Scratch Pad",
-    "isArchived": false,
-    "createdAt": "2026-12-22",
-    "currency": "VND"
-  }
-}
-```
-
-### 3. Rename the scratch journal
-
-```bash
-curl -b cookies.txt -X PUT http://localhost:3000/api/journals/<journal-id> \
-  -H 'Content-Type: application/json' \
-  -d '{"title":"API Scratch Pad (renamed)"}'
-```
-
-`200 OK` with the updated journal (`"title": "API Scratch Pad (renamed)"`).
-The endpoint also accepts `currency`, but a currency change is ignored once
-the journal has transactions.
-
-### 4. Archive the scratch journal
-
-```bash
-curl -b cookies.txt -X POST http://localhost:3000/api/journals/<journal-id>/archive
-```
-
-`200 OK`, `{"statusCode":200,"data":{"id":"<journal-id>"}}`. A
-`GET /api/journals/<journal-id>` now returns `"isArchived": true`.
-
-### 5. Confirm archived journals refuse new transactions
-
-Post a transaction to the archived journal (with an active account id from
-`GET /api/accounts` and your user id from `GET /api/me`):
-
-```bash
-curl -b cookies.txt -X POST http://localhost:3000/api/journals/<journal-id>/transactions \
-  -H 'Content-Type: application/json' \
-  -d '{"title":"Rejected entry","amount":1000,"date":"2026-12-22T00:00:00.000Z","account":"<account-id>","tags":["archive-check"],"type":"EXPENSE","paidBy":"<user-id>"}'
-```
-
-`400 Bad Request` with the domain error in `data`:
-
-```json
-{
-  "statusCode": 400,
-  "error": "Bad Request",
-  "data": {
-    "code": "TX-001",
-    "message": "Cannot add transactions to an archived journal"
-  }
-}
-```
-
-### 6. Unarchive the scratch journal
-
-```bash
-curl -b cookies.txt -X DELETE http://localhost:3000/api/journals/<journal-id>/archive
-```
-
-`200 OK`, `{"statusCode":200,"data":{"id":"<journal-id>"}}` — the journal's
-`isArchived` is `false` again.
-
-### 7. Delete the scratch journal
-
-```bash
-curl -b cookies.txt -X DELETE http://localhost:3000/api/journals/<journal-id>
-```
-
-`204 No Content`. Only the owner may delete a journal; deletion cascades to
-its transactions, tags, collaborators, account links, repayments and
-spending categories. A `GET` afterwards answers `404 Not Found`.
-
-### 8. Fetch the aggregated journal report
-
-```bash
-curl -b cookies.txt -X POST http://localhost:3000/api/journals/<journal-id>/aggregate \
-  -H 'Content-Type: application/json' \
-  -d '{"journalId":"<journal-id>","month":"202612","today":"2026-12-22"}'
-```
-
-`200 OK` with `{ journal, accountSummary, journalSummary }` for the month
-(`yyyyMM`). For the demo journal in December 2026 the summary is:
-
-```json
-{
-  "accounts": [
-    { "id": "<cash-id>", "name": "Ví tiền mặt", "value": 250000 },
-    { "id": "<debit-id>", "name": "VCB Debit (**** 1234)", "value": 0 },
-    { "id": "<credit-id>", "name": "Techcombank Visa (**** 5678)", "value": 1200000 },
-    { "id": "<loan-id>", "name": "Home Loan", "value": 0 }
-  ],
-  "currency": "VND",
-  "month": "202612",
-  "spendingTags": [
-    { "name": "Income", "amount": 5000000 },
-    { "name": "Food-drink", "amount": 1450000 }
-  ],
-  "spentChange": -850000,
-  "totalSpent": 1450000
-}
-```
-
-Here `totalSpent` and `spentChange` count expenses only — 1,450,000, and
-−850,000 against last month's 2,300,000 — unlike the journal page's **Tổng
-chi tiêu** card described in chapter 8. `spendingTags` come from the tag
-report and include income tags.
-
-### 9. Invite a read-only collaborator via the API
-
-The Access tab always grants `write`; the API also accepts `"read"`:
-
-```bash
-curl -b cookies.txt -X POST http://localhost:3000/api/journals/<journal-id>/collaborators \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"collaborator@spendwise.dev","permission":"read"}'
-```
-
-`201 Created`. `GET /api/journals/<journal-id>` lists the collaborator with
-`"permission": "read"`. Remove the collaborator with:
-
-```bash
-curl -b cookies.txt -X DELETE http://localhost:3000/api/journals/<journal-id>/collaborators \
-  -H 'Content-Type: application/json' \
-  -d '{"userId":"<collaborator-user-id>"}'
-```
-
-`204 No Content`.
-
-Other REST resources follow the same conventions: `/api/accounts`,
-`/api/journals/<id>/accounts`, `/api/journals/<id>/tags`,
-`/api/journals/<id>/categories`, `/api/journals/<id>/repayments`,
-`/api/reports/accounts` and `/api/reports/journals`. Creating a loan account
-through the API is shown in [3.5](#5-create-the-home-loan).
-
 ## What's coming
 
-The following capabilities are recorded in
-[`Business.md`](../Business.md) as planned — they are **not** available yet:
+The following capabilities are planned — they are **not** available yet:
 
 - **Transaction approval workflow** — Pending / Approved / Rejected statuses
   exist in the data model, but every transaction is auto-approved today and
   there is no approve/reject action.
-- **Journal settings** — no UI or API to require approval for transactions or
-  define defaults for new tags, accounts or collaborators.
+- **Journal settings** — there is no way to require approval for transactions
+  or define defaults for new tags, accounts or collaborators.
 - **Transfers** — transactions can only be **Chi tiêu** (expense) or **Thu
   nhập** (income); transfer entries and destination accounts are planned.
 - **Tag management** — tags can be created but not renamed or deleted, and
@@ -914,17 +683,16 @@ The following capabilities are recorded in
 
 ## Known issues
 
-Discovered while generating this guide (the specs work around them):
+Found while testing this guide:
 
 - **Creating a loan account in the UI fails** — the **Số tiền gốc**
   ("Original Amount") field reports `Invalid input: expected number,
-  received string` and the form does not save. Create loans through
-  `POST /api/accounts` (see [3.5](#5-create-the-home-loan)).
+  received string` and the form does not save, so loan accounts cannot be
+  created in the app yet (see [3.5](#5-create-the-home-loan)).
 - **The journal's monthly summary includes income** — on the journal page,
   **Tổng chi tiêu** ("Total Expenses") adds every transaction of the month,
   income included, and the top tags and account pie do too (see
-  [8.1](#1-read-the-journals-monthly-summary)). The server-side aggregate
-  endpoint counts expenses only.
+  [8.1](#1-read-the-journals-monthly-summary)).
 - **Removing a collaborator leaves a stale list** — the removal succeeds, but
   the member stays visible in the Access tab until the journal data is
   reloaded (see [7.3](#3-remove-the-collaborator)).
@@ -936,35 +704,3 @@ Discovered while generating this guide (the specs work around them):
   spending categories are computed in the server's local timezone but read as
   UTC, so on a server whose timezone is not UTC the progress bar can show no
   spent amount for the current month. Run the server in UTC.
-
-## Regenerating this guide
-
-Every screenshot in this guide is produced by the Playwright suite in
-[`e2e/user-guide/`](../e2e/user-guide/):
-
-```bash
-pnpm test:e2e        # replay chapters 01-09 and rewrite docs/user-guide/screenshots/
-```
-
-- The run is self-contained. It starts a throwaway Postgres (embedded real
-  PostgreSQL binaries, temp data directory, UTC) on a free port, applies the
-  Drizzle migrations, boots `pnpm dev` on port 3100 against it, runs the
-  specs in chapter order, then stops and deletes everything. Your docker
-  database (port 54333) and any dev server on port 3000 are never touched.
-- Each spec file is one chapter; every `test.step` title matches a step in
-  this document (for example
-  `e2e/user-guide/04-transactions.spec.ts` → chapter 4). The chapter 09 spec
-  executes the API appendix.
-- Screenshots are saved to `docs/user-guide/screenshots/` with stable names
-  (`<chapter>-<nn>-<slug>.png`). Amber boxes are composited onto the PNG by
-  `e2e/helpers/snap.ts` (the app's DOM is not modified). Commit the
-  regenerated images together with any UI change.
-- If a run is interrupted, clean up before retrying: `lsof -ti :3100` and
-  delete `e2e/.runtime-state.json`. Set `E2E_DEV_LOG=/path/to/file` to capture
-  the dev-server log of a run for debugging.
-- `pnpm lint` and `pnpm test` cover the rest of the repository; jest ignores
-  `e2e/`.
-- The guide exists in two editions: `docs/user-guide.md` (English) and
-  `docs/user-guide.vi.md` (Vietnamese). Both reference the same screenshots;
-  `/help` serves the edition matching the app language (`APP_LANGUAGE` in
-  `src/config/language.ts`, currently `vi`).

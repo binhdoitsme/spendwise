@@ -97,7 +97,13 @@ describe("renderUserGuideMarkdown", () => {
     const withoutCode = html.replace(/<code[\s\S]*?<\/code>/g, "");
     expect(withoutCode).not.toContain("**");
     expect(html).toContain('id="whats-coming"');
-    expect(html).toContain('id="9-appendix-api-only-features"');
+    expect(html).toContain("id=\"known-issues\"");
+    // The user guide carries no API walkthroughs or test-harness references.
+    expect(html).not.toContain("/api/");
+    expect(html).not.toContain("e2e/user-guide");
+    expect(html).not.toContain("language-bash");
+    expect(html).not.toContain('id="regenerating-this-guide"');
+    expect(html).not.toContain('id="9-appendix-api-only-features"');
   });
 });
 
@@ -113,12 +119,16 @@ describe("Vietnamese guide", () => {
     const viHtml = renderUserGuideMarkdown(readUserGuideMarkdown("vi"));
 
     expect(viHtml).toContain('id="1-bắt-đầu"');
-    expect(viHtml).toContain('id="9-phụ-lục-các-tính-năng-chỉ-có-qua-api"');
+    expect(viHtml).toContain('id="6-mở-hướng-dẫn-trong-ứng-dụng"');
     expect(viHtml).toContain('id="sắp-ra-mắt"');
     expect(viHtml).toContain('id="các-vấn-đề-đã-biết"');
-    expect(viHtml).toContain('id="tạo-lại-hướng-dẫn-này"');
     expect(viHtml).not.toContain('src="user-guide/screenshots/');
     expect(viHtml).not.toContain('href="../');
+    // No API appendix, test-script footers or regeneration instructions.
+    expect(viHtml).not.toContain("/api/");
+    expect(viHtml).not.toContain("e2e/user-guide");
+    expect(viHtml).not.toContain("language-bash");
+    expect(viHtml).not.toContain('id="tạo-lại-hướng-dẫn-này"');
 
     // Every in-page anchor link points at a heading id rendered on the page.
     const ids = new Set(

@@ -6,12 +6,6 @@ sách bằng *quỹ chi tiêu*. Bạn có thể mời người khác vào sổ v
 tác viên*, thanh toán sao kê thẻ tín dụng và khoản vay, và theo dõi các tóm
 tắt hàng tháng.
 
-Hướng dẫn này được tạo từ ứng dụng đang chạy. Mọi ảnh chụp được Playwright
-ghi lại trong lúc thực thi bước tương ứng trên một bản sao tạm của
-SpendWise, và script của từng chương nằm trong
-[`e2e/user-guide/`](../e2e/user-guide/) — mỗi bước trong hướng dẫn khớp với
-một tiêu đề `test.step` trong tệp spec tương ứng.
-
 Ba lưu ý trước khi bắt đầu:
 
 - **Giao diện bằng tiếng Việt.** Hướng dẫn này viết bằng tiếng Việt, khớp
@@ -21,10 +15,10 @@ Ba lưu ý trước khi bắt đầu:
   đích.
 - **Trong ứng dụng.** Sau khi đăng nhập, tab **Hỗ trợ** trên thanh điều
   hướng mở chính hướng dẫn này ngay trong SpendWise (xem
-  [1.7](#7-mở-hướng-dẫn-trong-ứng-dụng)).
+  [1.6](#6-mở-hướng-dẫn-trong-ứng-dụng)).
 
-Để xem tình trạng đầy đủ của các tính năng (đã có, chỉ qua API, hay dự
-kiến), xem [`Business.md`](../Business.md).
+Các tính năng đang được dự kiến nhưng chưa có sẽ được liệt kê ở mục
+[Sắp ra mắt](#sắp-ra-mắt) cuối hướng dẫn này.
 
 ## Mục lục
 
@@ -36,15 +30,13 @@ kiến), xem [`Business.md`](../Business.md).
 6. [Thanh toán các khoản đến hạn](#6-thanh-toán-các-khoản-đến-hạn)
 7. [Chia sẻ sổ chi tiêu](#7-chia-sẻ-sổ-chi-tiêu)
 8. [Xem tổng quan của bạn](#8-xem-tổng-quan-của-bạn)
-9. [Phụ lục: Các tính năng chỉ có qua API](#9-phụ-lục-các-tính-năng-chỉ-có-qua-api)
 - [Sắp ra mắt](#sắp-ra-mắt)
 - [Các vấn đề đã biết](#các-vấn-đề-đã-biết)
-- [Tạo lại hướng dẫn này](#tạo-lại-hướng-dẫn-này)
 
 ## 1. Bắt đầu
 
-Chương này đi qua lần đầu làm quen với SpendWise: mở ứng dụng, tạo tài
-khoản, đăng nhập, hoàn tất hồ sơ và đăng xuất.
+Chương này đi qua lần đầu làm quen với SpendWise: mở ứng dụng, đăng nhập,
+hoàn tất hồ sơ và đăng xuất.
 
 ### 1. Mở ứng dụng
 
@@ -57,35 +49,21 @@ truy cập sẽ được đưa thẳng tới trang đăng nhập `/auth/sign-in`
 Các nhãn trên trang: **Đăng nhập vào SpendWise**, **Email**, **Mật khẩu**,
 **Đăng nhập**.
 
-### 2. Đăng ký tài khoản qua API
-
-Trang đăng ký chưa được bật trong ứng dụng, vì vậy tài khoản được tạo qua
-endpoint đăng ký. Hãy đăng ký tài khoản dùng thử:
-
-```bash
-curl -X POST http://localhost:3000/api/registration \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"user-guide@spendwise.dev","password":"SpendWise-Guide-2026"}'
-```
-
-Đăng ký thành công trả về `201 Created`. Dữ liệu gửi đi chỉ gồm `email` và
-`password`.
-
-### 3. Thử nhập sai mật khẩu
+### 2. Thử nhập sai mật khẩu
 
 Nhập email và một mật khẩu sai, rồi bấm **Đăng nhập**. SpendWise từ chối
 đăng nhập và hiện thông báo "Cannot sign in: Email or password incorrect".
 
 ![Lỗi sai mật khẩu](user-guide/screenshots/01-onboarding-03-sign-in-error.png)
 
-### 4. Đăng nhập bằng tài khoản dùng thử
+### 3. Đăng nhập bằng tài khoản dùng thử
 
 Với mật khẩu đúng, bạn đã đăng nhập — và vì tài khoản mới chưa có hồ sơ,
 SpendWise đưa bạn tới trang **Edit Profile** trước.
 
 ![Biểu mẫu hoàn tất hồ sơ](user-guide/screenshots/01-onboarding-04-complete-profile-form.png)
 
-### 5. Hoàn tất hồ sơ
+### 4. Hoàn tất hồ sơ
 
 Điền **First Name**, **Last Name**, **Gender**, **Date of Birth** (định dạng
 `yyyy/MM/dd`) và **Nationality**, rồi bấm **Save Profile**. SpendWise xác
@@ -94,14 +72,14 @@ chi tiêu (**Sổ chi tiêu của tôi**).
 
 ![Lần đăng nhập đầu tiên tới trang sổ chi tiêu](user-guide/screenshots/01-onboarding-05-first-sign-in-lands-on-journals.png)
 
-### 6. Xem trang hướng dẫn nhanh
+### 5. Xem trang hướng dẫn nhanh
 
 Bấm logo **SpendWise** ở góc trên bên trái để mở trang hướng dẫn nhanh tại
 `/` — bốn thẻ tóm tắt các khái niệm chính (**Cách sử dụng SpendWise**).
 
 ![Trang hướng dẫn nhanh](user-guide/screenshots/01-onboarding-06-landing-page.png)
 
-### 7. Mở hướng dẫn trong ứng dụng
+### 6. Mở hướng dẫn trong ứng dụng
 
 Tab **Hỗ trợ** trên thanh điều hướng (cạnh **Sổ chi tiêu** và **Tài khoản
 tiêu dùng**) mở chính hướng dẫn này ngay trong SpendWise tại `/help`. Các
@@ -110,7 +88,7 @@ liên kết trong mục lục nhảy tới từng phần và ảnh minh họa đ
 
 ![Hướng dẫn trong ứng dụng](user-guide/screenshots/01-onboarding-07-help-tab.png)
 
-### 8. Đăng xuất
+### 7. Đăng xuất
 
 Nút **Đăng xuất** trên thanh điều hướng kết thúc phiên và đưa bạn về trang
 đăng nhập.
@@ -118,9 +96,6 @@ Nút **Đăng xuất** trên thanh điều hướng kết thúc phiên và đưa
 ![Nút đăng xuất](user-guide/screenshots/01-onboarding-08-sign-out-button.png)
 
 ![Đã đăng xuất](user-guide/screenshots/01-onboarding-08-signed-out.png)
-
-> Script Playwright của chương này:
-> [`e2e/user-guide/01-onboarding.spec.ts`](../e2e/user-guide/01-onboarding.spec.ts).
 
 ## 2. Tạo sổ chi tiêu
 
@@ -159,9 +134,6 @@ Bấm thẻ của sổ. Trang sổ mở ở tab **Giao dịch**, cùng với hai
 khoản** và **Quyền truy cập**. Sổ mới hiển thị trạng thái rỗng.
 
 ![Chi tiết sổ chi tiêu](user-guide/screenshots/02-journals-04-journal-detail-empty.png)
-
-> Script Playwright của chương này:
-> [`e2e/user-guide/02-journals.spec.ts`](../e2e/user-guide/02-journals.spec.ts).
 
 ## 3. Thiết lập tài khoản
 
@@ -218,20 +190,12 @@ thúc vay** và **Số tiền gốc**.
 
 > **Vấn đề đã biết.** Biểu mẫu khoản vay hiện không lưu được: số tiền gốc
 > được kiểm tra như chuỗi văn bản nên biểu mẫu báo `Invalid input: expected
-> number, received string`. Cho tới khi lỗi này được sửa, hãy tạo khoản vay
-> qua API:
->
-> ```bash
-> curl -X POST http://localhost:3000/api/accounts \
->   -H 'Content-Type: application/json' \
->   -d '{"type":"loan","name":"Home Loan","bankName":"BIDV","loanStartDate":"2026-01-01","loanEndDate":"2031-01-01","originalAmount":500000000}'
-> ```
->
-> Tài khoản sau đó xuất hiện trong danh sách như mọi tài khoản khác.
+> number, received string`. Cho tới khi lỗi này được sửa, chưa thể tạo khoản
+> vay trong ứng dụng.
 
 ![Lỗi kiểm tra biểu mẫu khoản vay](user-guide/screenshots/03-accounts-05-loan-form-error.png)
 
-![Khoản vay được tạo qua API](user-guide/screenshots/03-accounts-05-loan-created.png)
+![Khoản vay đã được tạo](user-guide/screenshots/03-accounts-05-loan-created.png)
 
 ### 6. Xem tất cả bốn tài khoản
 
@@ -298,9 +262,6 @@ Xác nhận bằng **Có** — thẻ biến mất.
 
 Việc gỡ liên kết và xóa bị từ chối khi vẫn còn thứ gì đó tham chiếu tới tài
 khoản — bạn sẽ thấy điều này ở chương sau khi đã có giao dịch.
-
-> Script Playwright của chương này:
-> [`e2e/user-guide/03-accounts.spec.ts`](../e2e/user-guide/03-accounts.spec.ts).
 
 ## 4. Ghi giao dịch
 
@@ -445,9 +406,6 @@ còn giao dịch hoặc khoản thanh toán nào trên tài khoản đó.
 
 ![Gỡ liên kết tài khoản bị từ chối](user-guide/screenshots/04-transactions-14-unlink-refused.png)
 
-> Script Playwright của chương này:
-> [`e2e/user-guide/04-transactions.spec.ts`](../e2e/user-guide/04-transactions.spec.ts).
-
 ## 5. Lập ngân sách với quỹ chi tiêu
 
 Quỹ chi tiêu là ngân sách hàng tháng theo từng sổ. Mỗi quỹ có tên và hạn mức
@@ -495,9 +453,6 @@ từng dùng quỹ vẫn được giữ — chúng chỉ được gỡ khỏi qu
 
 ![Đã xóa quỹ](user-guide/screenshots/05-spending-categories-05-category-deleted.png)
 
-> Script Playwright của chương này:
-> [`e2e/user-guide/05-spending-categories.spec.ts`](../e2e/user-guide/05-spending-categories.spec.ts).
-
 ## 6. Thanh toán các khoản đến hạn
 
 Thẻ tín dụng và khoản vay có kỳ sao kê dựa trên ngày sao kê (với thẻ tín
@@ -540,16 +495,11 @@ một bản ghi); nó không thêm giao dịch vào sổ.
 
 ![Khoản đến hạn đã thanh toán](user-guide/screenshots/06-repayments-03-due-paid-off.png)
 
-> Script Playwright của chương này:
-> [`e2e/user-guide/06-repayments.spec.ts`](../e2e/user-guide/06-repayments.spec.ts).
-
 ## 7. Chia sẻ sổ chi tiêu
 
 Sổ chi tiêu là cuốn sổ chung. Chủ sở hữu có thể thêm người dùng SpendWise
 khác làm cộng tác viên và xóa họ sau đó. Người được mời phải đã có tài khoản
-SpendWise — hãy tạo qua API đăng ký trước (xem
-[1.2](#2-đăng-ký-tài-khoản-qua-api)); trong phần này tài khoản thứ hai là
-`collaborator@spendwise.dev`.
+SpendWise — trong phần này tài khoản thứ hai là `collaborator@spendwise.dev`.
 
 ### 1. Mở tab Quyền truy cập
 
@@ -567,7 +517,7 @@ invited successfully!" xác nhận và danh sách hiển thị
 `Lan Phạm (collaborator@spendwise.dev)` với quyền `write`.
 
 Lời mời có hiệu lực ngay — không có bước chấp nhận. Hộp thoại luôn cấp quyền
-`write`; API cũng chấp nhận quyền chỉ đọc (xem phần phụ lục).
+`write` (quyền ghi vào sổ).
 
 ![Hộp thoại mời](user-guide/screenshots/07-access-02-invite-dialog.png)
 
@@ -586,9 +536,6 @@ cập**.
 ![Xác nhận xóa cộng tác viên](user-guide/screenshots/07-access-03-remove-confirm.png)
 
 ![Đã xóa cộng tác viên](user-guide/screenshots/07-access-03-collaborator-removed.png)
-
-> Script Playwright của chương này:
-> [`e2e/user-guide/07-access.spec.ts`](../e2e/user-guide/07-access.spec.ts).
 
 ## 8. Xem tổng quan của bạn
 
@@ -652,194 +599,15 @@ dinner & karaoke** và **November groceries** — kèm ngày, loại và số ti
 
 ![Chi tiết thẻ tín dụng sau khi có giao dịch](user-guide/screenshots/08-reporting-04-credit-detail-updated.png)
 
-> Script Playwright của chương này:
-> [`e2e/user-guide/08-reporting.spec.ts`](../e2e/user-guide/08-reporting.spec.ts).
-
-## 9. Phụ lục: Các tính năng chỉ có qua API
-
-Một số khả năng chỉ tồn tại dưới dạng endpoint REST. Mọi yêu cầu dưới đây
-được thực thi bởi
-[`e2e/user-guide/09-api-appendix.spec.ts`](../e2e/user-guide/09-api-appendix.spec.ts)
-trên ứng dụng tạm. Các ví dụ dùng tệp cookie: đăng nhập một lần (bước 1) rồi
-truyền `-b cookies.txt` cho các lệnh sau. Thay `<journal-id>` bằng id của sổ
-— đoạn cuối của URL trang `/journals/<id>` (việc tạo, sửa, lưu trữ và xóa
-trong phụ lục này được thực hiện trên một sổ nháp, không bao giờ trên sổ
-demo).
-
-### 1. Đăng nhập qua API
-
-```bash
-curl -c cookies.txt -X POST http://localhost:3000/api/sessions \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"user-guide@spendwise.dev","password":"SpendWise-Guide-2026"}'
-```
-
-`201 Created` với thân rỗng. Phản hồi đặt hai cookie httpOnly, `accessToken`
-(sống 30 giây) và `refreshToken`; `PATCH /api/sessions` gia hạn chúng từ
-cookie refresh và `DELETE /api/sessions` đăng xuất.
-
-### 2. Tạo sổ nháp qua API
-
-```bash
-curl -b cookies.txt -X POST http://localhost:3000/api/journals \
-  -H 'Content-Type: application/json' \
-  -d '{"title":"API Scratch Pad","currency":"VND"}'
-```
-
-`201 Created`:
-
-```json
-{
-  "statusCode": 201,
-  "data": {
-    "id": "<journal-id>",
-    "ownerId": "<user-id>",
-    "ownerEmail": "user-guide@spendwise.dev",
-    "title": "API Scratch Pad",
-    "isArchived": false,
-    "createdAt": "2026-12-22",
-    "currency": "VND"
-  }
-}
-```
-
-### 3. Đổi tên sổ nháp
-
-```bash
-curl -b cookies.txt -X PUT http://localhost:3000/api/journals/<journal-id> \
-  -H 'Content-Type: application/json' \
-  -d '{"title":"API Scratch Pad (renamed)"}'
-```
-
-`200 OK` với sổ đã cập nhật (`"title": "API Scratch Pad (renamed)"`).
-Endpoint cũng nhận `currency`, nhưng thay đổi đơn vị tiền tệ bị bỏ qua khi sổ
-đã có giao dịch.
-
-### 4. Lưu trữ sổ nháp
-
-```bash
-curl -b cookies.txt -X POST http://localhost:3000/api/journals/<journal-id>/archive
-```
-
-`200 OK`, `{"statusCode":200,"data":{"id":"<journal-id>"}}`. Một lệnh
-`GET /api/journals/<journal-id>` giờ trả về `"isArchived": true`.
-
-### 5. Xác nhận sổ đã lưu trữ từ chối giao dịch mới
-
-Gửi một giao dịch tới sổ đã lưu trữ (với id tài khoản đang hoạt động từ
-`GET /api/accounts` và id người dùng của bạn từ `GET /api/me`):
-
-```bash
-curl -b cookies.txt -X POST http://localhost:3000/api/journals/<journal-id>/transactions \
-  -H 'Content-Type: application/json' \
-  -d '{"title":"Rejected entry","amount":1000,"date":"2026-12-22T00:00:00.000Z","account":"<account-id>","tags":["archive-check"],"type":"EXPENSE","paidBy":"<user-id>"}'
-```
-
-`400 Bad Request` với lỗi nghiệp vụ trong `data`:
-
-```json
-{
-  "statusCode": 400,
-  "error": "Bad Request",
-  "data": {
-    "code": "TX-001",
-    "message": "Cannot add transactions to an archived journal"
-  }
-}
-```
-
-### 6. Bỏ lưu trữ sổ nháp
-
-```bash
-curl -b cookies.txt -X DELETE http://localhost:3000/api/journals/<journal-id>/archive
-```
-
-`200 OK`, `{"statusCode":200,"data":{"id":"<journal-id>"}}` — sổ có
-`isArchived` là `false` trở lại.
-
-### 7. Xóa sổ nháp
-
-```bash
-curl -b cookies.txt -X DELETE http://localhost:3000/api/journals/<journal-id>
-```
-
-`204 No Content`. Chỉ chủ sở hữu mới được xóa sổ; việc xóa kéo theo các giao
-dịch, nhãn, cộng tác viên, liên kết tài khoản, khoản thanh toán và quỹ chi
-tiêu của sổ. Một lệnh `GET` sau đó trả về `404 Not Found`.
-
-### 8. Lấy báo cáo tổng hợp của sổ
-
-```bash
-curl -b cookies.txt -X POST http://localhost:3000/api/journals/<journal-id>/aggregate \
-  -H 'Content-Type: application/json' \
-  -d '{"journalId":"<journal-id>","month":"202612","today":"2026-12-22"}'
-```
-
-`200 OK` với `{ journal, accountSummary, journalSummary }` cho tháng
-(`yyyyMM`). Với sổ demo trong tháng 12 năm 2026, phần tóm tắt là:
-
-```json
-{
-  "accounts": [
-    { "id": "<cash-id>", "name": "Ví tiền mặt", "value": 250000 },
-    { "id": "<debit-id>", "name": "VCB Debit (**** 1234)", "value": 0 },
-    { "id": "<credit-id>", "name": "Techcombank Visa (**** 5678)", "value": 1200000 },
-    { "id": "<loan-id>", "name": "Home Loan", "value": 0 }
-  ],
-  "currency": "VND",
-  "month": "202612",
-  "spendingTags": [
-    { "name": "Income", "amount": 5000000 },
-    { "name": "Food-drink", "amount": 1450000 }
-  ],
-  "spentChange": -850000,
-  "totalSpent": 1450000
-}
-```
-
-Ở đây `totalSpent` và `spentChange` chỉ tính khoản chi — 1.450.000, và
-−850.000 so với 2.300.000 của tháng trước — khác với thẻ **Tổng chi tiêu**
-trên trang sổ mô tả ở chương 8. `spendingTags` lấy từ báo cáo nhãn và bao gồm
-cả nhãn thu nhập.
-
-### 9. Mời cộng tác viên chỉ đọc qua API
-
-Tab Quyền truy cập luôn cấp `write`; API cũng chấp nhận `"read"`:
-
-```bash
-curl -b cookies.txt -X POST http://localhost:3000/api/journals/<journal-id>/collaborators \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"collaborator@spendwise.dev","permission":"read"}'
-```
-
-`201 Created`. `GET /api/journals/<journal-id>` liệt kê cộng tác viên với
-`"permission": "read"`. Xóa cộng tác viên bằng:
-
-```bash
-curl -b cookies.txt -X DELETE http://localhost:3000/api/journals/<journal-id>/collaborators \
-  -H 'Content-Type: application/json' \
-  -d '{"userId":"<collaborator-user-id>"}'
-```
-
-`204 No Content`.
-
-Các tài nguyên REST khác theo cùng quy ước: `/api/accounts`,
-`/api/journals/<id>/accounts`, `/api/journals/<id>/tags`,
-`/api/journals/<id>/categories`, `/api/journals/<id>/repayments`,
-`/api/reports/accounts` và `/api/reports/journals`. Việc tạo tài khoản vay
-qua API được trình bày ở [3.5](#5-tạo-khoản-vay-mua-nhà).
-
 ## Sắp ra mắt
 
-Những khả năng sau được ghi trong [`Business.md`](../Business.md) là dự kiến —
-hiện **chưa** có:
+Những khả năng sau đang được dự kiến — hiện **chưa** có:
 
 - **Quy trình phê duyệt giao dịch** — trạng thái Pending / Approved /
   Rejected có trong mô hình dữ liệu, nhưng mọi giao dịch hiện được tự động
   duyệt và không có thao tác duyệt/từ chối.
-- **Cài đặt sổ chi tiêu** — chưa có giao diện hay API để yêu cầu phê duyệt
-  giao dịch hoặc định nghĩa mặc định cho nhãn, tài khoản hay cộng tác viên
-  mới.
+- **Cài đặt sổ chi tiêu** — chưa có cách nào yêu cầu phê duyệt giao dịch hoặc
+  định nghĩa mặc định cho nhãn, tài khoản hay cộng tác viên mới.
 - **Chuyển khoản** — giao dịch chỉ có **Chi tiêu** hoặc **Thu nhập**; bút
   toán chuyển khoản và tài khoản đích đang được dự kiến.
 - **Quản lý nhãn** — nhãn có thể tạo nhưng chưa đổi tên hay xóa được, và
@@ -864,18 +632,16 @@ hiện **chưa** có:
 
 ## Các vấn đề đã biết
 
-Phát hiện trong quá trình tạo hướng dẫn này (các script e2e xử lý vòng các
-lỗi này):
+Phát hiện trong quá trình kiểm thử hướng dẫn này:
 
 - **Tạo khoản vay trên giao diện bị lỗi** — trường **Số tiền gốc** báo
   `Invalid input: expected number, received string` và biểu mẫu không lưu
-  được. Hãy tạo khoản vay qua `POST /api/accounts` (xem
+  được, nên hiện chưa thể tạo khoản vay trong ứng dụng (xem
   [3.5](#5-tạo-khoản-vay-mua-nhà)).
 - **Tóm tắt hàng tháng của sổ gồm cả thu nhập** — trên trang sổ, **Tổng chi
   tiêu** cộng mọi giao dịch của tháng, kể cả thu nhập, và các nhãn hàng đầu
   cùng biểu đồ theo tài khoản cũng vậy (xem
-  [8.1](#1-đọc-tóm-tắt-hàng-tháng-của-sổ)). Endpoint tổng hợp phía máy chủ
-  chỉ tính khoản chi.
+  [8.1](#1-đọc-tóm-tắt-hàng-tháng-của-sổ)).
 - **Xóa cộng tác viên để lại danh sách cũ** — việc xóa thành công, nhưng
   thành viên vẫn hiển thị ở tab Quyền truy cập cho tới khi dữ liệu sổ được
   tải lại (xem [7.3](#3-xóa-cộng-tác-viên)).
@@ -887,34 +653,3 @@ lỗi này):
   quỹ chi tiêu được tính theo múi giờ địa phương của máy chủ nhưng lại đọc
   như UTC, nên trên máy chủ có múi giờ không phải UTC, thanh tiến độ có thể
   không hiển thị số đã chi của tháng hiện tại. Hãy chạy máy chủ ở UTC.
-
-## Tạo lại hướng dẫn này
-
-Mọi ảnh chụp trong hướng dẫn này được tạo bởi bộ kiểm thử Playwright trong
-[`e2e/user-guide/`](../e2e/user-guide/):
-
-```bash
-pnpm test:e2e        # chạy lại các chương 01-09 và ghi lại docs/user-guide/screenshots/
-```
-
-- Lần chạy tự chứa. Nó khởi động một PostgreSQL tạm (binary PostgreSQL thật
-  nhúng, thư mục dữ liệu tạm, UTC) trên một cổng trống, áp dụng các migration
-  Drizzle, khởi động `pnpm dev` trên cổng 3100 trỏ vào đó, chạy các spec theo
-  thứ tự chương, rồi dừng và xóa mọi thứ. Cơ sở dữ liệu docker của bạn (cổng
-  54333) và bất kỳ dev server nào trên cổng 3000 đều không bị đụng tới.
-- Mỗi tệp spec là một chương; mọi tiêu đề `test.step` khớp với một bước
-  trong tài liệu này (ví dụ `e2e/user-guide/04-transactions.spec.ts` → chương
-  4). Spec chương 09 thực thi phần phụ lục API.
-- Ảnh chụp được lưu vào `docs/user-guide/screenshots/` với tên ổn định
-  (`<chapter>-<nn>-<slug>.png`). Khung màu vàng được ghép lên PNG bởi
-  `e2e/helpers/snap.ts` (DOM của ứng dụng không bị thay đổi). Hãy commit ảnh
-  được tạo lại cùng với thay đổi giao diện.
-- Nếu lần chạy bị gián đoạn, dọn dẹp trước khi thử lại: `lsof -ti :3100` và
-  xóa `e2e/.runtime-state.json`. Đặt `E2E_DEV_LOG=/đường/dẫn/tệp` để ghi log
-  dev server của lần chạy nhằm gỡ lỗi.
-- `pnpm lint` và `pnpm test` bao phủ phần còn lại của kho mã; jest bỏ qua
-  `e2e/`.
-- Hướng dẫn có hai phiên bản: bản tiếng Anh `docs/user-guide.md` và bản tiếng
-  Việt `docs/user-guide.vi.md`. Cả hai dùng chung bộ ảnh trong
-  `docs/user-guide/screenshots/`; tab **Hỗ trợ** hiển thị bản khớp với ngôn
-  ngữ hiện tại của ứng dụng (hiện tại là tiếng Việt).
