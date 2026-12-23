@@ -60,7 +60,7 @@ export function AccountDetailContent({
   );
 
   return (
-    <div className="w-full p-6 space-y-6">
+    <div className="w-full p-6 space-y-6 overflow-auto">
       <div className="space-y-3">
         <Link
           href="/accounts"

@@ -145,6 +145,14 @@ describe("AccountDetailContent", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the page content in a scroll container", () => {
+    // The root layout pins the body to h-screen with overflow hidden, so a
+    // page taller than the viewport only scrolls through a container like
+    // this one (the journal pages do the same).
+    const { container } = renderContent();
+    expect(container.firstElementChild).toHaveClass("overflow-auto");
+  });
+
   it("renders the cashback section for credit cards when a summary is provided", () => {
     renderContent({ cashback: cashbackSummary });
     expect(screen.getByText("Cashback")).toBeInTheDocument();
