@@ -2,7 +2,6 @@
 
 import { useI18n } from "@/components/common/i18n";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -16,35 +15,21 @@ import {
   CashbackTransactionDto,
 } from "@/modules/reports/application/dto/dtos.types";
 import { cn } from "@/lib/utils";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { DateTime } from "luxon";
 import { accountDetailLabels } from "../labels";
 
 export interface CashbackMonthCardProps {
   summary: CashbackMonthSummaryDto;
-  onMonthChange: (month: string) => void;
 }
 
-export function CashbackMonthCard({
-  summary,
-  onMonthChange,
-}: CashbackMonthCardProps) {
+export function CashbackMonthCard({ summary }: CashbackMonthCardProps) {
   const { language } = useI18n();
   const labels = accountDetailLabels[language];
-
-  const month = DateTime.fromFormat(summary.month, "yyyy-MM", { zone: "utc" });
-  const monthLabel = month
-    .setLocale(language)
-    .toLocaleString({ month: "long", year: "numeric" });
 
   const money = (amount: number, currency: string) =>
     new Intl.NumberFormat(language === "vi" ? "vi-VN" : "en-US", {
       style: "currency",
       currency,
     }).format(amount);
-
-  const shiftMonth = (delta: number) =>
-    onMonthChange(month.plus({ months: delta }).toFormat("yyyy-MM"));
 
   const renderPill = (transaction: CashbackTransactionDto, currency: string) => {
     const type = transaction.type.toUpperCase();
@@ -95,31 +80,8 @@ export function CashbackMonthCard({
 
   return (
     <Card className="gap-3">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+      <CardHeader>
         <CardTitle>{labels.cashback}</CardTitle>
-        <div className="inline-flex items-center gap-1 rounded-lg border bg-card p-0.5">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-7"
-            aria-label={labels.previousMonth}
-            onClick={() => shiftMonth(-1)}
-          >
-            <ChevronLeft />
-          </Button>
-          <span className="min-w-32 px-2 text-center text-sm font-semibold whitespace-nowrap">
-            {monthLabel}
-          </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-7"
-            aria-label={labels.nextMonth}
-            onClick={() => shiftMonth(1)}
-          >
-            <ChevronRight />
-          </Button>
-        </div>
       </CardHeader>
       <Separator />
       <CardContent className="space-y-6">

@@ -153,6 +153,7 @@ export function AccountDetailContent({
       {account.type === "credit" && cashback && (
         <CreditCashbackSection
           accountId={account.id}
+          month={month}
           initialSummary={cashback}
         />
       )}

@@ -1,6 +1,6 @@
 import { I18nProvider } from "@/components/common/i18n";
 import { CashbackMonthSummaryDto } from "@/modules/reports/application/dto/dtos.types";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { CashbackMonthCard } from "./cashback-month-card";
 
 const summary: CashbackMonthSummaryDto = {
@@ -82,31 +82,20 @@ const summary: CashbackMonthSummaryDto = {
   ],
 };
 
-const renderCard = (
-  overrides: Partial<CashbackMonthSummaryDto> = {},
-  onMonthChange = jest.fn()
-) =>
+const renderCard = (overrides: Partial<CashbackMonthSummaryDto> = {}) =>
   render(
     <I18nProvider language="en">
-      <CashbackMonthCard
-        summary={{ ...summary, ...overrides }}
-        onMonthChange={onMonthChange}
-      />
+      <CashbackMonthCard summary={{ ...summary, ...overrides }} />
     </I18nProvider>
   );
 
 describe("CashbackMonthCard", () => {
-  it("shows the localized month and switches months", () => {
-    const onMonthChange = jest.fn();
-    renderCard({}, onMonthChange);
+  it("does not render its own month picker", () => {
+    renderCard();
 
-    expect(screen.getByText("December 2026")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Next month" }));
-    expect(onMonthChange).toHaveBeenCalledWith("2027-01");
-
-    fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
-    expect(onMonthChange).toHaveBeenCalledWith("2026-11");
+    // The page-level picker owns the month now.
+    expect(screen.queryByRole("button", { name: /month/i })).toBeNull();
+    expect(screen.queryByText("December 2026")).toBeNull();
   });
 
   it("shows the empty state when the month has no currencies", () => {
