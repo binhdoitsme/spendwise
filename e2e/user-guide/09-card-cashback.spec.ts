@@ -41,8 +41,9 @@ async function openCreditCard(page: Page): Promise<void> {
   await openAccountsPage(page);
   await page.getByRole("link", { name: ACCOUNTS.credit.displayName }).click();
   await expect(page).toHaveURL(/\/accounts\/[^/]+$/);
-  // The client router cache can serve the previous visit's payload after a
-  // mutation, so reload to read the card's latest cashback numbers.
+  // Known issue KI-06: the client router cache can serve a previous visit's
+  // payload after a mutation, showing stale cashback numbers. The API is
+  // already fresh, so reload to read the card's latest values.
   await page.reload();
   await expect(
     page.getByRole("heading", { name: ACCOUNTS.credit.displayName })

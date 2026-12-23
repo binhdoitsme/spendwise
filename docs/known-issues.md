@@ -78,6 +78,23 @@ Status values: `open` · `fixed`.
   (`TZ=UTC`, `timezoneId: "UTC"`).
 - **Status:** open
 
+### KI-06 — Account page can show a stale cashback month after a transaction
+
+- **Where:** Accounts → credit card detail → **Hoàn tiền** card (user guide
+  9.4 and 9.5).
+- **Symptom:** after recording a transaction in a journal and navigating back
+  to the card page in the same session, the cashback card can still show the
+  numbers from the previous visit (the new expense missing from **Chi tiêu
+  trên thẻ**, the cap meter not yet reached). The cashback API already
+  returns the fresh data at that moment.
+- **Expected:** the card reflects the new transaction immediately.
+- **Cause (hint):** the Next.js client router cache reuses the previous
+  visit's payload for the same URL; a full reload or letting the entry expire
+  refreshes it.
+- **Workaround:** reload the page; the e2e spec (`09-card-cashback.spec.ts`)
+  reloads before asserting.
+- **Status:** open
+
 ## Fixed
 
 _None yet._
