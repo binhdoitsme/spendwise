@@ -589,8 +589,10 @@ tiêu** giờ hiển thị một dòng sử dụng cho mỗi kỳ sao kê:
 
 **Các khoản sắp đến hạn** liệt kê kỳ đang mở (**Kỳ hiện tại**, đến hạn 29
 tháng 1) và kỳ sao kê bạn đã thanh toán ở chương 6, với nút **Đã thanh toán**
-bị vô hiệu hóa. **Lịch sử giao dịch** liệt kê các giao dịch của thẻ — **Team
-dinner & karaoke** và **November groceries** — kèm ngày, loại và số tiền.
+bị vô hiệu hóa. **Lịch sử giao dịch** liệt kê giao dịch của tháng đang chọn
+kèm ngày, loại và số tiền: **Team dinner & karaoke** trong tháng 12. Bộ chọn
+tháng ở đầu trang cũng điều khiển danh sách này: lùi một tháng để thấy
+**November groceries**.
 
 ![Chi tiết thẻ tín dụng sau khi có giao dịch](user-guide/screenshots/08-reporting-04-credit-detail-updated.png)
 

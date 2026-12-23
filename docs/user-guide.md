@@ -641,8 +641,9 @@ period:
 **Các khoản sắp đến hạn** ("Upcoming Dues") lists the open period (**Kỳ hiện
 tại**, due 29 January) and the statement you paid off in chapter 6, with a
 disabled **Đã thanh toán** button. **Lịch sử giao dịch** ("Transaction
-History") lists the card's transactions — **Team dinner & karaoke** and
-**November groceries** — with date, type and amount.
+History") lists the selected month's transactions with date, type and
+amount: **Team dinner & karaoke** in December. The picker at the top of the
+page drives it too: step back a month to see **November groceries**.
 
 ![Credit card detail after activity](user-guide/screenshots/08-reporting-04-credit-detail-updated.png)
 
