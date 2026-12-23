@@ -604,7 +604,8 @@ chọn danh mục nào; thẻ không có mặc định sẽ không hoàn tiền 
 không chọn danh mục, và thu nhập không bao giờ được hoàn tiền. Trang chi tiết
 của thẻ tổng hợp cho một tháng dương lịch: chi tiêu trên thẻ, hoàn tiền nhận
 được và chi phí thực tế (chi tiêu trừ hoàn tiền), kèm phân tích theo từng danh
-mục.
+mục. Bộ chọn tháng ở đầu trang quyết định tháng cho mọi thẻ: tóm tắt sao kê,
+số hoàn tiền và lịch sử giao dịch.
 
 ### 1. Mở mục hoàn tiền của thẻ tín dụng
 
@@ -672,8 +673,8 @@ hạn mức**, còn dòng mới hiện nhãn vàng **hết hạn mức** thay ch
 
 ### 6. Chuyển sang tháng khác
 
-Hai nút ‹ và › cạnh tên tháng chuyển từng tháng một (**Tháng trước** /
-**Tháng sau**). Lùi về tháng 11: **Chi tiêu trên thẻ** `2.300.000 ₫`, **Hoàn
+Hai nút ‹ và › trong bộ chọn tháng ở đầu trang chuyển từng tháng một
+(**Tháng trước** / **Tháng sau**) và cập nhật mọi thẻ. Lùi về tháng 11: **Chi tiêu trên thẻ** `2.300.000 ₫`, **Hoàn
 tiền nhận được** `−6.900 ₫`, **Chi phí thực tế** `2.293.100 ₫` — khoản thực
 phẩm được hoàn từ danh mục mặc định Everyday (2.300.000 × 0.3%). Phần phân
 tích theo danh mục vẫn hiển thị: Dining `0 ₫` và Everyday `6.900 ₫` kèm huy

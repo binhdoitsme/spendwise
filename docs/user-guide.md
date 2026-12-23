@@ -655,7 +655,9 @@ earns from the category it names, or from the card's current default when it
 names none; a card without a default earns nothing for unset expenses, and
 income never earns cashback. The card's detail page sums this up for one
 calendar month: spent on the card, cashback earned and the effective cost
-(spent minus cashback), plus a per-category breakdown.
+(spent minus cashback), plus a per-category breakdown. A month picker at the
+top of the page chooses the month for every card: the statement summary, the
+cashback numbers and the transaction history.
 
 ### 1. Open the credit card's cashback section
 
@@ -733,8 +735,9 @@ amber **hết hạn mức** ("capped") pill instead of an amount.
 
 ### 6. Switch to another month
 
-The ‹ and › buttons next to the month name step one month at a time
-(**Tháng trước** / **Tháng sau**, "Previous month" / "Next month"). Go back to
+The ‹ and › buttons in the month picker at the top of the page step one
+month at a time (**Tháng trước** / **Tháng sau**, "Previous month" / "Next
+month") and update every card. Go back to
 November: **Chi tiêu trên thẻ** `2.300.000 ₫`, **Hoàn tiền nhận được**
 `−6.900 ₫`, **Chi phí thực tế** `2.293.100 ₫` — the groceries earn from the
 default Everyday category (2,300,000 × 0.3%). The per-category breakdown stays

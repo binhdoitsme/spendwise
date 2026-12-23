@@ -15,11 +15,11 @@ function visible(locator: Locator): Locator {
   return locator.filter({ visible: true });
 }
 
-/** The cashback month card, identified by its month navigation. */
+/** The cashback month card, identified by its stats labels. */
 function monthCard(page: Page): Locator {
-  return page
-    .getByRole("button", { name: "Tháng trước" })
-    .locator("xpath=ancestor::div[@data-slot='card'][1]");
+  return visible(
+    page.locator('[data-slot="card"]').filter({ hasText: "Chi tiêu trên thẻ" })
+  );
 }
 
 /** The cashback categories card, identified by its add button. */
@@ -359,7 +359,7 @@ test("Chapter 9: Track card cashback", async ({ page }) => {
 
   await test.step("Switch to another month", async () => {
     const month = monthCard(page);
-    await month.getByRole("button", { name: "Tháng trước" }).click();
+    await page.getByRole("button", { name: "Tháng trước" }).click();
 
     // November: the groceries fall back to the default Everyday category.
     await expect(month).toContainText(/2\.300\.000\s*₫/);
@@ -382,7 +382,7 @@ test("Chapter 9: Track card cashback", async ({ page }) => {
 
     await snap(page, CHAPTER, 6, "previous-month", {
       targets: [
-        month.getByRole("button", { name: "Tháng trước" }),
+        page.getByRole("button", { name: "Tháng trước" }),
         monthStats(page),
         breakdown,
       ],
