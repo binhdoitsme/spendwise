@@ -88,7 +88,7 @@ test("Chapter 1: Getting started", async ({ page, request }) => {
     // The table of contents is a sidebar next to the article.
     const toc = page.locator(".guide-toc");
     await expect(toc).toBeVisible();
-    await expect(toc.getByRole("link")).toHaveCount(8);
+    await expect(toc.getByRole("link")).toHaveCount(9);
     // The guide's first screenshot is served through /help/screenshots and
     // actually loads (naturalWidth > 0).
     const firstImage = page.locator(".user-guide img").first();

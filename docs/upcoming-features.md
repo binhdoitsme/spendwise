@@ -37,8 +37,9 @@ Status values: `planned` (agreed, not started) · `in progress` · `shipped`.
 | UF-13 | Reporting | Richer summaries | Summaries of income and net balance, breakdowns by collaborator, CSV export and saving-goal progress graphs are not built. | planned |
 | UF-14 | Notifications | Notifications | No notifications for approval requests, saving-goal milestones or approaching due dates. | planned |
 | UF-15 | Auth | SSO and password management | Sign-in is email + password only; there is no SSO flow, password change or password reset. | planned |
-| UF-16 | Accounts | Credit-card cashback categories | Credit accounts have no cashback categories or effective-cost view. | in progress |
 
 ## Shipped
 
-_None yet._
+| ID | Area | Feature | Status |
+| --- | --- | --- | --- |
+| UF-16 | Accounts | Credit-card cashback categories and effective-cost view | shipped |
