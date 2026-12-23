@@ -5,7 +5,7 @@ import {
   AccountSummaryDto,
   CashbackMonthSummaryDto,
 } from "@/modules/reports/application/dto/dtos.types";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { DateTime } from "luxon";
 import { AccountDetailContent } from "./content";
 
@@ -82,6 +82,133 @@ const renderContent = (
     </I18nProvider>
   );
 
+describe("AccountDetailContent month filter", () => {
+  const decPeriod = { start: "2025-12-15", end: "2026-01-14" };
+  const novPeriod = { start: "2025-11-15", end: "2025-12-14" };
+  const febPeriod = { start: "2026-02-15", end: "2026-03-14" };
+
+  const twoMonthSummary: AccountSummaryDto = {
+    monthlySpends: [
+      {
+        account: { displayName: "Old Visa (**** 1234)", type: "credit" },
+        month: "2025-12",
+        period: decPeriod,
+        spentAmount: { amount: 200000, currency: "VND" },
+      },
+      {
+        account: { displayName: "Old Visa (**** 1234)", type: "credit" },
+        month: "2025-11",
+        period: novPeriod,
+        spentAmount: { amount: 100000, currency: "VND" },
+      },
+    ],
+    upcomingDues: [
+      {
+        account: { id: "acc-1", displayName: "Dec Due", type: "credit" },
+        statementPeriod: decPeriod,
+        statementMonth: "202512",
+        dueDate: "2026-01-20",
+        dueAmount: { amount: 50000, currency: "VND" },
+        isPaidOff: false,
+      },
+      {
+        account: { id: "acc-1", displayName: "Feb Due", type: "credit" },
+        statementPeriod: febPeriod,
+        statementMonth: "202602",
+        dueDate: "2026-03-20",
+        dueAmount: { amount: 50000, currency: "VND" },
+        isPaidOff: false,
+      },
+    ],
+  };
+
+  const monthTransactions: AccountTransactionDto[] = [
+    { id: "t-nov", title: "Nov txn", amount: 1000, accountId: "acc-1", date: "2025-11-30", paidBy: "u1", type: "EXPENSE", status: "APPROVED", tags: [], currency: "VND" },
+    { id: "t-dec-first", title: "Dec first", amount: 1000, accountId: "acc-1", date: "2025-12-01", paidBy: "u1", type: "EXPENSE", status: "APPROVED", tags: [], currency: "VND" },
+    { id: "t-dec-last", title: "Dec last", amount: 1000, accountId: "acc-1", date: "2025-12-31", paidBy: "u1", type: "EXPENSE", status: "APPROVED", tags: [], currency: "VND" },
+    { id: "t-jan", title: "Jan txn", amount: 1000, accountId: "acc-1", date: "2026-01-01", paidBy: "u1", type: "EXPENSE", status: "APPROVED", tags: [], currency: "VND" },
+  ];
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date("2025-12-15T10:00:00Z"));
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("opens on the cashback summary's month when provided", () => {
+    renderContent({
+      summary: twoMonthSummary,
+      cashback: { month: "2025-11", categories: [], currencies: [] },
+    });
+    expect(screen.getByText(/100\.000\s*₫/)).toBeInTheDocument();
+    expect(screen.queryByText(/200\.000\s*₫/)).toBeNull();
+  });
+
+  it("shows the statements and dues overlapping the selected month", () => {
+    renderContent({ summary: twoMonthSummary });
+    // December overlaps both statement windows (Nov 15 - Dec 14 and
+    // Dec 15 - Jan 14), but not February's.
+    expect(screen.getByText(/200\.000\s*₫/)).toBeInTheDocument();
+    expect(screen.getByText(/100\.000\s*₫/)).toBeInTheDocument();
+    expect(screen.getByText("Dec Due")).toBeInTheDocument();
+    expect(screen.queryByText("Feb Due")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
+    expect(screen.queryByText(/200\.000\s*₫/)).toBeNull();
+    expect(screen.getByText(/100\.000\s*₫/)).toBeInTheDocument();
+    expect(screen.queryByText("Dec Due")).toBeNull();
+  });
+
+  it("shows only the selected month's transactions", () => {
+    renderContent({ transactions: monthTransactions });
+    expect(screen.getByText("Dec first")).toBeInTheDocument();
+    expect(screen.getByText("Dec last")).toBeInTheDocument();
+    expect(screen.queryByText("Nov txn")).toBeNull();
+    expect(screen.queryByText("Jan txn")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
+    expect(screen.getByText("Nov txn")).toBeInTheDocument();
+    expect(screen.queryByText("Dec first")).toBeNull();
+  });
+
+  it("steps months with the shared picker and shows empty states", () => {
+    renderContent({
+      summary: { monthlySpends: [], upcomingDues: [] },
+      transactions: monthTransactions,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Next month" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next month" }));
+    expect(screen.getByText("No spending recorded yet.")).toBeInTheDocument();
+    expect(
+      screen.getByText("No transactions recorded for this account yet.")
+    ).toBeInTheDocument();
+  });
+
+  it("keeps non-credit accounts working without a cashback summary", () => {
+    renderContent({
+      account: {
+        id: "acc-2",
+        type: "cash",
+        isActive: true,
+        status: "active",
+        name: "Wallet",
+        displayName: "Wallet",
+        owner: { userId: "u1", firstName: "A", lastName: "B", email: "a@b.com" },
+      } as AccountDetailedDto,
+      cashback: undefined,
+      transactions: monthTransactions,
+    });
+    expect(
+      screen.getByRole("button", { name: "Previous month" })
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Cashback")).toBeNull();
+    expect(screen.getByText("Dec first")).toBeInTheDocument();
+  });
+});
+
 describe("AccountDetailContent", () => {
   it("shows the card heading, expired badge and back link", () => {
     renderContent();
@@ -95,7 +222,8 @@ describe("AccountDetailContent", () => {
   });
 
   it("renders the monthly summary above the transaction history", () => {
-    renderContent();
+    // Pin the page month to the fixtures' month.
+    renderContent({ cashback: cashbackSummary });
     expect(screen.getByText("Spending Summary")).toBeInTheDocument();
     const history = screen.getByText("Transaction History");
     expect(screen.getByText("Coffee")).toBeInTheDocument();

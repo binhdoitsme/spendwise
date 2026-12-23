@@ -22,8 +22,9 @@ import { PaymentDueRow } from "@/modules/reports/presentation/components/payment
 import { ArrowLeft } from "lucide-react";
 import { DateTime } from "luxon";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { CreditCashbackSection } from "./components/credit-cashback-section";
+import { MonthPicker } from "./components/month-picker";
 import { accountDetailLabels } from "./labels";
 
 export interface AccountDetailContentProps {
@@ -42,22 +43,43 @@ export function AccountDetailContent({
   const { language } = useI18n();
   const labels = accountDetailLabels[language];
 
+  // One picked month drives every card on the page. The cashback summary is
+  // already the current month when the page loads, so it seeds the choice.
+  const [month, setMonth] = useState(
+    cashback?.month ?? DateTime.utc().toFormat("yyyy-MM")
+  );
+  const monthStart = DateTime.fromFormat(month, "yyyy-MM", {
+    zone: "utc",
+  }).startOf("month");
+  const monthEnd = monthStart.endOf("month");
+  // A statement is a window (e.g. Nov 15 - Dec 14): show every window that
+  // overlaps the picked month, not only the ones that start in it.
+  const overlapsMonth = (period: { start: string; end: string }) =>
+    DateTime.fromISO(period.start, { zone: "utc" }) <= monthEnd &&
+    DateTime.fromISO(period.end, { zone: "utc" }) >= monthStart;
+
+  const monthlySpends = summary.monthlySpends.filter((spend) =>
+    overlapsMonth(spend.period)
+  );
+
+  // Only periods whose due date has not passed are still "upcoming".
+  const today = DateTime.now().startOf("day");
+  const upcomingDues = summary.upcomingDues.filter(
+    ({ dueDate, statementPeriod }) =>
+      DateTime.fromISO(dueDate).startOf("day") >= today &&
+      overlapsMonth(statementPeriod)
+  );
+
   const groupedByDate = useMemo(() => {
     const groups = new Map<string, AccountTransactionDto[]>();
     for (const transaction of transactions) {
+      if (transaction.date.slice(0, 7) !== month) continue;
       const group = groups.get(transaction.date) ?? [];
       group.push(transaction);
       groups.set(transaction.date, group);
     }
     return Array.from(groups.entries());
-  }, [transactions]);
-
-  // The summary carries every statement period the card ever had; only
-  // periods whose due date has not passed are still "upcoming".
-  const today = DateTime.now().startOf("day");
-  const upcomingDues = summary.upcomingDues.filter(
-    ({ dueDate }) => DateTime.fromISO(dueDate).startOf("day") >= today
-  );
+  }, [transactions, month]);
 
   return (
     <div className="w-full p-6 space-y-6 overflow-auto">
@@ -87,19 +109,21 @@ export function AccountDetailContent({
         </p>
       </div>
 
+      <MonthPicker month={month} onMonthChange={setMonth} />
+
       <Card className="gap-3">
         <CardHeader>
           <CardTitle>{labels.spendingSummary}</CardTitle>
         </CardHeader>
         <Separator />
         <CardContent className="space-y-4">
-          {summary.monthlySpends.length === 0 && upcomingDues.length === 0 ? (
+          {monthlySpends.length === 0 && upcomingDues.length === 0 ? (
             <p className="text-sm text-muted-foreground italic">
               {labels.noSummary}
             </p>
           ) : (
             <>
-              {summary.monthlySpends.map((spend, index) => (
+              {monthlySpends.map((spend, index) => (
                 <MonthlyUsage
                   key={index}
                   item={spend}
