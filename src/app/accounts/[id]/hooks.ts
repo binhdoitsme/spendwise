@@ -1,5 +1,3 @@
-"use client";
-
 import { useI18n } from "@/components/common/i18n";
 import { CashbackCategoryDto } from "@/modules/accounts/application/dto/dtos.types";
 import { AccountApi } from "@/modules/accounts/presentation/api/account.api";
@@ -7,21 +5,26 @@ import { CashbackMonthSummaryDto } from "@/modules/reports/application/dto/dtos.
 import { ReportsApi } from "@/modules/reports/presentation/contracts/reports.api";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { accountDetailLabels } from "../labels";
-import { CashbackCategoriesCard } from "./cashback-categories-card";
-import { CashbackMonthCard } from "./cashback-month-card";
+import { accountDetailLabels } from "./labels";
 
-export interface CreditCashbackSectionProps {
-  accountId: string;
-  month: string;
-  initialSummary: CashbackMonthSummaryDto;
+export interface UseCashbackResult {
+  summary?: CashbackMonthSummaryDto;
+  categories: CashbackCategoryDto[];
+  categoriesVersion: number;
+  refreshCurrent: () => Promise<void>;
 }
 
-export function CreditCashbackSection({
-  accountId,
-  month,
-  initialSummary,
-}: CreditCashbackSectionProps) {
+/**
+ * The account page's cashback state: the month summary (kept in step with
+ * the page's picked month) and the card's categories (refetched after
+ * edits). `initialSummary` comes from the server page; without it (non-credit
+ * accounts) the hook does nothing.
+ */
+export function useCashback(
+  accountId: string,
+  month: string,
+  initialSummary?: CashbackMonthSummaryDto
+): UseCashbackResult {
   const { language } = useI18n();
   const labels = accountDetailLabels[language];
   const reportsApi = useMemo(() => new ReportsApi(), []);
@@ -29,7 +32,10 @@ export function CreditCashbackSection({
 
   const [summary, setSummary] = useState(initialSummary);
   const [categories, setCategories] = useState<CashbackCategoryDto[]>(() =>
-    initialSummary.categories.map((category) => ({ ...category, accountId }))
+    (initialSummary?.categories ?? []).map((category) => ({
+      ...category,
+      accountId,
+    }))
   );
   // Bumped on every refetch so the editable rows remount and drop stale drafts.
   const [categoriesVersion, setCategoriesVersion] = useState(0);
@@ -56,7 +62,7 @@ export function CreditCashbackSection({
   // the effect body.
   useEffect(() => {
     latestRequest.current = month;
-    if (month === summary.month) return;
+    if (!initialSummary || month === summary?.month) return;
     const requested = month;
     reportsApi
       .getCashbackMonthSummary({ accountId, month: requested })
@@ -69,7 +75,15 @@ export function CreditCashbackSection({
           toast.error(labels.summaryLoadFailed);
         }
       });
-  }, [month, summary.month, accountId, reportsApi, applySummary, labels.summaryLoadFailed]);
+  }, [
+    initialSummary,
+    month,
+    summary?.month,
+    accountId,
+    reportsApi,
+    applySummary,
+    labels.summaryLoadFailed,
+  ]);
 
   const loadSummary = async (nextMonth: string) => {
     latestRequest.current = nextMonth;
@@ -90,24 +104,15 @@ export function CreditCashbackSection({
   // After a category mutation both the categories table and the current
   // month's numbers are refetched, so a failed edit reverts its inputs.
   const refreshCurrent = async () => {
+    if (!initialSummary) return;
     try {
       const nextCategories = await accountApi.listCashbackCategories(accountId);
       applyCategories(nextCategories);
-      await loadSummary(summary.month);
+      await loadSummary(summary?.month ?? month);
     } catch {
       toast.error(labels.summaryLoadFailed);
     }
   };
 
-  return (
-    <div className="space-y-6" aria-busy={month !== summary.month}>
-      <CashbackMonthCard summary={summary} />
-      <CashbackCategoriesCard
-        accountId={accountId}
-        categories={categories}
-        categoriesVersion={categoriesVersion}
-        onChanged={refreshCurrent}
-      />
-    </div>
-  );
+  return { summary, categories, categoriesVersion, refreshCurrent };
 }

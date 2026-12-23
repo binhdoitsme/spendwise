@@ -23,8 +23,10 @@ import { ArrowLeft } from "lucide-react";
 import { DateTime } from "luxon";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { CreditCashbackSection } from "./components/credit-cashback-section";
+import { CashbackCategoriesCard } from "./components/cashback-categories-card";
+import { CashbackMonthCard } from "./components/cashback-month-card";
 import { MonthPicker } from "./components/month-picker";
+import { useCashback } from "./hooks";
 import { accountDetailLabels } from "./labels";
 
 export interface AccountDetailContentProps {
@@ -57,6 +59,8 @@ export function AccountDetailContent({
   const overlapsMonth = (period: { start: string; end: string }) =>
     DateTime.fromISO(period.start, { zone: "utc" }) <= monthEnd &&
     DateTime.fromISO(period.end, { zone: "utc" }) >= monthStart;
+
+  const cashbackState = useCashback(account.id, month, cashback);
 
   const monthlySpends = summary.monthlySpends.filter((spend) =>
     overlapsMonth(spend.period)
@@ -150,12 +154,16 @@ export function AccountDetailContent({
         </CardContent>
       </Card>
 
-      {account.type === "credit" && cashback && (
-        <CreditCashbackSection
-          accountId={account.id}
-          month={month}
-          initialSummary={cashback}
-        />
+      {account.type === "credit" && cashbackState.summary && (
+        <>
+          <CashbackMonthCard summary={cashbackState.summary} />
+          <CashbackCategoriesCard
+            accountId={account.id}
+            categories={cashbackState.categories}
+            categoriesVersion={cashbackState.categoriesVersion}
+            onChanged={cashbackState.refreshCurrent}
+          />
+        </>
       )}
 
       <Card className="gap-3">
