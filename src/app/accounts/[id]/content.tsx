@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AccountDetailedDto,
 } from "@/modules/accounts/application/dto/dtos.types";
@@ -113,103 +114,117 @@ export function AccountDetailContent({
         </p>
       </div>
 
-      <MonthPicker month={month} onMonthChange={setMonth} />
+      <Tabs defaultValue="report" className="space-y-6">
+        {account.type === "credit" && (
+          <TabsList>
+            <TabsTrigger value="report">{labels.tabOverview}</TabsTrigger>
+            <TabsTrigger value="settings">{labels.tabSettings}</TabsTrigger>
+          </TabsList>
+        )}
 
-      <Card className="gap-3">
-        <CardHeader>
-          <CardTitle>{labels.spendingSummary}</CardTitle>
-        </CardHeader>
-        <Separator />
-        <CardContent className="space-y-4">
-          {monthlySpends.length === 0 && upcomingDues.length === 0 ? (
-            <p className="text-sm text-muted-foreground italic">
-              {labels.noSummary}
-            </p>
-          ) : (
-            <>
-              {monthlySpends.map((spend, index) => (
-                <MonthlyUsage
-                  key={index}
-                  item={spend}
-                  language={language}
-                  orientation="month"
-                />
-              ))}
-              {upcomingDues.length > 0 && (
-                <div className="space-y-2">
-                  <h3 className="text-sm font-semibold">
-                    {labels.upcomingDues}
-                  </h3>
-                  {upcomingDues.map((due, index) => (
-                    <PaymentDueRow
+        <TabsContent value="report" className="space-y-6">
+          <MonthPicker month={month} onMonthChange={setMonth} />
+
+          <Card className="gap-3">
+            <CardHeader>
+              <CardTitle>{labels.spendingSummary}</CardTitle>
+            </CardHeader>
+            <Separator />
+            <CardContent className="space-y-4">
+              {monthlySpends.length === 0 && upcomingDues.length === 0 ? (
+                <p className="text-sm text-muted-foreground italic">
+                  {labels.noSummary}
+                </p>
+              ) : (
+                <>
+                  {monthlySpends.map((spend, index) => (
+                    <MonthlyUsage
                       key={index}
-                      item={due}
+                      item={spend}
                       language={language}
+                      orientation="month"
                     />
                   ))}
-                </div>
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      {account.type === "credit" && cashbackState.summary && (
-        <>
-          <CashbackMonthCard summary={cashbackState.summary} />
-          <CashbackCategoriesCard
-            accountId={account.id}
-            categories={cashbackState.categories}
-            categoriesVersion={cashbackState.categoriesVersion}
-            onChanged={cashbackState.refreshCurrent}
-          />
-        </>
-      )}
-
-      <Card className="gap-3">
-        <CardHeader>
-          <CardTitle>{labels.transactionHistory}</CardTitle>
-        </CardHeader>
-        <Separator />
-        <CardContent className="space-y-4">
-          {groupedByDate.length === 0 ? (
-            <p className="text-sm text-muted-foreground italic">
-              {labels.noTransactions}
-            </p>
-          ) : (
-            groupedByDate.map(([date, records]) => (
-              <div key={date} className="space-y-2">
-                <h3 className="text-sm font-semibold text-muted-foreground">
-                  {DateTime.fromISO(date, { zone: "utc" })
-                    .setLocale(language)
-                    .toLocaleString(DateTime.DATE_MED)}
-                </h3>
-                {records.map((transaction) => (
-                  <div key={transaction.id} className="space-y-2">
-                    <div className="flex justify-between items-center gap-4 text-sm">
-                      <div className="min-w-0">
-                        <p className="font-medium truncate">
-                          {transaction.title}
-                        </p>
-                        <p className="text-muted-foreground">
-                          {transaction.type} · {transaction.status}
-                        </p>
-                      </div>
-                      <span className="font-semibold whitespace-nowrap">
-                        {new Intl.NumberFormat("de-DE", {
-                          style: "currency",
-                          currency: transaction.currency,
-                        }).format(transaction.amount)}
-                      </span>
+                  {upcomingDues.length > 0 && (
+                    <div className="space-y-2">
+                      <h3 className="text-sm font-semibold">
+                        {labels.upcomingDues}
+                      </h3>
+                      {upcomingDues.map((due, index) => (
+                        <PaymentDueRow
+                          key={index}
+                          item={due}
+                          language={language}
+                        />
+                      ))}
                     </div>
-                    <Separator />
-                  </div>
-                ))}
-              </div>
-            ))
+                  )}
+                </>
+              )}
+            </CardContent>
+          </Card>
+
+          {account.type === "credit" && cashbackState.summary && (
+            <CashbackMonthCard summary={cashbackState.summary} />
           )}
-        </CardContent>
-      </Card>
+
+          <Card className="gap-3">
+            <CardHeader>
+              <CardTitle>{labels.transactionHistory}</CardTitle>
+            </CardHeader>
+            <Separator />
+            <CardContent className="space-y-4">
+              {groupedByDate.length === 0 ? (
+                <p className="text-sm text-muted-foreground italic">
+                  {labels.noTransactions}
+                </p>
+              ) : (
+                groupedByDate.map(([date, records]) => (
+                  <div key={date} className="space-y-2">
+                    <h3 className="text-sm font-semibold text-muted-foreground">
+                      {DateTime.fromISO(date, { zone: "utc" })
+                        .setLocale(language)
+                        .toLocaleString(DateTime.DATE_MED)}
+                    </h3>
+                    {records.map((transaction) => (
+                      <div key={transaction.id} className="space-y-2">
+                        <div className="flex justify-between items-center gap-4 text-sm">
+                          <div className="min-w-0">
+                            <p className="font-medium truncate">
+                              {transaction.title}
+                            </p>
+                            <p className="text-muted-foreground">
+                              {transaction.type} · {transaction.status}
+                            </p>
+                          </div>
+                          <span className="font-semibold whitespace-nowrap">
+                            {new Intl.NumberFormat("de-DE", {
+                              style: "currency",
+                              currency: transaction.currency,
+                            }).format(transaction.amount)}
+                          </span>
+                        </div>
+                        <Separator />
+                      </div>
+                    ))}
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {account.type === "credit" && cashbackState.summary && (
+          <TabsContent value="settings" className="space-y-6">
+            <CashbackCategoriesCard
+              accountId={account.id}
+              categories={cashbackState.categories}
+              categoriesVersion={cashbackState.categoriesVersion}
+              onChanged={cashbackState.refreshCurrent}
+            />
+          </TabsContent>
+        )}
+      </Tabs>
     </div>
   );
 }

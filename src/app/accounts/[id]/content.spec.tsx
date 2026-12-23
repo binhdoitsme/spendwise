@@ -1,5 +1,6 @@
 import { I18nProvider } from "@/components/common/i18n";
 import { AccountDetailedDto } from "@/modules/accounts/application/dto/dtos.types";
+import { ReportsApi } from "@/modules/reports/presentation/contracts/reports.api";
 import { AccountTransactionDto } from "@/modules/journals/application/dto/dtos.types";
 import {
   AccountSummaryDto,
@@ -282,10 +283,71 @@ describe("AccountDetailContent", () => {
     expect(container.firstElementChild).toHaveClass("overflow-auto");
   });
 
-  it("renders the cashback section for credit cards when a summary is provided", () => {
+  it("renders the cashback report for credit cards and the settings behind a tab", () => {
     renderContent({ cashback: cashbackSummary });
     expect(screen.getByText("Cashback")).toBeInTheDocument();
+    expect(screen.queryByText("Cashback categories")).toBeNull();
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Settings" }));
     expect(screen.getByText("Cashback categories")).toBeInTheDocument();
+  });
+
+  it("switches between the report and settings tabs", () => {
+    renderContent({ cashback: cashbackSummary });
+    expect(screen.getByRole("tab", { name: "Overview" })).toBeInTheDocument();
+    expect(screen.getByText("Transaction History")).toBeInTheDocument();
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Settings" }));
+    expect(screen.getByText("Cashback categories")).toBeInTheDocument();
+    expect(screen.queryByText("Transaction History")).toBeNull();
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Overview" }));
+    expect(screen.getByText("Transaction History")).toBeInTheDocument();
+    expect(screen.queryByText("Cashback categories")).toBeNull();
+  });
+
+  it("keeps category state across tab switches without refetching", () => {
+    const summarySpy = jest.spyOn(
+      ReportsApi.prototype,
+      "getCashbackMonthSummary"
+    );
+    renderContent({
+      cashback: {
+        month: "2025-12",
+        categories: [
+          { id: "c1", name: "Dining", rateBps: 1000, isDefault: true },
+        ],
+        currencies: [],
+      },
+    });
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Settings" }));
+    const nameInput = () =>
+      screen.getAllByLabelText("Name")[0] as HTMLInputElement;
+    expect(nameInput().value).toBe("Dining");
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Overview" }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Settings" }));
+    expect(nameInput().value).toBe("Dining");
+    expect(summarySpy).not.toHaveBeenCalled();
+    summarySpy.mockRestore();
+  });
+
+  it("shows no tab bar for non-credit accounts", () => {
+    renderContent({
+      account: {
+        id: "acc-2",
+        type: "cash",
+        isActive: true,
+        status: "active",
+        name: "Wallet",
+        displayName: "Wallet",
+        owner: { userId: "u1", firstName: "A", lastName: "B", email: "a@b.com" },
+      } as AccountDetailedDto,
+      transactions,
+    });
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByText("Transaction History")).toBeInTheDocument();
   });
 
   it("does not render cashback for non-credit accounts", () => {

@@ -44,6 +44,8 @@ export interface AccountDetailLabels {
   categoryRemoved: string;
   categorySaveFailed: string;
   summaryLoadFailed: string;
+  tabOverview: string;
+  tabSettings: string;
 }
 
 export const accountDetailLabels: Record<Language, AccountDetailLabels> = {
@@ -93,6 +95,8 @@ export const accountDetailLabels: Record<Language, AccountDetailLabels> = {
     categoryRemoved: "Category removed",
     categorySaveFailed: "Could not save category",
     summaryLoadFailed: "Could not load cashback summary",
+    tabOverview: "Overview",
+    tabSettings: "Settings",
   },
   vi: {
     backToAccounts: "Quay lại tài khoản",
@@ -140,5 +144,7 @@ export const accountDetailLabels: Record<Language, AccountDetailLabels> = {
     categoryRemoved: "Đã xóa danh mục",
     categorySaveFailed: "Không thể lưu danh mục",
     summaryLoadFailed: "Không thể tải hoàn tiền",
+    tabOverview: "Tổng quan",
+    tabSettings: "Cài đặt",
   },
 };
