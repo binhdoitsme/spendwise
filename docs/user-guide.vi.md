@@ -628,8 +628,8 @@ trường được lưu khi rời khỏi ô:
   nguyên **Không giới hạn** (không hạn mức).
 
 Sau đó chọn nút chọn ở cột **Mặc định** của dòng Everyday: danh mục mặc định
-được dùng cho các khoản chi không chọn danh mục nào (dòng đó hiện huy hiệu
-**mặc định**; nút **Không có mặc định** sẽ bỏ chọn). Mỗi lần lưu được xác
+được dùng cho các khoản chi không chọn danh mục nào (phần phân tích của tháng
+gắn huy hiệu **mặc định** cho nó; nút **Không có mặc định** sẽ bỏ chọn). Mỗi lần lưu được xác
 nhận bằng thông báo "Đã lưu danh mục".
 
 ![Danh mục hoàn tiền](user-guide/screenshots/09-card-cashback-02-categories.png)

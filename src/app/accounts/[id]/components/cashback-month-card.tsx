@@ -49,10 +49,10 @@ export function CashbackMonthCard({
   const renderPill = (transaction: CashbackTransactionDto, currency: string) => {
     const type = transaction.type.toUpperCase();
     if (transaction.categoryId !== undefined) {
+      const categoryName = summary.categories.find(
+        (category) => category.id === transaction.categoryId
+      )?.name;
       if (transaction.cashbackAmount > 0) {
-        const categoryName = summary.categories.find(
-          (category) => category.id === transaction.categoryId
-        )?.name;
         return (
           <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-emerald-600/30 bg-emerald-50 px-2 py-0.5 text-xs font-semibold tabular-nums text-emerald-700">
             +{money(transaction.cashbackAmount, currency)}
@@ -67,9 +67,19 @@ export function CashbackMonthCard({
           </span>
         );
       }
+      if (transaction.capped) {
+        return (
+          <span className="inline-flex items-center rounded-full border border-amber-600/30 bg-amber-50 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-amber-700">
+            {labels.cappedPill}
+          </span>
+        );
+      }
+      // A matched expense can earn zero without hitting a cap (a 0% rate);
+      // do not label that as capped.
       return (
-        <span className="inline-flex items-center rounded-full border border-amber-600/30 bg-amber-50 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-amber-700">
-          {labels.cappedPill}
+        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+          {money(transaction.cashbackAmount, currency)}
+          {categoryName && <span className="opacity-80">· {categoryName}</span>}
         </span>
       );
     }

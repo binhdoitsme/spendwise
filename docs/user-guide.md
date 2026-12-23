@@ -683,9 +683,9 @@ category") appears at 0%; every field saves when it loses focus:
   `0.3` and leave **Không giới hạn** ticked (no cap).
 
 Then select the radio in **Mặc định** ("Default") on the Everyday row: the
-card's default is the category used by expenses that name none (the row shows
-the **mặc định** badge; the **Không có mặc định** ("No default") radio clears
-it). Every save is confirmed by the toast "Đã lưu danh mục" ("Category
+card's default is the category used by expenses that name none (the month
+breakdown marks it with the **mặc định** badge; the **Không có mặc định**
+("No default") radio clears it). Every save is confirmed by the toast "Đã lưu danh mục" ("Category
 saved").
 
 ![Cashback categories](user-guide/screenshots/09-card-cashback-02-categories.png)
