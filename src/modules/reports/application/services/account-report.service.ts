@@ -74,6 +74,10 @@ export class ReportServices {
         type: accounts[report.accountId.value].type,
       },
       month: report.period.start!.toFormat("yyyy-MM"),
+      period: {
+        start: report.period.start!.toISODate()!,
+        end: report.period.end!.toISODate()!,
+      },
       spentAmount: report.amount,
       creditLimit: report.limit,
     }));

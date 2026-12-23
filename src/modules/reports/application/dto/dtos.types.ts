@@ -31,6 +31,8 @@ export interface PaymentDue {
 export interface MonthlySpend {
   account: { displayName: string; type: string };
   month: string; // e.g., "2025-05" (YYYY-MM format)
+  /** Statement window (ISO dates) the spend belongs to. */
+  period: { start: string; end: string };
   spentAmount: MoneyAmount;
   creditLimit?: MoneyAmount;
 }

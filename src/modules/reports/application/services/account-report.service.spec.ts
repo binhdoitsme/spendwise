@@ -63,5 +63,11 @@ describe("ReportServices.getMonthlyAccountSummary", () => {
         .reverse()
         .map((month) => month.toFormat("yyyyMM"))
     );
+    // The statement window travels with each spend so the account page can
+    // show the statement(s) overlapping a picked calendar month.
+    expect(summary.monthlySpends[0].period).toEqual({
+      start: months[0].startOf("month").toISODate(),
+      end: months[0].endOf("month").toISODate(),
+    });
   });
 });

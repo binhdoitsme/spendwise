@@ -28,6 +28,7 @@ const summary: AccountSummaryDto = {
     {
       account: { displayName: "Old Visa (**** 1234)", type: "credit" },
       month: "2025-12",
+      period: { start: "2025-12-01", end: "2025-12-31" },
       spentAmount: { amount: 100000, currency: "VND" },
     },
   ],
