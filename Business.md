@@ -13,6 +13,8 @@
 | **Tag**                          | A label used to flexibly group or describe Transactions (e.g., "F&B", "Salary", "Vacation").                                    |
 | **Spending Category**            | A per-journal spending envelope with a monthly limit (e.g., "Food & Drinks"). Spent amounts are tallied from the journal's expense transactions assigned to the category. |
 | **Repayment**                    | A recorded pay-off of a credit/loan statement period. The repayment amount is auto-computed from that statement window's transactions. |
+| **Cashback Category**            | A named cashback rate (in basis points) with an optional monthly cap, owned by a credit Account. At most one category per card is the default. |
+| **Effective Cost**               | For a credit card: `spent − cashback` for one currency and calendar month. |
 | **Approval Status** (planned)    | A workflow for validating Transactions. Statuses: Pending, Approved, Rejected. The data model carries the statuses, but the workflow is not exposed yet — Transactions are auto-approved. |
 | **SaveVault** (planned)          | A separate entity for tracking savings goals, using similar account and tagging structures.                                     |
 | **Saving Goal** (planned)        | A specific target inside SaveVault that a user saves money towards (e.g., "Emergency Fund", "New Laptop").                      |
@@ -64,6 +66,8 @@ Status legend: ✅ built and available in the UI · 🔌 built as a REST API onl
 - ✅ Activate / deactivate Accounts (credit cards past expiration display as expired).
 - ✅ Link your own Accounts into a journal (or create-and-link in one step) and unlink them.
 - ✅ View an Account's detail page: monthly usage, credit-limit utilization, upcoming dues and transaction history.
+- ✅ Manage a credit card's cashback categories and default (rate, optional monthly cap, default radio).
+- ✅ Track a card's monthly spend, cashback and effective cost (with per-category breakdown, cap meters and transaction pills).
 - 🚧 Account balances.
 
 ### Repayment Management
@@ -107,6 +111,7 @@ Status legend: ✅ built and available in the UI · 🔌 built as a REST API onl
 - ✅ Graphs: spending by account and per-account monthly usage (credit-limit utilization included).
 - ✅ View upcoming credit/loan payment dues, with payoff action.
 - ✅ View account-level summaries on the accounts pages (monthly spending, credit-limit utilization).
+- ✅ View a credit card's monthly cashback and effective cost.
 - 🚧 A global dashboard page (currently a placeholder, not linked in navigation).
 - 🚧 View summaries of incomes and net balance.
 - 🚧 View breakdowns by Collaborator.

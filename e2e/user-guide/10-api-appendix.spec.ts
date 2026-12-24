@@ -1,4 +1,4 @@
-// Chapter 9 of docs/user-guide.md — API-only features, executed for truth.
+// Chapter 10 of docs/user-guide.md — API-only features, executed for truth.
 import { expect, test } from "@playwright/test";
 import { DateTime } from "luxon";
 import {
@@ -12,7 +12,7 @@ import {
 const SCRATCH_TITLE = "API Scratch Pad";
 const SCRATCH_RENAMED = "API Scratch Pad (renamed)";
 
-test("Chapter 9: API-only features", async ({ page }) => {
+test("Chapter 10: API-only features", async ({ page }) => {
   const api = page.request;
   let scratchId = "";
   let accountId = "";
@@ -138,11 +138,12 @@ test("Chapter 9: API-only features", async ({ page }) => {
     const body = await response.json();
     expect(body.data.journal.id).toBe(demoJournalId);
     expect(body.data.journalSummary.month).toBe(month);
-    // Server-side summary counts expenses only: 1,200,000 + 250,000.
-    expect(body.data.journalSummary.totalSpent).toBe(1450000);
+    // Server-side summary counts expenses only: 1,200,000 + 250,000 (chapters
+    // 4-5) + 200,000 + 100,000 (chapter 9).
+    expect(body.data.journalSummary.totalSpent).toBe(1750000);
     expect(body.data.journalSummary.currency).toBe(JOURNAL_CURRENCY);
     expect(body.data.journalSummary.spendingTags).toEqual(
-      expect.arrayContaining([{ name: "Food-drink", amount: 1450000 }])
+      expect.arrayContaining([{ name: "Food-drink", amount: 1750000 }])
     );
     expect(Array.isArray(body.data.accountSummary.upcomingDues)).toBe(true);
   });

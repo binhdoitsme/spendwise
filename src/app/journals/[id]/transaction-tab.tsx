@@ -148,12 +148,23 @@ export function TransactionTabV2({
 
   const selectableAccounts =
     journal?.accounts
-      .map(({ ownerId, displayName, accountId, status }) => ({
-        name: displayName,
-        accountId,
-        status,
-        ownerId,
-      }))
+      .map(
+        ({
+          ownerId,
+          displayName,
+          accountId,
+          status,
+          type,
+          cashbackCategories,
+        }) => ({
+          name: displayName,
+          accountId,
+          status,
+          ownerId,
+          type,
+          cashbackCategories: cashbackCategories ?? [],
+        })
+      )
       .reduce(
         (prev, next) => ({
           ...prev,
@@ -662,6 +673,7 @@ export function TransactionTabV2({
               dialogType={dialogType}
               labels={labels}
               language={language}
+              currency={journal.currency}
               currentUserId={authContext.user?.id}
               selectableAccounts={selectableAccounts}
               colorizedTags={colorizedTags ?? []}

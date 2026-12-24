@@ -20,15 +20,23 @@ async function AccountDetailData({
   if (!account) {
     notFound();
   }
-  const [summary, transactions] = await Promise.all([
+  const [summary, transactions, cashback] = await Promise.all([
     provideReportServices().getMonthlyAccountSummary({ accountId: id }),
     provideJournalServices().getTransactionsByAccount(userId, id),
+    // Only credit cards have cashback categories and a cashback summary.
+    account.type === "credit"
+      ? provideReportServices().getCashbackMonthSummary({
+          accountId: id,
+          userId,
+        })
+      : Promise.resolve(undefined),
   ]);
   return (
     <AccountDetailContent
       account={account}
       summary={summary}
       transactions={transactions}
+      cashback={cashback}
     />
   );
 }

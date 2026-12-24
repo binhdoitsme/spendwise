@@ -12,6 +12,7 @@ export class DrizzleReportAccountResolver implements AccountResolver {
       id,
       displayName: account.getDisplayName(),
       type: account.type,
+      userId: account.userId.value,
     };
   }
 
@@ -21,6 +22,7 @@ export class DrizzleReportAccountResolver implements AccountResolver {
       id: account.id,
       displayName: account.getDisplayName(),
       type: account.type,
+      userId: account.userId.value,
     }));
   }
 }

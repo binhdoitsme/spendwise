@@ -19,6 +19,7 @@ export const transactionFormSchema = z.object({
   paidBy: z.string().nonempty("Paid by is required"),
   notes: z.string().optional(),
   categoryId: z.string().optional(),
+  cashbackCategoryId: z.string().optional(),
 });
 
 export type TransactionFormSchema = z.infer<typeof transactionFormSchema>;

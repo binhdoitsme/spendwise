@@ -34,4 +34,12 @@ export const journalErrors = {
     code: "TX-008",
     message: "You can only link your own accounts",
   },
+  cashbackAccountNotCredit: {
+    code: "TX-009",
+    message: "Cashback categories are only available for credit accounts",
+  } as ApplicationError,
+  cashbackCategoryNotFound: {
+    code: "TX-010",
+    message: "Cashback category does not belong to the selected account",
+  } as ApplicationError,
 } as const;

@@ -4,6 +4,7 @@ import {
   char,
   date,
   foreignKey,
+  index,
   numeric,
   pgSchema,
   primaryKey,
@@ -12,7 +13,10 @@ import {
   unique,
   varchar
 } from "drizzle-orm/pg-core";
-import { accounts } from "@/modules/accounts/infrastructure/db/schemas";
+import {
+  accounts,
+  cashbackCategories,
+} from "@/modules/accounts/infrastructure/db/schemas";
 
 const baseSchema = pgSchema(process.env.BASE_SCHEMA ?? "spendwise");
 
@@ -89,20 +93,32 @@ export const transactionStatusEnum = baseSchema.enum("transaction_status", [
   "AUTO_APPROVED",
 ]);
 
-export const transactions = baseSchema.table("transactions", {
-  id: text("id").primaryKey(),
-  journalId: text("journal_id").notNull(),
-  title: varchar("title", { length: 200 }).notNull(),
-  amount: numeric("amount", { mode: "number" }).notNull(),
-  date: date("date", { mode: "date" }).notNull(),
-  account: text("account").notNull(),
-  type: transactionTypeEnum("type").notNull(),
-  paidBy: varchar("paid_by", { length: 255 }).notNull(),
-  tags: varchar("tags").array(),
-  status: transactionStatusEnum("status").notNull(),
-  notes: text("notes"),
-  categoryId: text("category_id"),
-});
+export const transactions = baseSchema.table(
+  "transactions",
+  {
+    id: text("id").primaryKey(),
+    journalId: text("journal_id").notNull(),
+    title: varchar("title", { length: 200 }).notNull(),
+    amount: numeric("amount", { mode: "number" }).notNull(),
+    date: date("date", { mode: "date" }).notNull(),
+    account: text("account").notNull(),
+    type: transactionTypeEnum("type").notNull(),
+    paidBy: varchar("paid_by", { length: 255 }).notNull(),
+    tags: varchar("tags").array(),
+    status: transactionStatusEnum("status").notNull(),
+    notes: text("notes"),
+    categoryId: text("category_id"),
+    cashbackCategoryId: text("cashback_category_id"),
+  },
+  (table) => [
+    foreignKey({
+      name: "transactions_cashback_category_id_fk",
+      columns: [table.cashbackCategoryId],
+      foreignColumns: [cashbackCategories.id],
+    }).onDelete("set null"),
+    index("transactions_account_date_idx").on(table.account, table.date),
+  ],
+);
 
 export const repayments = baseSchema.table(
   "repayments",

@@ -110,6 +110,7 @@ export class DrizzleTransactionRepository implements TransactionRepository {
           paidBy: schema.paidBy,
           tags: schema.tags,
           categoryId: schema.categoryId,
+          cashbackCategoryId: schema.cashbackCategoryId,
         },
       });
   }

@@ -31,6 +31,8 @@ export interface PaymentDue {
 export interface MonthlySpend {
   account: { displayName: string; type: string };
   month: string; // e.g., "2025-05" (YYYY-MM format)
+  /** Statement window (ISO dates) the spend belongs to. */
+  period: { start: string; end: string };
   spentAmount: MoneyAmount;
   creditLimit?: MoneyAmount;
 }
@@ -53,4 +55,51 @@ export interface JournalSummaryDto {
   spendingTags: { name: string; amount: number }[];
   accounts: AccountSpentDto[];
   currency: string;
+}
+
+export interface CashbackMonthQueryInput {
+  accountId: string;
+  month?: string; // yyyy-MM format, defaults to the current UTC month
+}
+
+export interface CashbackCategoryDto {
+  id: string;
+  name: string;
+  rateBps: number;
+  capPerMonth?: number;
+  isDefault: boolean;
+}
+
+export interface CashbackCategoryTotalDto {
+  categoryId: string;
+  earned: number;
+  capped: boolean;
+}
+
+export interface CashbackTransactionDto {
+  id: string;
+  title: string;
+  date: string; // ISO date
+  amount: number;
+  type: string;
+  cashbackAmount: number;
+  categoryId?: string;
+  rateBps?: number;
+  fromDefault: boolean;
+  capped: boolean;
+}
+
+export interface CashbackCurrencySummaryDto {
+  currency: string;
+  spent: number;
+  cashback: number;
+  effective: number;
+  perCategory: CashbackCategoryTotalDto[];
+  transactions: CashbackTransactionDto[];
+}
+
+export interface CashbackMonthSummaryDto {
+  month: string;
+  categories: CashbackCategoryDto[];
+  currencies: CashbackCurrencySummaryDto[];
 }

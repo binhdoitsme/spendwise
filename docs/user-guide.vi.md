@@ -27,6 +27,7 @@ Ba lưu ý trước khi bắt đầu:
 6. [Thanh toán các khoản đến hạn](#6-thanh-toán-các-khoản-đến-hạn)
 7. [Chia sẻ sổ chi tiêu](#7-chia-sẻ-sổ-chi-tiêu)
 8. [Xem tổng quan của bạn](#8-xem-tổng-quan-của-bạn)
+9. [Theo dõi hoàn tiền thẻ tín dụng](#9-theo-dõi-hoàn-tiền-thẻ-tín-dụng)
 
 ## 1. Bắt đầu
 
@@ -588,7 +589,103 @@ tiêu** giờ hiển thị một dòng sử dụng cho mỗi kỳ sao kê:
 
 **Các khoản sắp đến hạn** liệt kê kỳ đang mở (**Kỳ hiện tại**, đến hạn 29
 tháng 1) và kỳ sao kê bạn đã thanh toán ở chương 6, với nút **Đã thanh toán**
-bị vô hiệu hóa. **Lịch sử giao dịch** liệt kê các giao dịch của thẻ — **Team
-dinner & karaoke** và **November groceries** — kèm ngày, loại và số tiền.
+bị vô hiệu hóa. **Lịch sử giao dịch** liệt kê giao dịch của tháng đang chọn
+kèm ngày, loại và số tiền: **Team dinner & karaoke** trong tháng 12. Bộ chọn
+tháng ở đầu trang cũng điều khiển danh sách này: lùi một tháng để thấy
+**November groceries**.
 
 ![Chi tiết thẻ tín dụng sau khi có giao dịch](user-guide/screenshots/08-reporting-04-credit-detail-updated.png)
+
+## 9. Theo dõi hoàn tiền thẻ tín dụng
+
+Thẻ tín dụng có thể hoàn tiền cho các khoản chi. Mỗi thẻ có *danh mục hoàn
+tiền* riêng: một tỷ lệ hoàn tiền kèm hạn mức tháng tùy chọn, và tối đa một
+danh mục được đánh dấu là mặc định của thẻ. Khoản chi trên thẻ được hoàn theo
+danh mục mà nó chọn, hoặc theo danh mục mặc định hiện tại của thẻ khi nó không
+chọn danh mục nào; thẻ không có mặc định sẽ không hoàn tiền cho các khoản
+không chọn danh mục, và thu nhập không bao giờ được hoàn tiền. Trang chi tiết
+của thẻ tổng hợp cho một tháng dương lịch: chi tiêu trên thẻ, hoàn tiền nhận
+được và chi phí thực tế (chi tiêu trừ hoàn tiền), kèm phân tích theo từng danh
+mục. Trong tab **Tổng quan**, bộ chọn tháng ở đầu trang quyết định tháng cho
+mọi thẻ: tóm tắt sao kê, số hoàn tiền và lịch sử giao dịch.
+
+### 1. Mở mục hoàn tiền của thẻ tín dụng
+
+Mở **Tài khoản tiêu dùng** và bấm **Techcombank Visa (**** 5678)**. Trang có
+hai tab: **Tổng quan**, phần báo cáo của tháng, và **Cài đặt**, nơi quản
+lý danh mục hoàn tiền của thẻ. Trong tab **Tổng quan**, dưới **Tổng quan chi
+tiêu**, thẻ **Hoàn tiền** tóm tắt tháng đang chọn. Khi chưa có danh mục nào,
+tháng chỉ có khoản ăn tối sẵn có: **Chi tiêu trên thẻ** `1.200.000 ₫`,
+**Hoàn tiền nhận được** `−0 ₫`, **Chi phí thực tế** `1.200.000 ₫`, và khoản ăn
+tối mang nhãn **không hoàn tiền**.
+
+![Mục hoàn tiền](user-guide/screenshots/09-card-cashback-01-cashback-section.png)
+
+### 2. Thêm danh mục hoàn tiền
+
+Mở tab **Cài đặt** và bấm **Thêm danh mục**. Một dòng tên **Danh mục
+mới** xuất hiện ở mức 0%. Mọi trường vẫn là bản nháp cho đến khi bấm **Lưu
+thay đổi**:
+
+- **Dining**: đặt **Tên** là `Dining`, **Tỷ lệ** là `10`, bỏ tick **Không
+  giới hạn** và đặt **Hạn mức tháng** là `20000`.
+- **Everyday**: thêm danh mục thứ hai, đặt tên `Everyday`, tỷ lệ `0.3` và để
+  nguyên **Không giới hạn** (không hạn mức).
+
+Sau đó chọn nút chọn ở cột **Mặc định** của dòng Everyday: danh mục mặc định
+được dùng cho các khoản chi không chọn danh mục nào (phần phân tích của tháng
+gắn huy hiệu **mặc định** cho nó; nút **Không có mặc định** sẽ bỏ chọn). Nút
+**×** của mỗi dòng xóa dòng đó khỏi bản nháp ngay lập tức, không có hộp thoại
+xác nhận, và **Hoàn tác thay đổi** khôi phục danh sách đã lưu. Các dòng thêm,
+sửa hay xóa đều là bản nháp cho đến khi bấm **Lưu thay đổi** để lưu toàn bộ
+danh sách cùng lúc; thông báo "Đã lưu danh mục" xác nhận. Các thay đổi chưa
+lưu sẽ bị bỏ nếu bạn rời tab **Cài đặt** mà không lưu.
+
+![Danh mục hoàn tiền](user-guide/screenshots/09-card-cashback-02-categories.png)
+
+### 3. Ghi khoản chi với danh mục hoàn tiền
+
+Mở **Weekend Getaways** từ **Sổ chi tiêu** và bấm **Tạo giao dịch mới**.
+Ghi `Lunch with clients`, `200000`, trên **Techcombank Visa (**** 5678)** và
+dùng lại nhãn **Food-drink**. Khi đã chọn tài khoản tín dụng, biểu mẫu hiện
+**Danh mục hoàn tiền**, chọn sẵn danh mục mặc định của thẻ. Chọn **Dining ·
+10%** và dòng ước tính hiện `≈ +20.000 ₫ hoàn tiền · Dining 10%`. Bấm **Lưu
+giao dịch**; thông báo "Tạo giao dịch thành công!" xác nhận.
+
+![Danh mục hoàn tiền trong biểu mẫu giao dịch](user-guide/screenshots/09-card-cashback-03-transaction-dialog.png)
+
+### 4. Đọc hoàn tiền và chi phí thực tế của tháng
+
+Mở lại thẻ từ **Tài khoản tiêu dùng**. Thẻ **Hoàn tiền** giờ hiển thị **Chi
+tiêu trên thẻ** `1.400.000 ₫`, **Hoàn tiền nhận được** `−23.600 ₫` và **Chi
+phí thực tế** `1.376.400 ₫`: 3.600 ₫ từ khoản ăn tối (1.200.000 ₫ ở Everyday
+0.3%) cộng 20.000 ₫ từ khoản ăn trưa (200.000 ₫ ở Dining 10%). Dưới **Hoàn
+tiền theo danh mục tháng này**, Dining hiện `20.000 ₫` với nhãn thanh
+`trên hạn mức 20.000 ₫` và Everyday hiện `3.600 ₫` kèm huy hiệu **mặc định**.
+Mỗi dòng giao dịch mang nhãn hoàn tiền của nó: `+20.000 ₫ · Dining` cho khoản
+ăn trưa và `+3.600 ₫ · Everyday (mặc định)` cho khoản ăn tối.
+
+![Hoàn tiền và chi phí thực tế của tháng](user-guide/screenshots/09-card-cashback-04-month-summary.png)
+
+### 5. Xem một danh mục chạm hạn mức tháng
+
+Trong sổ ghi thêm một khoản chi trên thẻ: `Coffee beans bulk`, `100000`,
+trên **Techcombank Visa (**** 5678)**, danh mục hoàn tiền **Dining · 10%**,
+nhãn **Food-drink**. Dining đã nhận đủ hạn mức `20.000 ₫` từ khoản ăn trưa nên
+khoản này không được hoàn tiền. Trở lại trang thẻ: **Chi tiêu trên thẻ** là
+`1.500.000 ₫`, **Hoàn tiền nhận được** giữ nguyên `−23.600 ₫` và **Chi phí
+thực tế** là `1.476.400 ₫`. Thanh của Dining chuyển màu vàng và hiện **đã đạt
+hạn mức**, còn dòng mới hiện nhãn vàng **hết hạn mức** thay cho số tiền.
+
+![Đã chạm hạn mức](user-guide/screenshots/09-card-cashback-05-cap-reached.png)
+
+### 6. Chuyển sang tháng khác
+
+Hai nút ‹ và › trong bộ chọn tháng ở đầu trang chuyển từng tháng một
+(**Tháng trước** / **Tháng sau**) và cập nhật mọi thẻ. Lùi về tháng 11: **Chi tiêu trên thẻ** `2.300.000 ₫`, **Hoàn
+tiền nhận được** `−6.900 ₫`, **Chi phí thực tế** `2.293.100 ₫` — khoản thực
+phẩm được hoàn từ danh mục mặc định Everyday (2.300.000 × 0.3%). Phần phân
+tích theo danh mục vẫn hiển thị: Dining `0 ₫` và Everyday `6.900 ₫` kèm huy
+hiệu **mặc định**.
+
+![Tháng trước](user-guide/screenshots/09-card-cashback-06-previous-month.png)

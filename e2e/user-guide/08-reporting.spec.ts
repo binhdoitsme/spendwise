@@ -99,8 +99,15 @@ test("Chapter 8: Read your summaries", async ({ page }) => {
     await expect(
       page.getByRole("button", { name: "Đã thanh toán" })
     ).toBeVisible();
-    // The transaction history lists the card's transactions.
+    // The transaction history follows the picked month.
     await expect(page.getByText("Lịch sử giao dịch")).toBeVisible();
+    await expect(
+      page.getByText("Team dinner & karaoke").first()
+    ).toBeVisible();
+    await expect(page.getByText("November groceries")).toHaveCount(0);
+    await page.getByRole("button", { name: "Tháng trước" }).click();
+    await expect(page.getByText("November groceries").first()).toBeVisible();
+    await page.getByRole("button", { name: "Tháng sau" }).click();
     await expect(
       page.getByText("Team dinner & karaoke").first()
     ).toBeVisible();

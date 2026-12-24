@@ -1,12 +1,20 @@
-import { AccountId, UserId } from "@/modules/shared/domain/identifiers";
+import {
+  AccountId,
+  CashbackCategoryId,
+  UserId,
+} from "@/modules/shared/domain/identifiers";
+import { sql } from "drizzle-orm";
 import {
   boolean,
   date,
+  index,
   integer,
+  numeric,
   pgSchema,
   real,
   text,
-  timestamp
+  timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { DateTime } from "luxon";
 import {
@@ -16,6 +24,7 @@ import {
   DebitAccountData,
   LoanAccountData,
 } from "../../domain/account";
+import { CashbackCategory } from "../../domain/cashback-category";
 
 const baseSchema = pgSchema(process.env.BASE_SCHEMA ?? "spendwise");
 
@@ -46,6 +55,33 @@ export const accounts = baseSchema.table("accounts", {
   createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
 });
+
+export const cashbackCategories = baseSchema.table(
+  "cashback_categories",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    rateBps: integer("rate_bps").notNull(),
+    capPerMonth: numeric("cap_per_month", { mode: "number" }),
+    isDefault: boolean("is_default").notNull().default(false),
+    position: integer("position").notNull().default(0),
+    createdAt: timestamp("created_at", { mode: "date" })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("cashback_categories_account_id_idx").on(table.accountId),
+    uniqueIndex("cashback_categories_one_default_per_account_idx")
+      .on(table.accountId)
+      .where(sql`${table.isDefault} = true`),
+  ]
+);
 
 export function mapAccountToDomain(row: typeof accounts.$inferSelect) {
   switch (row.type) {
@@ -176,4 +212,36 @@ export function mapAccountFromDomain(
     default:
       throw new Error(`Unsupported account type: ${account.type}`);
   }
+}
+
+export function mapCashbackCategoryToDomain(
+  row: typeof cashbackCategories.$inferSelect
+): CashbackCategory {
+  return CashbackCategory.restore({
+    id: new CashbackCategoryId(row.id),
+    accountId: new AccountId(row.accountId),
+    name: row.name,
+    rateBps: row.rateBps,
+    capPerMonth: row.capPerMonth ?? undefined,
+    isDefault: row.isDefault,
+    position: row.position,
+    createdAt: DateTime.fromJSDate(row.createdAt, { zone: "utc" }),
+    updatedAt: DateTime.fromJSDate(row.updatedAt, { zone: "utc" }),
+  });
+}
+
+export function mapCashbackCategoryFromDomain(
+  category: CashbackCategory
+): typeof cashbackCategories.$inferInsert {
+  return {
+    id: category.id.value,
+    accountId: category.accountId.value,
+    name: category.name,
+    rateBps: category.rateBps,
+    capPerMonth: category.capPerMonth ?? null,
+    isDefault: category.isDefault,
+    position: category.position,
+    createdAt: category.createdAt.toJSDate(),
+    updatedAt: category.updatedAt.toJSDate(),
+  };
 }
