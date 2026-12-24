@@ -25,6 +25,10 @@ export const cashbackErrors = {
     code: "ACC-009",
     message: "Duplicate cashback category id",
   } as ApplicationError,
+  invalidCashbackCategoryInput: {
+    code: "ACC-010",
+    message: "Cashback category list is invalid",
+  } as ApplicationError,
 } as const;
 
 export const accountErrors = {

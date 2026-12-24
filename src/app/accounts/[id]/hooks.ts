@@ -10,7 +10,6 @@ import { accountDetailLabels } from "./labels";
 export interface UseCashbackResult {
   summary?: CashbackMonthSummaryDto;
   categories: CashbackCategoryDto[];
-  categoriesVersion: number;
   isLoading: boolean;
   refreshCurrent: () => Promise<void>;
 }
@@ -38,14 +37,11 @@ export function useCashback(
       accountId,
     }))
   );
-  // Bumped on every refetch so the editable rows remount and drop stale drafts.
-  const [categoriesVersion, setCategoriesVersion] = useState(0);
   // The newest requested month; responses for anything older are dropped.
   const latestRequest = useRef(month);
 
   const applyCategories = useCallback((next: CashbackCategoryDto[]) => {
     setCategories(next);
-    setCategoriesVersion((version) => version + 1);
   }, []);
 
   const applySummary = useCallback(
@@ -120,7 +116,6 @@ export function useCashback(
   return {
     summary,
     categories,
-    categoriesVersion,
     isLoading,
     refreshCurrent,
   };

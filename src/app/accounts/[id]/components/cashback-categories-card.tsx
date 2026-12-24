@@ -9,14 +9,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -83,26 +75,37 @@ export function CashbackCategoriesCard({
   const labels = accountDetailLabels[language];
   const api = useMemo(() => new AccountApi(), []);
   const nextKey = useRef(0);
-  const [draft, setDraft] = useState<DraftCategory[]>(() =>
-    toDraft(categories)
+  // While the card stays mounted, background category/month refreshes must not
+  // overwrite an in-progress draft. Leaving the Settings tab unmounts it, so
+  // returning starts again from the latest categories prop.
+  const [baselineOverride, setBaselineOverride] =
+    useState<DraftCategory[] | null>(null);
+  const [draftOverride, setDraftOverride] = useState<DraftCategory[] | null>(
+    null
   );
-  const [baseline, setBaseline] = useState<DraftCategory[]>(() =>
-    toDraft(categories)
-  );
-  const [pendingRemoveKey, setPendingRemoveKey] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
+  const baseline = useMemo(
+    () => baselineOverride ?? toDraft(categories),
+    [baselineOverride, categories]
+  );
+  const draft = draftOverride ?? baseline;
   const isDirty = draftSignature(draft) !== draftSignature(baseline);
 
+  const updateDraft = (
+    updater: (rows: DraftCategory[]) => DraftCategory[]
+  ) => {
+    setDraftOverride((rows) => updater(rows ?? baseline));
+  };
+
   const updateRow = (key: string, patch: Partial<DraftCategory>) => {
-    setDraft((rows) =>
+    updateDraft((rows) =>
       rows.map((row) => (row.key === key ? { ...row, ...patch } : row))
     );
   };
 
   const addCategory = () => {
     nextKey.current += 1;
-    setDraft((rows) => [
+    updateDraft((rows) => [
       ...rows,
       {
         key: `new-${nextKey.current}`,
@@ -115,32 +118,52 @@ export function CashbackCategoriesCard({
     ]);
   };
 
-  const removeCategory = () => {
-    setDraft((rows) => rows.filter((row) => row.key !== pendingRemoveKey));
-    setPendingRemoveKey(null);
+  const removeCategory = (key: string) => {
+    updateDraft((rows) => rows.filter((row) => row.key !== key));
+  };
+
+  const rollbackChanges = () => {
+    setDraftOverride(null);
   };
 
   const selectDefault = (key: string | null) => {
-    setDraft((rows) =>
+    updateDraft((rows) =>
       rows.map((row) => ({ ...row, isDefault: row.key === key }))
     );
   };
 
   const saveChanges = async () => {
     if (!isDirty || saving) return;
-    const payload: CashbackCategorySaveItemInput[] = draft.map((row) => ({
-      ...(row.id !== undefined ? { id: row.id } : {}),
-      name: row.name,
-      rateBps: Math.round(Number(row.rate) * 100),
-      capPerMonth: row.capEnabled ? Number(row.cap) : null,
-      isDefault: row.isDefault,
-    }));
+    const payload: CashbackCategorySaveItemInput[] = [];
+    for (const row of draft) {
+      const rate = Number(row.rate);
+      if (row.rate.trim() === "" || !Number.isFinite(rate)) {
+        toast.error(labels.categorySaveFailed);
+        return;
+      }
+      let capPerMonth: number | null = null;
+      if (row.capEnabled) {
+        const cap = Number(row.cap);
+        if (row.cap.trim() === "" || !Number.isFinite(cap)) {
+          toast.error(labels.categorySaveFailed);
+          return;
+        }
+        capPerMonth = cap;
+      }
+      payload.push({
+        ...(row.id !== undefined ? { id: row.id } : {}),
+        name: row.name,
+        rateBps: Math.round(rate * 100),
+        capPerMonth,
+        isDefault: row.isDefault,
+      });
+    }
     setSaving(true);
     try {
       const saved = await api.saveCashbackCategories(accountId, payload);
       const savedDraft = toDraft(saved);
-      setDraft(savedDraft);
-      setBaseline(savedDraft);
+      setBaselineOverride(savedDraft);
+      setDraftOverride(null);
       toast.success(labels.categorySaved);
       await onChanged();
     } catch {
@@ -151,7 +174,6 @@ export function CashbackCategoriesCard({
   };
 
   const defaultCategory = draft.find((row) => row.isDefault);
-  const pendingRemove = draft.find((row) => row.key === pendingRemoveKey);
 
   return (
     <Card className="gap-3">
@@ -190,7 +212,8 @@ export function CashbackCategoriesCard({
               onSelectDefault={() => {
                 if (!category.isDefault) selectDefault(category.key);
               }}
-              onRemove={() => setPendingRemoveKey(category.key)}
+              onRemove={() => removeCategory(category.key)}
+              disabled={saving}
             />
           ))}
         </div>
@@ -203,6 +226,7 @@ export function CashbackCategoriesCard({
               name="card-default"
               className="size-4 accent-emerald-600"
               checked={!defaultCategory}
+              disabled={saving}
               onChange={() => {
                 if (defaultCategory) selectDefault(null);
               }}
@@ -215,7 +239,14 @@ export function CashbackCategoriesCard({
         </div>
 
         <Separator />
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
+          <Button
+            variant="outline"
+            onClick={rollbackChanges}
+            disabled={!isDirty || saving}
+          >
+            {labels.rollbackChanges}
+          </Button>
           <Button
             onClick={() => void saveChanges()}
             disabled={!isDirty || saving}
@@ -224,33 +255,6 @@ export function CashbackCategoriesCard({
           </Button>
         </div>
       </CardContent>
-
-      <Dialog
-        open={pendingRemove !== undefined}
-        onOpenChange={(open) => {
-          if (!open) setPendingRemoveKey(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{labels.removeConfirmTitle}</DialogTitle>
-            <DialogDescription>
-              {labels.removeConfirmDescription}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setPendingRemoveKey(null)}
-            >
-              {labels.cancel}
-            </Button>
-            <Button variant="destructive" onClick={removeCategory}>
-              {labels.confirmRemove}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </Card>
   );
 }
@@ -261,6 +265,7 @@ interface CategoryRowProps {
   onChange: (patch: Partial<DraftCategory>) => void;
   onSelectDefault: () => void;
   onRemove: () => void;
+  disabled: boolean;
 }
 
 function CategoryRow({
@@ -269,6 +274,7 @@ function CategoryRow({
   onChange,
   onSelectDefault,
   onRemove,
+  disabled,
 }: CategoryRowProps) {
   const onEnterBlur = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
@@ -289,6 +295,7 @@ function CategoryRow({
           name="card-default"
           className="size-4 accent-emerald-600"
           checked={category.isDefault}
+          disabled={disabled}
           onChange={onSelectDefault}
         />
         <span className="md:sr-only">{labels.defaultColumn}</span>
@@ -296,6 +303,7 @@ function CategoryRow({
 
       <Input
         value={category.name}
+        disabled={disabled}
         onChange={(event) => onChange({ name: event.target.value })}
         onKeyDown={onEnterBlur}
         aria-label={labels.nameColumn}
@@ -307,6 +315,7 @@ function CategoryRow({
           min={0}
           step={0.1}
           value={category.rate}
+          disabled={disabled}
           onChange={(event) => onChange({ rate: event.target.value })}
           onKeyDown={onEnterBlur}
           className="w-20 tabular-nums"
@@ -320,7 +329,7 @@ function CategoryRow({
           type="number"
           min={0}
           value={category.cap}
-          disabled={!category.capEnabled}
+          disabled={disabled || !category.capEnabled}
           onChange={(event) => onChange({ cap: event.target.value })}
           onKeyDown={onEnterBlur}
           className="w-32 tabular-nums"
@@ -331,6 +340,7 @@ function CategoryRow({
           <Checkbox
             id={`no-cap-${category.key}`}
             checked={!category.capEnabled}
+            disabled={disabled}
             onCheckedChange={(checked) => {
               if (checked === true) {
                 onChange({ capEnabled: false });
@@ -356,6 +366,7 @@ function CategoryRow({
         size="icon"
         className="size-8 justify-self-end"
         aria-label={labels.removeCategory}
+        disabled={disabled}
         onClick={onRemove}
       >
         <X />

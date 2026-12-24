@@ -1,5 +1,6 @@
 import { Account } from "../../domain/account";
 import { CashbackCategory } from "../../domain/cashback-category";
+import { CashbackCategorySaveInput } from "../dto/dtos.types";
 import {
   AccountRepository,
   CashbackCategoryRepository,
@@ -511,6 +512,26 @@ describe("CashbackCategoryService", () => {
           ownerId.value
         )
       ).rejects.toMatchObject({ code: "ACC-004" });
+      expect(categoryRepository.replaceAll).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      null,
+      {},
+      { categories: null },
+      { categories: [null] },
+      { categories: [{ name: "Dining", rateBps: "100" }] },
+      { categories: [{ name: "Dining", rateBps: 100, isDefault: "yes" }] },
+    ])("rejects malformed input %p with ACC-010 without replacing", async (input) => {
+      const { service, categoryRepository } = buildService();
+
+      await expect(
+        service.saveAll(
+          accountId.value,
+          input as unknown as CashbackCategorySaveInput,
+          ownerId.value
+        )
+      ).rejects.toMatchObject({ code: "ACC-010" });
       expect(categoryRepository.replaceAll).not.toHaveBeenCalled();
     });
 

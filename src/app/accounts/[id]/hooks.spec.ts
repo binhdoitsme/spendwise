@@ -185,7 +185,6 @@ describe("useCashback refreshCurrent", () => {
     categoriesSpy.mockResolvedValueOnce([category]);
     summarySpy.mockResolvedValueOnce(updatedSummary);
     const { result } = renderCashback("2026-12");
-    const initialVersion = result.current.categoriesVersion;
 
     await act(async () => {
       await result.current.refreshCurrent();
@@ -198,7 +197,6 @@ describe("useCashback refreshCurrent", () => {
     });
     expect(result.current.summary).toEqual(updatedSummary);
     expect(result.current.categories).toEqual([category]);
-    expect(result.current.categoriesVersion).toBeGreaterThan(initialVersion);
   });
 
   it("toasts when the refresh fails", async () => {

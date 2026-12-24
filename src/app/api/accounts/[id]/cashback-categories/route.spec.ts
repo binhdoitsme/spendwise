@@ -154,6 +154,23 @@ describe("PUT /api/accounts/[id]/cashback-categories", () => {
     expect(invalidateJournalCache).not.toHaveBeenCalled();
   });
 
+  it("returns 400 and does not invalidate for malformed input", async () => {
+    saveAll.mockRejectedValue({
+      code: "ACC-010",
+      message: "Cashback category list is invalid",
+    });
+    const res = await PUT(
+      req("PUT", { categories: null }, "user-1"),
+      ctx("account-1")
+    );
+    expect(res.status).toBe(400);
+    expect(invalidateJournalCache).not.toHaveBeenCalled();
+    expect(await res.json()).toMatchObject({
+      statusCode: 400,
+      error: "Bad Request",
+    });
+  });
+
   it("returns 400 and does not invalidate when multiple defaults are sent", async () => {
     saveAll.mockRejectedValue({
       code: "ACC-008",

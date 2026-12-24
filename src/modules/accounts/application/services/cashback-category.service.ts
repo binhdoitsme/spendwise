@@ -101,6 +101,7 @@ export class CashbackCategoryService {
     userId: string
   ): Promise<CashbackCategoryDto[]> {
     const account = await this.getOwnCreditAccount(accountId, userId);
+    this.validateSaveInput(input);
     const existing = await this.categoryRepository.findByAccount(account.id);
     const existingById = new Map(
       existing.map((category) => [category.id.value, category])
@@ -168,6 +169,27 @@ export class CashbackCategoryService {
       .map((category) => category.id);
     await this.categoryRepository.replaceAll(account.id, desired, removedIds);
     return desired.map(mapCashbackCategoryToDto);
+  }
+
+  private validateSaveInput(input: CashbackCategorySaveInput): void {
+    if (!input || !Array.isArray(input.categories)) {
+      throw accountErrors.invalidCashbackCategoryInput;
+    }
+    for (const item of input.categories) {
+      if (
+        !item ||
+        typeof item !== "object" ||
+        typeof item.name !== "string" ||
+        typeof item.rateBps !== "number" ||
+        (item.id !== undefined && typeof item.id !== "string") ||
+        (item.capPerMonth !== undefined &&
+          item.capPerMonth !== null &&
+          typeof item.capPerMonth !== "number") ||
+        (item.isDefault !== undefined && typeof item.isDefault !== "boolean")
+      ) {
+        throw accountErrors.invalidCashbackCategoryInput;
+      }
+    }
   }
 
   private async getOwnCreditAccount(

@@ -36,13 +36,9 @@ export interface AccountDetailLabels {
   categoriesDescription: string;
   noCap: string;
   removeCategory: string;
-  removeConfirmTitle: string;
-  removeConfirmDescription: string;
-  confirmRemove: string;
-  cancel: string;
   categorySaved: string;
-  categoryRemoved: string;
   categorySaveFailed: string;
+  rollbackChanges: string;
   saveChanges: string;
   summaryLoadFailed: string;
   tabOverview: string;
@@ -87,14 +83,9 @@ export const accountDetailLabels: Record<Language, AccountDetailLabels> = {
       "This card's own categories, offered when recording a transaction on it. Rate applies per calendar month; caps optional. One category can be the card's default.",
     noCap: "No cap",
     removeCategory: "Remove category",
-    removeConfirmTitle: "Remove cashback category?",
-    removeConfirmDescription:
-      "Transactions tagged with this category will no longer earn cashback from it; they fall back to the card's current default.",
-    confirmRemove: "Yes, remove category",
-    cancel: "Cancel",
     categorySaved: "Category saved",
-    categoryRemoved: "Category removed",
     categorySaveFailed: "Could not save category",
+    rollbackChanges: "Rollback changes",
     saveChanges: "Save changes",
     summaryLoadFailed: "Could not load cashback summary",
     tabOverview: "Overview",
@@ -137,14 +128,9 @@ export const accountDetailLabels: Record<Language, AccountDetailLabels> = {
       "Các danh mục riêng của thẻ này, dùng khi ghi giao dịch trên thẻ. Tỷ lệ áp dụng theo tháng; hạn mức là tùy chọn. Một danh mục có thể là mặc định của thẻ.",
     noCap: "Không giới hạn",
     removeCategory: "Xóa danh mục",
-    removeConfirmTitle: "Xóa danh mục hoàn tiền?",
-    removeConfirmDescription:
-      "Giao dịch gắn danh mục này sẽ không còn hoàn tiền từ nó; chúng quay về danh mục mặc định hiện tại của thẻ.",
-    confirmRemove: "Có, xóa danh mục",
-    cancel: "Hủy",
     categorySaved: "Đã lưu danh mục",
-    categoryRemoved: "Đã xóa danh mục",
     categorySaveFailed: "Không thể lưu danh mục",
+    rollbackChanges: "Hoàn tác thay đổi",
     saveChanges: "Lưu thay đổi",
     summaryLoadFailed: "Không thể tải hoàn tiền",
     tabOverview: "Tổng quan",
