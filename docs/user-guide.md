@@ -656,9 +656,9 @@ earns from the category it names, or from the card's current default when it
 names none; a card without a default earns nothing for unset expenses, and
 income never earns cashback. The card's detail page sums this up for one
 calendar month: spent on the card, cashback earned and the effective cost
-(spent minus cashback), plus a per-category breakdown. A month picker at the
-top of the page chooses the month for every card: the statement summary, the
-cashback numbers and the transaction history.
+(spent minus cashback), plus a per-category breakdown. On the **Tổng quan**
+tab, a month picker at the top of the page chooses the month for every card:
+the statement summary, the cashback numbers and the transaction history.
 
 ### 1. Open the credit card's cashback section
 

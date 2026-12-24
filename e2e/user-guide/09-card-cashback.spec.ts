@@ -55,22 +55,45 @@ function monthStats(page: Page): Locator {
   return monthCard(page).locator("div.grid").first();
 }
 
+const SUMMARY_REFRESH_PATH = "/api/reports/cashback";
+
 function savedToast(page: Page): Locator {
   return page.getByText(SAVED_TOAST).last();
 }
 
-/** Fills an inline category field, blurs it and waits for the refetch. */
 async function clearSavedToasts(page: Page): Promise<void> {
   // Sonner queues toasts beyond its visible limit, so a burst of saved
-  // toasts drains slowly (about four seconds each); give it room.
+  // toasts drains slowly (about four seconds each); only clear them right
+  // before a screenshot that must not contain toasts.
   await expect(page.getByText(SAVED_TOAST)).toHaveCount(0, {
     timeout: 90_000,
   });
 }
 
 /**
- * Commits one inline field and waits until the refetch-driven row remount
- * and all saved toasts are done, so the next edit never races a remount.
+ * Runs a category action and waits for the summary refetch that
+ * `refreshCurrent` fires after the categories list reloads and applies.
+ * That proves the mutation settled and the rows remounted before the next
+ * field edit.
+ */
+async function refreshAfterAction(
+  page: Page,
+  action: () => Promise<void>
+): Promise<void> {
+  const refreshed = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === SUMMARY_REFRESH_PATH &&
+      response.request().method() === "POST" &&
+      response.ok()
+  );
+  await action();
+  const response = await refreshed;
+  await response.finished().catch(() => undefined);
+}
+
+/**
+ * Commits one inline field and waits until its refetch-driven row remount,
+ * so the next edit never races the remount.
  */
 async function commitField(
   page: Page,
@@ -78,10 +101,15 @@ async function commitField(
   value: string
 ): Promise<void> {
   await input.fill(value);
-  await input.press("Enter");
+  await input.evaluate((el) => el.setAttribute("data-e2e-stale", "true"));
+  await refreshAfterAction(page, () => input.press("Enter"));
   await expect(savedToast(page)).toBeVisible();
+  // The refetch bumps the rows' key; a fresh unmarked input proves the
+  // remount happened before the next edit.
+  await expect
+    .poll(() => input.evaluate((el) => !el.hasAttribute("data-e2e-stale")))
+    .toBe(true);
   await expect(input).toHaveValue(value);
-  await clearSavedToasts(page);
 }
 
 async function openSettingsTab(page: Page): Promise<void> {
@@ -190,9 +218,8 @@ test("Chapter 9: Track card cashback", async ({ page }) => {
     await expect(page.locator('input[aria-label="Tên"]')).toHaveCount(0);
 
     // Dining: 10% with a 20,000 ₫ monthly cap.
-    await addButton.click();
+    await refreshAfterAction(page, () => addButton.click());
     await expect(savedToast(page)).toBeVisible();
-    await clearSavedToasts(page);
     await expect(page.locator('input[aria-label="Tên"]')).toHaveCount(1);
     await commitField(
       page,
@@ -204,11 +231,15 @@ test("Chapter 9: Track card cashback", async ({ page }) => {
       categoryRow(page, 0).locator('input[aria-label="Tỷ lệ"]'),
       "10"
     );
-    await categoryRow(page, 0)
-      .getByRole("checkbox", { name: "Không giới hạn" })
-      .click();
+    await refreshAfterAction(page, () =>
+      categoryRow(page, 0)
+        .getByRole("checkbox", { name: "Không giới hạn" })
+        .click()
+    );
     await expect(savedToast(page)).toBeVisible();
-    await clearSavedToasts(page);
+    await expect(
+      categoryRow(page, 0).getByRole("checkbox", { name: "Không giới hạn" })
+    ).not.toBeChecked();
     await commitField(
       page,
       categoryRow(page, 0).locator('input[aria-label="Hạn mức tháng"]'),
@@ -216,9 +247,8 @@ test("Chapter 9: Track card cashback", async ({ page }) => {
     );
 
     // Everyday: 0.3% with no cap, made the card's default.
-    await addButton.click();
+    await refreshAfterAction(page, () => addButton.click());
     await expect(savedToast(page)).toBeVisible();
-    await clearSavedToasts(page);
     await expect(page.locator('input[aria-label="Tên"]')).toHaveCount(2);
     await commitField(
       page,
@@ -230,8 +260,13 @@ test("Chapter 9: Track card cashback", async ({ page }) => {
       categoryRow(page, 1).locator('input[aria-label="Tỷ lệ"]'),
       "0.3"
     );
-    await categoryRow(page, 1).getByRole("radio", { name: "Mặc định" }).click();
+    await refreshAfterAction(page, () =>
+      categoryRow(page, 1).getByRole("radio", { name: "Mặc định" }).click()
+    );
     await expect(savedToast(page)).toBeVisible();
+    await expect(
+      categoryRow(page, 1).getByRole("radio", { name: "Mặc định" })
+    ).toBeChecked();
 
     // The table keeps the saved values and the default radio.
     const names = page.locator('input[aria-label="Tên"]');
@@ -257,6 +292,24 @@ test("Chapter 9: Track card cashback", async ({ page }) => {
     await snap(page, CHAPTER, 2, "categories", {
       targets: [addButton, categoryRow(page, 0), categoryRow(page, 1)],
     });
+
+    // No reload: switching back to Overview must show the summary refetched
+    // after the category edits — the team dinner now earns Everyday's 0.3%.
+    await page.getByRole("tab", { name: "Tổng quan" }).click();
+    await expect(page.getByRole("tab", { name: "Tổng quan" })).toHaveAttribute(
+      "data-state",
+      "active"
+    );
+    const refreshedMonth = monthCard(page);
+    await expect(refreshedMonth).toContainText(/1\.200\.000\s*₫/);
+    await expect(refreshedMonth).toContainText(/−3\.600\s*₫/);
+    await expect(refreshedMonth).toContainText(/1\.196\.400\s*₫/);
+    const refreshedDinner = refreshedMonth
+      .getByText("Team dinner & karaoke")
+      .locator("xpath=../..");
+    await expect(refreshedDinner).toContainText(/\+3\.600\s*₫/);
+    await expect(refreshedDinner).toContainText("Everyday");
+    await expect(refreshedDinner).toContainText("(mặc định)");
   });
 
   await test.step("Record an expense with a cashback category", async () => {

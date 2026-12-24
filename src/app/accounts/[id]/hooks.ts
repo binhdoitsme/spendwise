@@ -11,6 +11,7 @@ export interface UseCashbackResult {
   summary?: CashbackMonthSummaryDto;
   categories: CashbackCategoryDto[];
   categoriesVersion: number;
+  isLoading: boolean;
   refreshCurrent: () => Promise<void>;
 }
 
@@ -114,5 +115,13 @@ export function useCashback(
     }
   };
 
-  return { summary, categories, categoriesVersion, refreshCurrent };
+  const isLoading = initialSummary !== undefined && month !== summary?.month;
+
+  return {
+    summary,
+    categories,
+    categoriesVersion,
+    isLoading,
+    refreshCurrent,
+  };
 }

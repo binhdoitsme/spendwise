@@ -54,6 +54,7 @@ const renderCashback = (
 beforeEach(() => {
   summarySpy.mockReset();
   categoriesSpy.mockReset();
+  (toast.error as jest.Mock).mockClear();
 });
 
 describe("useCashback month sync", () => {
@@ -136,10 +137,78 @@ describe("useCashback month sync", () => {
     expect(summarySpy).not.toHaveBeenCalled();
     expect(result.current.summary).toBeUndefined();
     expect(result.current.categories).toEqual([]);
+    expect(result.current.isLoading).toBe(false);
 
     await act(async () => {
       await result.current.refreshCurrent();
     });
     expect(categoriesSpy).not.toHaveBeenCalled();
+  });
+
+  it("reports loading while the picked month has not loaded yet", async () => {
+    const november = deferred<CashbackMonthSummaryDto>();
+    summarySpy.mockReturnValueOnce(november.promise);
+    const { result, rerender } = renderCashback("2026-12");
+
+    expect(result.current.isLoading).toBe(false);
+    rerender({ month: "2026-11" });
+    expect(result.current.isLoading).toBe(true);
+
+    await act(async () => {
+      november.resolve(summaryFor("2026-11", 555));
+      await november.promise;
+    });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+  });
+});
+
+describe("useCashback refreshCurrent", () => {
+  it("refetches categories and the loaded month's summary", async () => {
+    const category = {
+      id: "c1",
+      accountId: "acc-1",
+      name: "Dining",
+      rateBps: 1000,
+      isDefault: true,
+    };
+    const updatedSummary: CashbackMonthSummaryDto = {
+      ...summaryFor("2026-12", 300),
+      categories: [
+        {
+          id: "c1",
+          name: "Dining",
+          rateBps: 1000,
+          isDefault: true,
+        },
+      ],
+    };
+    categoriesSpy.mockResolvedValueOnce([category]);
+    summarySpy.mockResolvedValueOnce(updatedSummary);
+    const { result } = renderCashback("2026-12");
+    const initialVersion = result.current.categoriesVersion;
+
+    await act(async () => {
+      await result.current.refreshCurrent();
+    });
+
+    expect(categoriesSpy).toHaveBeenCalledWith("acc-1");
+    expect(summarySpy).toHaveBeenCalledWith({
+      accountId: "acc-1",
+      month: "2026-12",
+    });
+    expect(result.current.summary).toEqual(updatedSummary);
+    expect(result.current.categories).toEqual([category]);
+    expect(result.current.categoriesVersion).toBeGreaterThan(initialVersion);
+  });
+
+  it("toasts when the refresh fails", async () => {
+    categoriesSpy.mockRejectedValueOnce(new Error("boom"));
+    const { result } = renderCashback("2026-12");
+
+    await act(async () => {
+      await result.current.refreshCurrent();
+    });
+
+    expect(toast.error).toHaveBeenCalledWith("Could not load cashback summary");
   });
 });

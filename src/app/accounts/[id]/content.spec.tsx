@@ -211,6 +211,10 @@ describe("AccountDetailContent month filter", () => {
 });
 
 describe("AccountDetailContent", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it("shows the card heading, expired badge and back link", () => {
     renderContent();
     expect(
@@ -330,10 +334,9 @@ describe("AccountDetailContent", () => {
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Settings" }));
     expect(nameInput().value).toBe("Dining");
     expect(summarySpy).not.toHaveBeenCalled();
-    summarySpy.mockRestore();
   });
 
-  it("shows no tab bar for non-credit accounts", () => {
+  it("shows no tabs or orphaned tabpanel for non-credit accounts", () => {
     renderContent({
       account: {
         id: "acc-2",
@@ -347,6 +350,14 @@ describe("AccountDetailContent", () => {
       transactions,
     });
     expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByRole("tabpanel")).toBeNull();
+    expect(screen.getByText("Transaction History")).toBeInTheDocument();
+  });
+
+  it("shows no tabs or orphaned tabpanel for a credit card without a summary", () => {
+    renderContent();
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByRole("tabpanel")).toBeNull();
     expect(screen.getByText("Transaction History")).toBeInTheDocument();
   });
 
