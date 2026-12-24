@@ -28,6 +28,7 @@ function buildCategory(
     rateBps: number;
     capPerMonth: number | undefined;
     isDefault: boolean;
+    position: number;
   }> = {}
 ): CashbackCategory {
   return CashbackCategory.restore({
@@ -37,6 +38,7 @@ function buildCategory(
     rateBps: overrides.rateBps ?? 100,
     capPerMonth: overrides.capPerMonth,
     isDefault: overrides.isDefault ?? false,
+    position: overrides.position ?? 0,
     createdAt: fixedDate,
     updatedAt: fixedDate,
   });
@@ -176,6 +178,7 @@ describe("CashbackCategoryService", () => {
       expect(saved.rateBps).toBe(250);
       expect(saved.capPerMonth).toBe(10000);
       expect(saved.isDefault).toBe(false);
+      expect(saved.position).toBe(1);
       expect(result).toEqual({ categoryId: saved.id.value });
     });
 
@@ -381,6 +384,7 @@ describe("CashbackCategoryService", () => {
       expect(desired).toHaveLength(2);
       expect(desired[0]).toBe(first);
       expect(desired[0]).toMatchObject({
+        position: 0,
         name: "Dining",
         rateBps: 1000,
         capPerMonth: 20000,
@@ -389,6 +393,7 @@ describe("CashbackCategoryService", () => {
       expect(desired[1].id.equals(first.id)).toBe(false);
       expect(desired[1]).toMatchObject({
         accountId,
+        position: 1,
         name: "Everyday",
         rateBps: 30,
         capPerMonth: undefined,
@@ -508,6 +513,26 @@ describe("CashbackCategoryService", () => {
       ).rejects.toMatchObject({ code: "ACC-004" });
       expect(categoryRepository.replaceAll).not.toHaveBeenCalled();
     });
+
+    it.each([
+      ["ACC-005", { name: "   ", rateBps: 100 }],
+      ["ACC-006", { name: "Dining", rateBps: 20000 }],
+      ["ACC-007", { name: "Dining", rateBps: 100, capPerMonth: -1 }],
+    ])(
+      "rejects an invalid item with %s without replacing",
+      async (code, item) => {
+        const { service, categoryRepository } = buildService();
+
+        await expect(
+          service.saveAll(
+            accountId.value,
+            { categories: [item] },
+            ownerId.value
+          )
+        ).rejects.toMatchObject({ code });
+        expect(categoryRepository.replaceAll).not.toHaveBeenCalled();
+      }
+    );
   });
 
   describe("remove", () => {

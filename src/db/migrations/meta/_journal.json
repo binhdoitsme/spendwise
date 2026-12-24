@@ -127,6 +127,13 @@
       "when": 1797954028336,
       "tag": "0017_warm_rawhide_kid",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798082241793,
+      "tag": "0018_AddCashbackCategoryPosition",
+      "breakpoints": true
     }
   ]
 }

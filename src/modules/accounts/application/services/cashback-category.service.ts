@@ -40,12 +40,19 @@ export class CashbackCategoryService {
     input: CashbackCategoryCreateInput,
     userId: string
   ): Promise<{ categoryId: string }> {
-    await this.getOwnCreditAccount(accountId, userId);
+    const account = await this.getOwnCreditAccount(accountId, userId);
+    const existing = await this.categoryRepository.findByAccount(account.id);
+    const nextPosition =
+      existing.reduce(
+        (max, category) => Math.max(max, category.position),
+        -1
+      ) + 1;
     const category = CashbackCategory.create({
-      accountId: new AccountId(accountId),
+      accountId: account.id,
       name: input.name,
       rateBps: input.rateBps,
       capPerMonth: input.capPerMonth,
+      position: nextPosition,
     });
     await this.categoryRepository.save(category);
     return { categoryId: category.id.value };
@@ -102,7 +109,7 @@ export class CashbackCategoryService {
     const desired: CashbackCategory[] = [];
     let defaultCount = 0;
 
-    for (const item of input.categories) {
+    for (const [index, item] of input.categories.entries()) {
       const isDefault = item.isDefault === true;
       if (isDefault) {
         defaultCount += 1;
@@ -135,6 +142,7 @@ export class CashbackCategoryService {
             category.clearDefault();
           }
         }
+        category.placeAt(index);
         desired.push(category);
       } else {
         desired.push(
@@ -144,6 +152,7 @@ export class CashbackCategoryService {
             rateBps: item.rateBps,
             capPerMonth,
             isDefault,
+            position: index,
           })
         );
       }

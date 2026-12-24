@@ -12,6 +12,7 @@ export interface CashbackCategoryCreate {
   rateBps: number;
   capPerMonth?: number;
   isDefault?: boolean;
+  position?: number;
 }
 
 export class CashbackCategory {
@@ -22,6 +23,7 @@ export class CashbackCategory {
   rateBps: number;
   capPerMonth?: number;
   isDefault: boolean;
+  position: number;
   private _updatedAt: DateTime;
 
   private constructor(
@@ -31,6 +33,7 @@ export class CashbackCategory {
     rateBps: number,
     capPerMonth: number | undefined,
     isDefault: boolean,
+    position: number,
     createdAt: DateTime,
     updatedAt: DateTime
   ) {
@@ -47,6 +50,9 @@ export class CashbackCategory {
     ) {
       throw accountErrors.invalidCashbackCap;
     }
+    if (!Number.isInteger(position) || position < 0) {
+      throw new Error("Cashback category position must be a non-negative integer");
+    }
 
     this.id = id;
     this.accountId = accountId;
@@ -54,6 +60,7 @@ export class CashbackCategory {
     this.rateBps = rateBps;
     this.capPerMonth = capPerMonth;
     this.isDefault = isDefault;
+    this.position = position;
     this.createdAt = createdAt;
     this._updatedAt = updatedAt;
   }
@@ -71,6 +78,7 @@ export class CashbackCategory {
       props.rateBps,
       props.capPerMonth,
       props.isDefault ?? false,
+      props.position ?? 0,
       now,
       now
     );
@@ -84,6 +92,7 @@ export class CashbackCategory {
       props.rateBps,
       props.capPerMonth,
       props.isDefault,
+      props.position,
       props.createdAt,
       props.updatedAt
     );
@@ -124,6 +133,17 @@ export class CashbackCategory {
 
   clearDefault(): void {
     this.isDefault = false;
+    this.touch();
+  }
+
+  placeAt(position: number): void {
+    if (!Number.isInteger(position) || position < 0) {
+      throw new Error("Cashback category position must be a non-negative integer");
+    }
+    if (this.position === position) {
+      return;
+    }
+    this.position = position;
     this.touch();
   }
 

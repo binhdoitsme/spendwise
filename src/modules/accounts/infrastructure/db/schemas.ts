@@ -67,6 +67,7 @@ export const cashbackCategories = baseSchema.table(
     rateBps: integer("rate_bps").notNull(),
     capPerMonth: numeric("cap_per_month", { mode: "number" }),
     isDefault: boolean("is_default").notNull().default(false),
+    position: integer("position").notNull().default(0),
     createdAt: timestamp("created_at", { mode: "date" })
       .notNull()
       .defaultNow(),
@@ -223,6 +224,7 @@ export function mapCashbackCategoryToDomain(
     rateBps: row.rateBps,
     capPerMonth: row.capPerMonth ?? undefined,
     isDefault: row.isDefault,
+    position: row.position,
     createdAt: DateTime.fromJSDate(row.createdAt, { zone: "utc" }),
     updatedAt: DateTime.fromJSDate(row.updatedAt, { zone: "utc" }),
   });
@@ -238,6 +240,7 @@ export function mapCashbackCategoryFromDomain(
     rateBps: category.rateBps,
     capPerMonth: category.capPerMonth ?? null,
     isDefault: category.isDefault,
+    position: category.position,
     createdAt: category.createdAt.toJSDate(),
     updatedAt: category.updatedAt.toJSDate(),
   };

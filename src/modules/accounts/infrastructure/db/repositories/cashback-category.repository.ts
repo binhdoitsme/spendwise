@@ -25,7 +25,11 @@ export class DrizzleCashbackCategoryRepository
   async findByAccount(accountId: AccountId): Promise<CashbackCategory[]> {
     const result = await this.dbInstance.query.cashbackCategories.findMany({
       where: eq(cashbackCategories.accountId, accountId.value),
-      orderBy: [asc(cashbackCategories.createdAt), asc(cashbackCategories.id)],
+      orderBy: [
+        asc(cashbackCategories.position),
+        asc(cashbackCategories.createdAt),
+        asc(cashbackCategories.id),
+      ],
     });
     return result.map(mapCashbackCategoryToDomain);
   }
@@ -67,12 +71,7 @@ export class DrizzleCashbackCategoryRepository
             )
           );
       }
-      // Save non-default rows first and the default last, so the default's
-      // clearing update never clears another row that is about to be default.
-      const ordered = [...categories].sort(
-        (left, right) => Number(left.isDefault) - Number(right.isDefault)
-      );
-      for (const category of ordered) {
+      for (const category of categories) {
         await this.saveWithinTransaction(tx, category);
       }
     });
@@ -108,6 +107,7 @@ export class DrizzleCashbackCategoryRepository
           rateBps: row.rateBps,
           capPerMonth: row.capPerMonth,
           isDefault: row.isDefault,
+          position: row.position,
           updatedAt: row.updatedAt,
         },
       });

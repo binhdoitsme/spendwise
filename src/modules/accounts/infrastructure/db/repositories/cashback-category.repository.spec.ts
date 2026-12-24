@@ -12,6 +12,7 @@ interface FakeRow {
   rateBps: number;
   capPerMonth: number | null;
   isDefault: boolean;
+  position: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -176,6 +177,7 @@ describe("DrizzleCashbackCategoryRepository", () => {
         rateBps: 500,
         capPerMonth: 100,
         isDefault: true,
+        position: 0,
       })
     );
     expect(fakeInserts[0].onConflict.set).toHaveProperty("updatedAt");
@@ -203,7 +205,7 @@ describe("DrizzleCashbackCategoryRepository", () => {
     });
   });
 
-  it("replaces a set in one transaction, deleting removed ids and saving the default last", async () => {
+  it("replaces a set in one transaction, deleting removed ids and preserving positions", async () => {
     const { repository, dbInstance } = buildRepository();
     const accountId = new AccountId("acc-1");
     const defaultCategory = CashbackCategory.restore({
@@ -212,6 +214,7 @@ describe("DrizzleCashbackCategoryRepository", () => {
       name: "Dining",
       rateBps: 1000,
       isDefault: true,
+      position: 1,
       createdAt: DateTime.fromISO("2026-01-01T00:00:00Z", { zone: "utc" }),
       updatedAt: DateTime.fromISO("2026-01-02T00:00:00Z", { zone: "utc" }),
     });
@@ -221,6 +224,7 @@ describe("DrizzleCashbackCategoryRepository", () => {
       name: "Everyday",
       rateBps: 30,
       isDefault: false,
+      position: 0,
       createdAt: DateTime.fromISO("2026-01-01T00:00:00Z", { zone: "utc" }),
       updatedAt: DateTime.fromISO("2026-01-02T00:00:00Z", { zone: "utc" }),
     });
@@ -241,12 +245,14 @@ describe("DrizzleCashbackCategoryRepository", () => {
     expect(fakeDeletes[0].params).toEqual(["acc-1", "cat-old"]);
     expect(fakeInserts).toHaveLength(2);
     expect(fakeInserts[0].values).toMatchObject({
-      id: "cat-plain",
-      isDefault: false,
-    });
-    expect(fakeInserts[1].values).toMatchObject({
       id: "cat-default",
       isDefault: true,
+      position: 1,
+    });
+    expect(fakeInserts[1].values).toMatchObject({
+      id: "cat-plain",
+      isDefault: false,
+      position: 0,
     });
     expect(fakeUpdates).toHaveLength(1);
     expect(fakeUpdates[0].params).toEqual(["acc-1", true, "cat-default"]);
@@ -269,7 +275,7 @@ describe("DrizzleCashbackCategoryRepository", () => {
     expect(fakeInserts).toHaveLength(1);
   });
 
-  it("finds categories by account ordered by created_at then id and maps them", async () => {
+  it("finds categories by account ordered by position, created_at then id and maps them", async () => {
     const { repository } = buildRepository();
     const createdAt = new Date("2026-01-01T00:00:00.000Z");
     const updatedAt = new Date("2026-01-02T00:00:00.000Z");
@@ -281,6 +287,7 @@ describe("DrizzleCashbackCategoryRepository", () => {
         rateBps: 500,
         capPerMonth: 100,
         isDefault: true,
+        position: 0,
         createdAt,
         updatedAt,
       },
@@ -291,6 +298,7 @@ describe("DrizzleCashbackCategoryRepository", () => {
         rateBps: 200,
         capPerMonth: null,
         isDefault: false,
+        position: 1,
         createdAt,
         updatedAt,
       },
@@ -303,11 +311,14 @@ describe("DrizzleCashbackCategoryRepository", () => {
       '"cashback_categories"."account_id" = $1'
     );
     expect(fakeFindManys[0].params).toEqual(["acc-1"]);
-    expect(fakeFindManys[0].orderBy).toHaveLength(2);
+    expect(fakeFindManys[0].orderBy).toHaveLength(3);
     expect(fakeFindManys[0].orderBy[0]).toContain(
-      '"cashback_categories"."created_at" asc'
+      '"cashback_categories"."position" asc'
     );
     expect(fakeFindManys[0].orderBy[1]).toContain(
+      '"cashback_categories"."created_at" asc'
+    );
+    expect(fakeFindManys[0].orderBy[2]).toContain(
       '"cashback_categories"."id" asc'
     );
     expect(result).toHaveLength(2);
@@ -335,6 +346,7 @@ describe("DrizzleCashbackCategoryRepository", () => {
       rateBps: 500,
       capPerMonth: null,
       isDefault: false,
+      position: 0,
       createdAt,
       updatedAt: createdAt,
     };

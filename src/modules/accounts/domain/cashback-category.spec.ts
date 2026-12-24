@@ -14,6 +14,7 @@ function restored(
     rateBps: number;
     capPerMonth: number | undefined;
     isDefault: boolean;
+    position: number;
   }> = {}
 ): CashbackCategory {
   return CashbackCategory.restore({
@@ -23,6 +24,7 @@ function restored(
     rateBps: 100,
     capPerMonth: undefined,
     isDefault: false,
+    position: 0,
     createdAt: fixedDate,
     updatedAt: fixedDate,
     ...overrides,
@@ -129,6 +131,19 @@ describe("CashbackCategory", () => {
     category.clearDefault();
     expect(category.isDefault).toBe(false);
     expect(category.updatedAt.toMillis()).toBeGreaterThan(fixedDate.toMillis());
+
+    category.placeAt(3);
+    expect(category.position).toBe(3);
+    expect(category.updatedAt.toMillis()).toBeGreaterThan(fixedDate.toMillis());
+  });
+
+  it("keeps updatedAt when placeAt does not move the category", () => {
+    const category = restored({ position: 2 });
+
+    category.placeAt(2);
+
+    expect(category.position).toBe(2);
+    expect(category.updatedAt.equals(fixedDate)).toBe(true);
   });
 
   it("invalid rename/setRate/setCap leaves fields and updatedAt unchanged", () => {
