@@ -634,10 +634,12 @@ thay đổi**:
 
 Sau đó chọn nút chọn ở cột **Mặc định** của dòng Everyday: danh mục mặc định
 được dùng cho các khoản chi không chọn danh mục nào (phần phân tích của tháng
-gắn huy hiệu **mặc định** cho nó; nút **Không có mặc định** sẽ bỏ chọn). Các
-dòng thêm, sửa hay xóa đều là bản nháp cho đến khi bấm **Lưu thay đổi** để lưu
-toàn bộ danh sách cùng lúc; thông báo "Đã lưu danh mục" xác nhận. Các thay
-đổi chưa lưu sẽ bị bỏ nếu bạn rời tab **Cài đặt** mà không lưu.
+gắn huy hiệu **mặc định** cho nó; nút **Không có mặc định** sẽ bỏ chọn). Nút
+**×** của mỗi dòng xóa dòng đó khỏi bản nháp ngay lập tức, không có hộp thoại
+xác nhận, và **Hoàn tác thay đổi** khôi phục danh sách đã lưu. Các dòng thêm,
+sửa hay xóa đều là bản nháp cho đến khi bấm **Lưu thay đổi** để lưu toàn bộ
+danh sách cùng lúc; thông báo "Đã lưu danh mục" xác nhận. Các thay đổi chưa
+lưu sẽ bị bỏ nếu bạn rời tab **Cài đặt** mà không lưu.
 
 ![Danh mục hoàn tiền](user-guide/screenshots/09-card-cashback-02-categories.png)
 

@@ -208,6 +208,9 @@ test("Chapter 9: Track card cashback", async ({ page }) => {
     const addButton = categories.getByRole("button", {
       name: "Thêm danh mục",
     });
+    const rollbackButton = categories.getByRole("button", {
+      name: "Hoàn tác thay đổi",
+    });
     const saveButton = categories.getByRole("button", {
       name: "Lưu thay đổi",
     });
@@ -215,6 +218,7 @@ test("Chapter 9: Track card cashback", async ({ page }) => {
       categories.getByRole("radio", { name: "Không có mặc định" })
     ).toBeChecked();
     await expect(page.locator('input[aria-label="Tên"]')).toHaveCount(0);
+    await expect(rollbackButton).toBeDisabled();
     await expect(saveButton).toBeDisabled();
 
     // Dining: 10% with a 20,000 ₫ monthly cap, edited as a draft.
@@ -251,6 +255,7 @@ test("Chapter 9: Track card cashback", async ({ page }) => {
     await expect(
       categoryRow(page, 1).getByRole("radio", { name: "Mặc định" })
     ).toBeChecked();
+    await expect(rollbackButton).toBeEnabled();
     await expect(saveButton).toBeEnabled();
 
     // One explicit save commits the whole draft.
@@ -276,22 +281,42 @@ test("Chapter 9: Track card cashback", async ({ page }) => {
     await expect(
       categories.getByRole("radio", { name: "Không có mặc định" })
     ).not.toBeChecked();
+    await expect(rollbackButton).toBeDisabled();
     await expect(saveButton).toBeDisabled();
 
     await clearSavedToasts(page);
     await snap(page, CHAPTER, 2, "categories", {
       targets: [
         addButton,
+        rollbackButton,
         saveButton,
         categoryRow(page, 0),
         categoryRow(page, 1),
       ],
     });
 
-    // Unsaved edits are discarded when the Settings tab is left.
+    // Removing a row drops it from the draft with no confirmation dialog;
+    // Rollback changes restores edits and removals together.
+    await categoryRow(page, 1)
+      .getByRole("button", { name: "Xóa danh mục" })
+      .click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator('input[aria-label="Tên"]')).toHaveCount(1);
     await categoryRow(page, 0)
       .locator('input[aria-label="Tên"]')
       .fill("Unsaved Dining");
+    await expect(rollbackButton).toBeEnabled();
+    await expect(saveButton).toBeEnabled();
+    await rollbackButton.click();
+    await expect(names.nth(0)).toHaveValue("Dining");
+    await expect(names.nth(1)).toHaveValue("Everyday");
+    await expect(rollbackButton).toBeDisabled();
+    await expect(saveButton).toBeDisabled();
+
+    // Unsaved edits are discarded when the Settings tab is left.
+    await categoryRow(page, 0)
+      .locator('input[aria-label="Tên"]')
+      .fill("Tab draft");
     await expect(saveButton).toBeEnabled();
     await page.getByRole("tab", { name: "Tổng quan" }).click();
     await expect(page.getByRole("tab", { name: "Tổng quan" })).toHaveAttribute(
