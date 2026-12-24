@@ -43,6 +43,7 @@ export interface AccountDetailLabels {
   categorySaved: string;
   categoryRemoved: string;
   categorySaveFailed: string;
+  saveChanges: string;
   summaryLoadFailed: string;
   tabOverview: string;
   tabSettings: string;
@@ -94,6 +95,7 @@ export const accountDetailLabels: Record<Language, AccountDetailLabels> = {
     categorySaved: "Category saved",
     categoryRemoved: "Category removed",
     categorySaveFailed: "Could not save category",
+    saveChanges: "Save changes",
     summaryLoadFailed: "Could not load cashback summary",
     tabOverview: "Overview",
     tabSettings: "Settings",
@@ -143,6 +145,7 @@ export const accountDetailLabels: Record<Language, AccountDetailLabels> = {
     categorySaved: "Đã lưu danh mục",
     categoryRemoved: "Đã xóa danh mục",
     categorySaveFailed: "Không thể lưu danh mục",
+    saveChanges: "Lưu thay đổi",
     summaryLoadFailed: "Không thể tải hoàn tiền",
     tabOverview: "Tổng quan",
     tabSettings: "Cài đặt",

@@ -226,9 +226,9 @@ export function AccountDetailContent({
           <TabsContent value="settings">
             <div className="space-y-6">
               <CashbackCategoriesCard
+                key={cashbackState.categoriesVersion}
                 accountId={account.id}
                 categories={cashbackState.categories}
-                categoriesVersion={cashbackState.categoriesVersion}
                 onChanged={cashbackState.refreshCurrent}
               />
             </div>

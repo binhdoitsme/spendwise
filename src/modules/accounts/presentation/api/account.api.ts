@@ -8,6 +8,7 @@ import {
   CashbackCategoryCreateInput,
   CashbackCategoryDto,
   CashbackCategoryEditInput,
+  CashbackCategorySaveItemInput,
 } from "../../application/dto/dtos.types";
 
 export class AccountApi extends ApiClientWrapper {
@@ -72,5 +73,15 @@ export class AccountApi extends ApiClientWrapper {
     await this.client.delete(
       `/api/accounts/${accountId}/cashback-categories/${categoryId}`
     );
+  }
+
+  async saveCashbackCategories(
+    accountId: string,
+    categories: CashbackCategorySaveItemInput[]
+  ) {
+    const response = await this.client.put<
+      ResponseWithData<{ categories: CashbackCategoryDto[] }>
+    >(`/api/accounts/${accountId}/cashback-categories`, { categories });
+    return response.data.data.categories;
   }
 }

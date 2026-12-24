@@ -21,84 +21,148 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import {
   CashbackCategoryDto,
-  CashbackCategoryEditInput,
+  CashbackCategorySaveItemInput,
 } from "@/modules/accounts/application/dto/dtos.types";
 import { AccountApi } from "@/modules/accounts/presentation/api/account.api";
 import { cn } from "@/lib/utils";
 import { Plus, X } from "lucide-react";
-import { useMemo, useState, type KeyboardEvent } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import { accountDetailLabels, AccountDetailLabels } from "../labels";
 
 export interface CashbackCategoriesCardProps {
   accountId: string;
   categories: CashbackCategoryDto[];
-  // Changes on every refetch so the rows remount with the stored values.
-  categoriesVersion?: number;
   onChanged: () => void | Promise<void>;
+}
+
+interface DraftCategory {
+  key: string;
+  id?: string;
+  name: string;
+  rate: string;
+  cap: string;
+  capEnabled: boolean;
+  isDefault: boolean;
+}
+
+function toDraft(categories: CashbackCategoryDto[]): DraftCategory[] {
+  return categories.map((category) => ({
+    key: category.id,
+    id: category.id,
+    name: category.name,
+    rate: String(category.rateBps / 100),
+    cap:
+      category.capPerMonth !== undefined
+        ? String(category.capPerMonth)
+        : "",
+    capEnabled: category.capPerMonth !== undefined,
+    isDefault: category.isDefault,
+  }));
+}
+
+function draftSignature(categories: DraftCategory[]): string {
+  return JSON.stringify(
+    categories.map((category) => ({
+      id: category.id ?? null,
+      name: category.name,
+      rate: category.rate,
+      cap: category.capEnabled ? category.cap : "",
+      capEnabled: category.capEnabled,
+      isDefault: category.isDefault,
+    }))
+  );
 }
 
 export function CashbackCategoriesCard({
   accountId,
   categories,
-  categoriesVersion = 0,
   onChanged,
 }: CashbackCategoriesCardProps) {
   const { language } = useI18n();
   const labels = accountDetailLabels[language];
   const api = useMemo(() => new AccountApi(), []);
-  const [pendingRemove, setPendingRemove] =
-    useState<CashbackCategoryDto | null>(null);
-  const [removing, setRemoving] = useState(false);
+  const nextKey = useRef(0);
+  const [draft, setDraft] = useState<DraftCategory[]>(() =>
+    toDraft(categories)
+  );
+  const [baseline, setBaseline] = useState<DraftCategory[]>(() =>
+    toDraft(categories)
+  );
+  const [pendingRemoveKey, setPendingRemoveKey] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  const commit = async (
-    categoryId: string,
-    input: CashbackCategoryEditInput
-  ) => {
-    try {
-      await api.editCashbackCategory(accountId, categoryId, input);
-      toast.success(labels.categorySaved);
-    } catch {
-      toast.error(labels.categorySaveFailed);
-    }
-    await onChanged();
+  const isDirty = draftSignature(draft) !== draftSignature(baseline);
+
+  const updateRow = (key: string, patch: Partial<DraftCategory>) => {
+    setDraft((rows) =>
+      rows.map((row) => (row.key === key ? { ...row, ...patch } : row))
+    );
   };
 
-  const addCategory = async () => {
-    try {
-      await api.createCashbackCategory(accountId, {
+  const addCategory = () => {
+    nextKey.current += 1;
+    setDraft((rows) => [
+      ...rows,
+      {
+        key: `new-${nextKey.current}`,
         name: labels.newCategoryName,
-        rateBps: 0,
-      });
-      toast.success(labels.categorySaved);
-    } catch {
-      toast.error(labels.categorySaveFailed);
-    }
-    await onChanged();
+        rate: "0",
+        cap: "",
+        capEnabled: false,
+        isDefault: false,
+      },
+    ]);
   };
 
-  const removeCategory = async () => {
-    if (!pendingRemove) return;
-    setRemoving(true);
+  const removeCategory = () => {
+    setDraft((rows) => rows.filter((row) => row.key !== pendingRemoveKey));
+    setPendingRemoveKey(null);
+  };
+
+  const selectDefault = (key: string | null) => {
+    setDraft((rows) =>
+      rows.map((row) => ({ ...row, isDefault: row.key === key }))
+    );
+  };
+
+  const saveChanges = async () => {
+    if (!isDirty || saving) return;
+    const payload: CashbackCategorySaveItemInput[] = draft.map((row) => ({
+      ...(row.id !== undefined ? { id: row.id } : {}),
+      name: row.name,
+      rateBps: Math.round(Number(row.rate) * 100),
+      capPerMonth: row.capEnabled ? Number(row.cap) : null,
+      isDefault: row.isDefault,
+    }));
+    setSaving(true);
     try {
-      await api.deleteCashbackCategory(accountId, pendingRemove.id);
-      toast.success(labels.categoryRemoved);
+      const saved = await api.saveCashbackCategories(accountId, payload);
+      const savedDraft = toDraft(saved);
+      setDraft(savedDraft);
+      setBaseline(savedDraft);
+      toast.success(labels.categorySaved);
+      await onChanged();
     } catch {
       toast.error(labels.categorySaveFailed);
     } finally {
-      setRemoving(false);
-      setPendingRemove(null);
-      await onChanged();
+      setSaving(false);
     }
   };
 
-  const defaultCategory = categories.find((category) => category.isDefault);
+  const defaultCategory = draft.find((row) => row.isDefault);
+  const pendingRemove = draft.find((row) => row.key === pendingRemoveKey);
 
   return (
     <Card className="gap-3">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
         <CardTitle>{labels.cashbackCategories}</CardTitle>
-        <Button variant="outline" size="sm" onClick={addCategory}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={addCategory}
+          disabled={saving}
+        >
           <Plus />
           {labels.addCategory}
         </Button>
@@ -117,13 +181,16 @@ export function CashbackCategoriesCard({
             <span>{labels.capColumn}</span>
             <span />
           </div>
-          {categories.map((category) => (
+          {draft.map((category) => (
             <CategoryRow
-              key={`${category.id}-${categoriesVersion}`}
+              key={category.key}
               category={category}
               labels={labels}
-              onCommit={commit}
-              onRemove={() => setPendingRemove(category)}
+              onChange={(patch) => updateRow(category.key, patch)}
+              onSelectDefault={() => {
+                if (!category.isDefault) selectDefault(category.key);
+              }}
+              onRemove={() => setPendingRemoveKey(category.key)}
             />
           ))}
         </div>
@@ -137,9 +204,7 @@ export function CashbackCategoriesCard({
               className="size-4 accent-emerald-600"
               checked={!defaultCategory}
               onChange={() => {
-                if (defaultCategory) {
-                  void commit(defaultCategory.id, { isDefault: false });
-                }
+                if (defaultCategory) selectDefault(null);
               }}
             />
             {labels.noDefault}
@@ -148,12 +213,22 @@ export function CashbackCategoriesCard({
             {labels.noDefaultHint}
           </span>
         </div>
+
+        <Separator />
+        <div className="flex justify-end">
+          <Button
+            onClick={() => void saveChanges()}
+            disabled={!isDirty || saving}
+          >
+            {labels.saveChanges}
+          </Button>
+        </div>
       </CardContent>
 
       <Dialog
-        open={pendingRemove !== null}
+        open={pendingRemove !== undefined}
         onOpenChange={(open) => {
-          if (!open) setPendingRemove(null);
+          if (!open) setPendingRemoveKey(null);
         }}
       >
         <DialogContent>
@@ -166,16 +241,11 @@ export function CashbackCategoriesCard({
           <DialogFooter>
             <Button
               variant="outline"
-              onClick={() => setPendingRemove(null)}
-              disabled={removing}
+              onClick={() => setPendingRemoveKey(null)}
             >
               {labels.cancel}
             </Button>
-            <Button
-              variant="destructive"
-              onClick={removeCategory}
-              disabled={removing}
-            >
+            <Button variant="destructive" onClick={removeCategory}>
               {labels.confirmRemove}
             </Button>
           </DialogFooter>
@@ -186,58 +256,20 @@ export function CashbackCategoriesCard({
 }
 
 interface CategoryRowProps {
-  category: CashbackCategoryDto;
+  category: DraftCategory;
   labels: AccountDetailLabels;
-  onCommit: (
-    categoryId: string,
-    input: CashbackCategoryEditInput
-  ) => Promise<void>;
+  onChange: (patch: Partial<DraftCategory>) => void;
+  onSelectDefault: () => void;
   onRemove: () => void;
 }
 
 function CategoryRow({
   category,
   labels,
-  onCommit,
+  onChange,
+  onSelectDefault,
   onRemove,
 }: CategoryRowProps) {
-  const [name, setName] = useState(category.name);
-  const [rate, setRate] = useState(String(category.rateBps / 100));
-  const [cap, setCap] = useState(
-    category.capPerMonth !== undefined ? String(category.capPerMonth) : ""
-  );
-
-  const commitName = () => {
-    const next = name.trim();
-    if (next !== category.name) {
-      void onCommit(category.id, { name: next });
-    }
-  };
-
-  const commitRate = () => {
-    const percent = Number(rate);
-    if (Number.isNaN(percent)) {
-      setRate(String(category.rateBps / 100));
-      return;
-    }
-    const rateBps = Math.round(percent * 100);
-    if (rateBps !== category.rateBps) {
-      void onCommit(category.id, { rateBps });
-    }
-  };
-
-  const commitCap = () => {
-    if (category.capPerMonth === undefined) return;
-    const next = Number(cap);
-    if (Number.isNaN(next)) {
-      setCap(String(category.capPerMonth));
-      return;
-    }
-    if (next !== category.capPerMonth) {
-      void onCommit(category.id, { capPerMonth: next });
-    }
-  };
-
   const onEnterBlur = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
       event.currentTarget.blur();
@@ -257,19 +289,14 @@ function CategoryRow({
           name="card-default"
           className="size-4 accent-emerald-600"
           checked={category.isDefault}
-          onChange={() => {
-            if (!category.isDefault) {
-              void onCommit(category.id, { isDefault: true });
-            }
-          }}
+          onChange={onSelectDefault}
         />
         <span className="md:sr-only">{labels.defaultColumn}</span>
       </label>
 
       <Input
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        onBlur={commitName}
+        value={category.name}
+        onChange={(event) => onChange({ name: event.target.value })}
         onKeyDown={onEnterBlur}
         aria-label={labels.nameColumn}
       />
@@ -279,9 +306,8 @@ function CategoryRow({
           type="number"
           min={0}
           step={0.1}
-          value={rate}
-          onChange={(event) => setRate(event.target.value)}
-          onBlur={commitRate}
+          value={category.rate}
+          onChange={(event) => onChange({ rate: event.target.value })}
           onKeyDown={onEnterBlur}
           className="w-20 tabular-nums"
           aria-label={labels.rateColumn}
@@ -293,10 +319,9 @@ function CategoryRow({
         <Input
           type="number"
           min={0}
-          value={cap}
-          disabled={category.capPerMonth === undefined}
-          onChange={(event) => setCap(event.target.value)}
-          onBlur={commitCap}
+          value={category.cap}
+          disabled={!category.capEnabled}
+          onChange={(event) => onChange({ cap: event.target.value })}
           onKeyDown={onEnterBlur}
           className="w-32 tabular-nums"
           aria-label={labels.capColumn}
@@ -304,16 +329,21 @@ function CategoryRow({
         />
         <div className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
           <Checkbox
-            id={`no-cap-${category.id}`}
-            checked={category.capPerMonth === undefined}
+            id={`no-cap-${category.key}`}
+            checked={!category.capEnabled}
             onCheckedChange={(checked) => {
-              void onCommit(category.id, {
-                capPerMonth: checked === true ? null : 0,
-              });
+              if (checked === true) {
+                onChange({ capEnabled: false });
+              } else {
+                onChange({
+                  capEnabled: true,
+                  cap: category.cap || "0",
+                });
+              }
             }}
           />
           <label
-            htmlFor={`no-cap-${category.id}`}
+            htmlFor={`no-cap-${category.key}`}
             className="cursor-pointer whitespace-nowrap"
           >
             {labels.noCap}

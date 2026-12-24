@@ -336,6 +336,34 @@ describe("AccountDetailContent", () => {
     expect(summarySpy).not.toHaveBeenCalled();
   });
 
+  it("discards unsaved category edits when leaving the settings tab", () => {
+    renderContent({
+      cashback: {
+        month: "2025-12",
+        categories: [
+          { id: "c1", name: "Dining", rateBps: 1000, isDefault: true },
+        ],
+        currencies: [],
+      },
+    });
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Settings" }));
+    const nameInput = () => screen.getByLabelText("Name") as HTMLInputElement;
+    fireEvent.change(nameInput(), { target: { value: "Draft name" } });
+    expect(nameInput().value).toBe("Draft name");
+    expect(
+      screen.getByRole("button", { name: "Save changes" })
+    ).toBeEnabled();
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Overview" }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Settings" }));
+
+    expect(nameInput().value).toBe("Dining");
+    expect(
+      screen.getByRole("button", { name: "Save changes" })
+    ).toBeDisabled();
+  });
+
   it("shows no tabs or orphaned tabpanel for non-credit accounts", () => {
     renderContent({
       account: {
