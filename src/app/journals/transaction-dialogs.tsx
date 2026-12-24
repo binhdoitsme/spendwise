@@ -27,6 +27,7 @@ import { JournalDetailsPageLabels } from "./[id]/labels";
 interface BaseTransactionDialogProps {
   labels: JournalDetailsPageLabels;
   language: Language;
+  currency: string;
   selectableAccounts: Record<string, AccountSelectProps[]>;
   colorizedTags: (TagDto & { color: Color })[];
   collaborators: JournalUserBasicDto[];
@@ -43,6 +44,7 @@ interface NewTransactionDialogProps extends BaseTransactionDialogProps {
 export function NewTransactionDialog({
   labels,
   language,
+  currency,
   selectableAccounts,
   colorizedTags,
   collaborators,
@@ -60,6 +62,7 @@ export function NewTransactionDialog({
       <Separator />
       <TransactionForm
         language={language}
+        currency={currency}
         accounts={selectableAccounts}
         tags={colorizedTags}
         collaborators={collaborators}
@@ -80,6 +83,7 @@ interface ViewTransactionDialogProps extends BaseTransactionDialogProps {
 export function ViewTransactionDialog({
   labels,
   language,
+  currency,
   selectableAccounts,
   spendingCategories,
   colorizedTags,
@@ -95,6 +99,7 @@ export function ViewTransactionDialog({
       </DialogHeader>
       <TransactionForm
         language={language}
+        currency={currency}
         transaction={transaction}
         isReadonly
         accounts={selectableAccounts}
@@ -116,6 +121,7 @@ interface EditTransactionDialogProps extends NewTransactionDialogProps {
 export function EditTransactionDialog({
   labels,
   language,
+  currency,
   selectableAccounts,
   spendingCategories,
   colorizedTags,
@@ -132,6 +138,7 @@ export function EditTransactionDialog({
       </DialogHeader>
       <TransactionForm
         language={language}
+        currency={currency}
         transaction={transaction}
         accounts={selectableAccounts}
         tags={colorizedTags}
@@ -152,6 +159,7 @@ interface DuplicateTransactionDialogProps extends NewTransactionDialogProps {
 export function DuplicateTransactionDialog({
   labels,
   language,
+  currency,
   selectableAccounts,
   colorizedTags,
   collaborators,
@@ -168,6 +176,7 @@ export function DuplicateTransactionDialog({
       </DialogHeader>
       <TransactionForm
         language={language}
+        currency={currency}
         transaction={{ ...transaction, id: undefined }}
         accounts={selectableAccounts}
         tags={colorizedTags}

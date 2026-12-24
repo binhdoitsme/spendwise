@@ -26,6 +26,7 @@ Three notes before you start:
 6. [Pay off card dues](#6-pay-off-card-dues)
 7. [Share the journal](#7-share-the-journal)
 8. [Read your summaries](#8-read-your-summaries)
+9. [Track card cashback](#9-track-card-cashback)
 
 ## 1. Getting started
 
@@ -640,7 +641,112 @@ period:
 **Các khoản sắp đến hạn** ("Upcoming Dues") lists the open period (**Kỳ hiện
 tại**, due 29 January) and the statement you paid off in chapter 6, with a
 disabled **Đã thanh toán** button. **Lịch sử giao dịch** ("Transaction
-History") lists the card's transactions — **Team dinner & karaoke** and
-**November groceries** — with date, type and amount.
+History") lists the selected month's transactions with date, type and
+amount: **Team dinner & karaoke** in December. The picker at the top of the
+page drives it too: step back a month to see **November groceries**.
 
 ![Credit card detail after activity](user-guide/screenshots/08-reporting-04-credit-detail-updated.png)
+
+## 9. Track card cashback
+
+Credit cards can earn cashback on their expenses. Each card owns its own
+*cashback categories*: a named rate and an optional monthly cap, with at most
+one category marked as the card's default. An expense recorded on the card
+earns from the category it names, or from the card's current default when it
+names none; a card without a default earns nothing for unset expenses, and
+income never earns cashback. The card's detail page sums this up for one
+calendar month: spent on the card, cashback earned and the effective cost
+(spent minus cashback), plus a per-category breakdown. On the **Tổng quan**
+tab, a month picker at the top of the page chooses the month for every card:
+the statement summary, the cashback numbers and the transaction history.
+
+### 1. Open the credit card's cashback section
+
+Open **Tài khoản tiêu dùng** ("Accounts") and click **Techcombank Visa
+(**** 5678)**. The page has two tabs: **Tổng quan** ("Overview"), the month's
+report, and **Cài đặt** ("Settings"), the card's cashback categories. On
+**Tổng quan**, under **Tổng quan chi tiêu** ("Spending Summary"), the
+**Hoàn tiền** ("Cashback") card summarises the selected month. With no
+categories yet, the month only has the existing team dinner: **Chi tiêu trên thẻ** ("Spent on card") `1.200.000 ₫`, **Hoàn tiền
+nhận được** ("Cashback earned") `−0 ₫`, **Chi phí thực tế** ("Effective
+cost") `1.200.000 ₫`, and the dinner carries the **không hoàn tiền** ("no
+cashback") pill.
+
+![Cashback section](user-guide/screenshots/09-card-cashback-01-cashback-section.png)
+
+### 2. Add cashback categories
+
+Open the **Cài đặt** tab and press **Thêm danh mục** ("Add category"). A row
+named **Danh mục mới** ("New category") appears at 0%. Every field stays a
+local draft until **Lưu thay đổi** ("Save changes") is pressed:
+
+- **Dining**: set **Tên** ("Name") to `Dining`, **Tỷ lệ** ("Rate") to `10`,
+  untick **Không giới hạn** ("No cap") and set **Hạn mức tháng** ("Monthly
+  cap") to `20000`.
+- **Everyday**: add another category, name it `Everyday`, set its rate to
+  `0.3` and leave **Không giới hạn** ticked (no cap).
+
+Then select the radio in **Mặc định** ("Default") on the Everyday row: the
+card's default is the category used by expenses that name none (the month
+breakdown marks it with the **mặc định** badge; the **Không có mặc định**
+("No default") radio clears it). A row's **×** removes it from the draft
+immediately, with no confirmation dialog, and **Hoàn tác thay đổi**
+("Rollback changes") restores the saved list. Added, edited and removed rows
+all stay drafts until **Lưu thay đổi** ("Save changes") commits the whole
+list in one go; the toast "Đã lưu danh mục" ("Category saved") confirms it.
+Unsaved edits are discarded if you leave the **Cài đặt** tab without saving.
+
+![Cashback categories](user-guide/screenshots/09-card-cashback-02-categories.png)
+
+### 3. Record an expense with a cashback category
+
+Open **Weekend Getaways** from **Sổ chi tiêu** ("Finance Journals") and press
+**Tạo giao dịch mới** ("New Transaction"). Record `Lunch with clients`,
+`200000`, on **Techcombank Visa (**** 5678)** and reuse the **Food-drink**
+tag. Once a credit account is selected the form shows **Danh mục hoàn tiền**
+("Cashback category"), preselected with the card's default. Choose
+**Dining · 10%** and the estimate line reads `≈ +20.000 ₫ hoàn tiền · Dining
+10%` ("≈ +20,000 ₫ cashback"). Press **Lưu giao dịch** ("Save Transaction");
+the toast "Tạo giao dịch thành công!" confirms it.
+
+![Cashback category in the transaction form](user-guide/screenshots/09-card-cashback-03-transaction-dialog.png)
+
+### 4. Read the month's cashback and effective cost
+
+Open the card again from **Tài khoản tiêu dùng**. The **Hoàn tiền** card now
+reads **Chi tiêu trên thẻ** `1.400.000 ₫`, **Hoàn tiền nhận được**
+`−23.600 ₫` and **Chi phí thực tế** `1.376.400 ₫`: 3,600 ₫ from the team
+dinner (1,200,000 ₫ at Everyday 0.3%) plus 20,000 ₫ from the lunch (200,000 ₫
+at Dining 10%). Under **Hoàn tiền theo danh mục tháng này** ("Earned by
+category this month"), Dining shows `20.000 ₫` with the meter label
+`trên hạn mức 20.000 ₫` ("of 20,000 ₫ cap") and Everyday shows `3.600 ₫` with
+the **mặc định** ("default") badge. Each transaction row carries its cashback
+pill: `+20.000 ₫ · Dining` for the lunch and `+3.600 ₫ · Everyday (mặc định)`
+for the dinner.
+
+![Month cashback and effective cost](user-guide/screenshots/09-card-cashback-04-month-summary.png)
+
+### 5. Watch a category hit its monthly cap
+
+In the journal record one more credit-card expense: `Coffee beans bulk`,
+`100000`, on **Techcombank Visa (**** 5678)**, cashback category
+**Dining · 10%**, **Food-drink** tag. Dining already earned its full
+`20.000 ₫` cap with the lunch, so this expense earns nothing. Back on the card
+page, **Chi tiêu trên thẻ** is `1.500.000 ₫`, **Hoàn tiền nhận được** stays
+`−23.600 ₫` and **Chi phí thực tế** is `1.476.400 ₫`. Dining's meter turns
+amber and reads **đã đạt hạn mức** ("cap reached"), and the new row shows the
+amber **hết hạn mức** ("capped") pill instead of an amount.
+
+![Cap reached](user-guide/screenshots/09-card-cashback-05-cap-reached.png)
+
+### 6. Switch to another month
+
+The ‹ and › buttons in the month picker at the top of the page step one
+month at a time (**Tháng trước** / **Tháng sau**, "Previous month" / "Next
+month") and update every card. Go back to
+November: **Chi tiêu trên thẻ** `2.300.000 ₫`, **Hoàn tiền nhận được**
+`−6.900 ₫`, **Chi phí thực tế** `2.293.100 ₫` — the groceries earn from the
+default Everyday category (2,300,000 × 0.3%). The per-category breakdown stays
+visible: Dining `0 ₫` and Everyday `6.900 ₫` with its **mặc định** badge.
+
+![Previous month](user-guide/screenshots/09-card-cashback-06-previous-month.png)

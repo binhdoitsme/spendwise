@@ -11,8 +11,8 @@ import {
 describe("slugifyHeading", () => {
   it("matches GitHub-style anchors for the guide headings", () => {
     expect(slugifyHeading("1. Getting started")).toBe("1-getting-started");
-    expect(slugifyHeading("9. Appendix: API-only features")).toBe(
-      "9-appendix-api-only-features"
+    expect(slugifyHeading("9. Track card cashback")).toBe(
+      "9-track-card-cashback"
     );
     expect(slugifyHeading("What's coming")).toBe("whats-coming");
     expect(slugifyHeading("1. Read the journal's monthly summary")).toBe(
@@ -166,7 +166,7 @@ describe("renderUserGuide (sidebar table of contents)", () => {
 
       expect(tocHtml).toContain(`<nav class="guide-toc" aria-label="${label}">`);
       const tocLinks = tocHtml.match(/href="#[^"]+"/g) ?? [];
-      expect(tocLinks).toHaveLength(8);
+      expect(tocLinks).toHaveLength(9);
 
       // The Contents heading and its list are not duplicated in the article.
       expect(bodyHtml).not.toContain(`>${label}</h2>`);

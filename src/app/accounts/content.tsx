@@ -193,7 +193,7 @@ export function MyAccountPageContent({
   };
 
   return (
-    <div className="w-full p-6">
+    <div className="w-full p-6 overflow-auto">
       <div className="mb-4 flex flex-col gap-4 items-start">
         <h1 className="text-2xl font-bold">{labels.myAccounts}</h1>
         <Button onClick={showNewAccountDialog}>

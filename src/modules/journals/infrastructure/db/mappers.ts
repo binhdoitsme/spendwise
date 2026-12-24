@@ -1,5 +1,6 @@
 import {
   AccountId,
+  CashbackCategoryId,
   SpendingCategoryId,
   UserId,
 } from "@/modules/shared/domain/identifiers";
@@ -124,6 +125,9 @@ export const mapTransactionToDomain = (
     categoryId: schema.categoryId
       ? new SpendingCategoryId(schema.categoryId)
       : undefined,
+    cashbackCategoryId: schema.cashbackCategoryId
+      ? new CashbackCategoryId(schema.cashbackCategoryId)
+      : undefined,
   });
 };
 
@@ -143,6 +147,7 @@ export const mapTransactionFromDomain = (
     status: transaction.status,
     notes: transaction.notes ?? null,
     categoryId: transaction.categoryId?.value ?? null,
+    cashbackCategoryId: transaction.cashbackCategoryId?.value ?? null,
   };
 };
 

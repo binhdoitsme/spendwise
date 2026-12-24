@@ -18,6 +18,7 @@ export interface IndexedDbTransaction {
   title: string;
   type: "EXPENSE" | "INCOME" | "TRANSFER";
   categoryId?: string; // Optional field for spending categories
+  cashbackCategoryId?: string; // Stored, not indexed
   journalId: string;
 }
 

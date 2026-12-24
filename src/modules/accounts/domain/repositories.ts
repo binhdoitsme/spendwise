@@ -1,5 +1,10 @@
-import { AccountId, UserId } from "@/modules/shared/domain/identifiers";
+import {
+  AccountId,
+  CashbackCategoryId,
+  UserId,
+} from "@/modules/shared/domain/identifiers";
 import { Account, AccountType } from "./account";
+import { CashbackCategory } from "./cashback-category";
 import { ListingOptions } from "@/modules/shared/domain/specs";
 
 export abstract class AccountRepository {
@@ -16,4 +21,16 @@ export abstract class AccountRepository {
   ): Promise<Account[]>;
   abstract save(account: Account): Promise<void>;
   abstract delete(id: AccountId): Promise<void>;
+}
+
+export abstract class CashbackCategoryRepository {
+  abstract findByAccount(accountId: AccountId): Promise<CashbackCategory[]>;
+  abstract findById(id: CashbackCategoryId): Promise<CashbackCategory | undefined>;
+  abstract save(category: CashbackCategory): Promise<void>;
+  abstract replaceAll(
+    accountId: AccountId,
+    categories: CashbackCategory[],
+    removedIds: CashbackCategoryId[]
+  ): Promise<void>;
+  abstract delete(id: CashbackCategoryId): Promise<void>;
 }

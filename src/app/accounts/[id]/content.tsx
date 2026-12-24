@@ -9,77 +9,89 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AccountDetailedDto,
 } from "@/modules/accounts/application/dto/dtos.types";
 import { AccountTransactionDto } from "@/modules/journals/application/dto/dtos.types";
-import { AccountSummaryDto } from "@/modules/reports/application/dto/dtos.types";
+import {
+  AccountSummaryDto,
+  CashbackMonthSummaryDto,
+} from "@/modules/reports/application/dto/dtos.types";
 import { MonthlyUsage } from "@/modules/reports/presentation/components/monthly-usage";
 import { PaymentDueRow } from "@/modules/reports/presentation/components/payment-due";
 import { ArrowLeft } from "lucide-react";
 import { DateTime } from "luxon";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { CashbackCategoriesCard } from "./components/cashback-categories-card";
+import { CashbackMonthCard } from "./components/cashback-month-card";
+import { MonthPicker } from "./components/month-picker";
+import { useCashback } from "./hooks";
 import { accountDetailLabels } from "./labels";
 
 export interface AccountDetailContentProps {
   account: AccountDetailedDto;
   summary: AccountSummaryDto;
   transactions: AccountTransactionDto[];
+  cashback?: CashbackMonthSummaryDto;
 }
 
 export function AccountDetailContent({
   account,
   summary,
   transactions,
+  cashback,
 }: AccountDetailContentProps) {
   const { language } = useI18n();
   const labels = accountDetailLabels[language];
 
+  // One picked month drives every card on the page. The cashback summary is
+  // already the current month when the page loads, so it seeds the choice.
+  const [month, setMonth] = useState(
+    cashback?.month ?? DateTime.utc().toFormat("yyyy-MM")
+  );
+  const monthStart = DateTime.fromFormat(month, "yyyy-MM", {
+    zone: "utc",
+  }).startOf("month");
+  const monthEnd = monthStart.endOf("month");
+  // A statement is a window (e.g. Nov 15 - Dec 14): show every window that
+  // overlaps the picked month, not only the ones that start in it.
+  const overlapsMonth = (period: { start: string; end: string }) =>
+    DateTime.fromISO(period.start, { zone: "utc" }) <= monthEnd &&
+    DateTime.fromISO(period.end, { zone: "utc" }) >= monthStart;
+
+  const cashbackState = useCashback(account.id, month, cashback);
+
+  const monthlySpends = summary.monthlySpends.filter((spend) =>
+    overlapsMonth(spend.period)
+  );
+
+  // Only periods whose due date has not passed are still "upcoming".
+  const today = DateTime.now().startOf("day");
+  const upcomingDues = summary.upcomingDues.filter(
+    ({ dueDate, statementPeriod }) =>
+      DateTime.fromISO(dueDate).startOf("day") >= today &&
+      overlapsMonth(statementPeriod)
+  );
+
   const groupedByDate = useMemo(() => {
     const groups = new Map<string, AccountTransactionDto[]>();
     for (const transaction of transactions) {
+      if (transaction.date.slice(0, 7) !== month) continue;
       const group = groups.get(transaction.date) ?? [];
       group.push(transaction);
       groups.set(transaction.date, group);
     }
     return Array.from(groups.entries());
-  }, [transactions]);
+  }, [transactions, month]);
 
-  // The summary carries every statement period the card ever had; only
-  // periods whose due date has not passed are still "upcoming".
-  const today = DateTime.now().startOf("day");
-  const upcomingDues = summary.upcomingDues.filter(
-    ({ dueDate }) => DateTime.fromISO(dueDate).startOf("day") >= today
-  );
-
-  return (
-    <div className="w-full p-6 space-y-6">
-      <div className="space-y-3">
-        <Link
-          href="/accounts"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:underline"
-        >
-          <ArrowLeft className="w-4 h-4" /> {labels.backToAccounts}
-        </Link>
-        <div className="flex items-center gap-3 flex-wrap">
-          <h1 className="text-2xl font-bold">{account.displayName}</h1>
-          {account.status !== "active" && (
-            <Badge
-              variant={account.status === "expired" ? "destructive" : "secondary"}
-            >
-              {account.status === "expired" ? labels.expired : labels.inactive}
-            </Badge>
-          )}
-        </div>
-        <p className="text-sm text-muted-foreground capitalize">
-          {account.type}
-          {"bankName" in account && ` · ${account.bankName}`}
-          {"last4" in account && ` · •••• ${account.last4}`}
-          {account.type === "credit" &&
-            ` · ${labels.expiration}: ${account.expiration}`}
-        </p>
-      </div>
+  const reportBody = (
+    <div
+      className="space-y-6"
+      aria-busy={cashbackState.isLoading || undefined}
+    >
+      <MonthPicker month={month} onMonthChange={setMonth} />
 
       <Card className="gap-3">
         <CardHeader>
@@ -87,13 +99,13 @@ export function AccountDetailContent({
         </CardHeader>
         <Separator />
         <CardContent className="space-y-4">
-          {summary.monthlySpends.length === 0 && upcomingDues.length === 0 ? (
+          {monthlySpends.length === 0 && upcomingDues.length === 0 ? (
             <p className="text-sm text-muted-foreground italic">
               {labels.noSummary}
             </p>
           ) : (
             <>
-              {summary.monthlySpends.map((spend, index) => (
+              {monthlySpends.map((spend, index) => (
                 <MonthlyUsage
                   key={index}
                   item={spend}
@@ -119,6 +131,10 @@ export function AccountDetailContent({
           )}
         </CardContent>
       </Card>
+
+      {account.type === "credit" && cashbackState.summary && (
+        <CashbackMonthCard summary={cashbackState.summary} />
+      )}
 
       <Card className="gap-3">
         <CardHeader>
@@ -164,6 +180,62 @@ export function AccountDetailContent({
           )}
         </CardContent>
       </Card>
+    </div>
+  );
+
+  const showCashbackTabs =
+    account.type === "credit" && cashbackState.summary !== undefined;
+
+  return (
+    <div className="w-full p-6 space-y-6 overflow-auto">
+      <div className="space-y-3">
+        <Link
+          href="/accounts"
+          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:underline"
+        >
+          <ArrowLeft className="w-4 h-4" /> {labels.backToAccounts}
+        </Link>
+        <div className="flex items-center gap-3 flex-wrap">
+          <h1 className="text-2xl font-bold">{account.displayName}</h1>
+          {account.status !== "active" && (
+            <Badge
+              variant={account.status === "expired" ? "destructive" : "secondary"}
+            >
+              {account.status === "expired" ? labels.expired : labels.inactive}
+            </Badge>
+          )}
+        </div>
+        <p className="text-sm text-muted-foreground capitalize">
+          {account.type}
+          {"bankName" in account && ` · ${account.bankName}`}
+          {"last4" in account && ` · •••• ${account.last4}`}
+          {account.type === "credit" &&
+            ` · ${labels.expiration}: ${account.expiration}`}
+        </p>
+      </div>
+
+      {showCashbackTabs ? (
+        <Tabs defaultValue="report" className="space-y-6">
+          <TabsList>
+            <TabsTrigger value="report">{labels.tabOverview}</TabsTrigger>
+            <TabsTrigger value="settings">{labels.tabSettings}</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="report">{reportBody}</TabsContent>
+
+          <TabsContent value="settings">
+            <div className="space-y-6">
+              <CashbackCategoriesCard
+                accountId={account.id}
+                categories={cashbackState.categories}
+                onChanged={cashbackState.refreshCurrent}
+              />
+            </div>
+          </TabsContent>
+        </Tabs>
+      ) : (
+        reportBody
+      )}
     </div>
   );
 }

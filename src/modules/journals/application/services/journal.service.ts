@@ -1,5 +1,6 @@
 import {
   AccountId,
+  CashbackCategoryId,
   SpendingCategoryId,
   UserId,
 } from "@/modules/shared/domain/identifiers";
@@ -16,7 +17,10 @@ import {
   TransactionRepository,
 } from "../../domain/repositories";
 import { TransactionId, TransactionType } from "../../domain/transactions";
-import { JournalAccountResolver } from "../contracts/account-resolver";
+import {
+  AccountBasic,
+  JournalAccountResolver,
+} from "../contracts/account-resolver";
 import { JournalUserResolver } from "../contracts/user-resolver";
 import {
   AccountMonthlySpendingDto,
@@ -122,10 +126,18 @@ export class JournalServices {
         )
       )
     );
-    const accounts = await this.accountResolver.resolveMany(
-      Array.from(journal.journal.accounts.keys()).map((id) => new AccountId(id))
+    const accountIds = Array.from(journal.journal.accounts.keys()).map(
+      (accountId) => new AccountId(accountId)
     );
-    return mapRichJournalToJournalDetailedDto(journal, collaborators, accounts);
+    const accounts = await this.accountResolver.resolveMany(accountIds);
+    const cashbackCategories =
+      await this.accountResolver.resolveCashbackCategories(accountIds);
+    return mapRichJournalToJournalDetailedDto(
+      journal,
+      collaborators,
+      accounts,
+      cashbackCategories
+    );
   }
 
   async getTransactionsByJournalId(
@@ -374,7 +386,10 @@ export class JournalServices {
     const journal = await this.getAccessibleJournal(journalId, userId, {
       write: true,
     });
-    await this.ensureAccountCanBeSelected(data.account);
+    const account = await this.ensureAccountCanBeSelected(data.account);
+    const cashbackCategoryId = data.cashbackCategoryId
+      ? await this.validateCashbackCategory(account, data.cashbackCategoryId)
+      : undefined;
     const transaction = TransactionFactory.createTransaction(journal, {
       title: data.title,
       amount: data.amount,
@@ -387,6 +402,7 @@ export class JournalServices {
       categoryId: data.categoryId
         ? new SpendingCategoryId(data.categoryId)
         : undefined,
+      cashbackCategoryId,
     });
     journal.updated();
     await Promise.all([
@@ -412,8 +428,27 @@ export class JournalServices {
       userId,
       { write: true }
     );
+    const effectiveAccountId = data.account ?? transaction.account.value;
+    let effectiveAccount: AccountBasic | undefined;
     if (data.account && data.account !== transaction.account.value) {
-      await this.ensureAccountCanBeSelected(data.account);
+      effectiveAccount = await this.ensureAccountCanBeSelected(data.account);
+    }
+    let cashbackCategoryId: CashbackCategoryId | undefined;
+    if (data.cashbackCategoryId) {
+      // No active-status recheck here: editing an older transaction must keep
+      // working even when its card is no longer active.
+      const account =
+        effectiveAccount ??
+        (await this.accountResolver.resolveOne(
+          new AccountId(effectiveAccountId)
+        ));
+      if (!account) {
+        throw journalErrors.accountNotFound;
+      }
+      cashbackCategoryId = await this.validateCashbackCategory(
+        account,
+        data.cashbackCategoryId
+      );
     }
     transaction.edit({
       title: data.title,
@@ -429,6 +464,7 @@ export class JournalServices {
       categoryId: data.categoryId
         ? new SpendingCategoryId(data.categoryId)
         : undefined,
+      cashbackCategoryId,
     });
     journal.updated();
     await Promise.all([
@@ -437,7 +473,9 @@ export class JournalServices {
     ]);
   }
 
-  private async ensureAccountCanBeSelected(accountId: string) {
+  private async ensureAccountCanBeSelected(
+    accountId: string
+  ): Promise<AccountBasic> {
     const account = await this.accountResolver.resolveOne(
       new AccountId(accountId)
     );
@@ -450,6 +488,26 @@ export class JournalServices {
         message: "Cannot select an inactive or expired account",
       };
     }
+    return account;
+  }
+
+  private async validateCashbackCategory(
+    account: AccountBasic,
+    categoryId: string
+  ): Promise<CashbackCategoryId> {
+    if (account.type !== "credit") {
+      throw journalErrors.cashbackAccountNotCredit;
+    }
+    const categories = await this.accountResolver.resolveCashbackCategories([
+      account.id,
+    ]);
+    const belongsToAccount = (categories[account.id.value] ?? []).some(
+      (category) => category.id.value === categoryId
+    );
+    if (!belongsToAccount) {
+      throw journalErrors.cashbackCategoryNotFound;
+    }
+    return new CashbackCategoryId(categoryId);
   }
 
   async createRepayment(payload: RepaymentPayload, userId?: string) {

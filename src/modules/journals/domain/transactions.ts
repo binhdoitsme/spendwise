@@ -1,6 +1,7 @@
 import { SnowflakeIdentifier } from "@/modules/shared/base/identifiers";
 import {
   AccountId,
+  CashbackCategoryId,
   SpendingCategoryId,
   UserId,
 } from "@/modules/shared/domain/identifiers";
@@ -36,6 +37,7 @@ interface TransactionProps {
   status: TransactionStatus;
   notes?: string;
   categoryId?: SpendingCategoryId;
+  cashbackCategoryId?: CashbackCategoryId;
 }
 
 export type TransactionCreate = Omit<TransactionProps, "id" | "status">;
@@ -55,7 +57,8 @@ export class Transaction implements TransactionProps {
     public tags: string[],
     private _status: TransactionStatus,
     public notes?: string,
-    public categoryId?: SpendingCategoryId
+    public categoryId?: SpendingCategoryId,
+    public cashbackCategoryId?: CashbackCategoryId
   ) {}
 
   static create(
@@ -78,7 +81,8 @@ export class Transaction implements TransactionProps {
       props.tags,
       status,
       props.notes,
-      props.categoryId
+      props.categoryId,
+      props.cashbackCategoryId
     );
   }
 
@@ -95,7 +99,8 @@ export class Transaction implements TransactionProps {
       props.tags,
       props.status,
       props.notes,
-      props.categoryId
+      props.categoryId,
+      props.cashbackCategoryId
     );
   }
 
@@ -130,6 +135,9 @@ export class Transaction implements TransactionProps {
     // "unlink". Check key presence so callers can clear a mistaken category.
     if ("categoryId" in updates) {
       this.categoryId = updates.categoryId;
+    }
+    if ("cashbackCategoryId" in updates) {
+      this.cashbackCategoryId = updates.cashbackCategoryId;
     }
     return true;
   }
