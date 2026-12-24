@@ -15,7 +15,10 @@ async function AccountDetailData({
 }) {
   const id = (await params).id;
   const headerStore = await headers();
-  const userId = (await getCurrentUserId(headerStore))!;
+  const userId = await getCurrentUserId(headerStore);
+  if (!userId) {
+    notFound();
+  }
   const account = await provideAccountServices().getAccount(id, userId);
   if (!account) {
     notFound();

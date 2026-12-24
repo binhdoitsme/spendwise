@@ -9,11 +9,14 @@ import { MyAccountPageContent } from "./content";
 async function AccountsData() {
   const headerStore = await headers();
   const userId = await getCurrentUserId(headerStore);
+  if (!userId) {
+    return <MyAccountPageContent accounts={[]} monthlySpending={{}} />;
+  }
   const accountService = provideAccountServices();
   const journalService = provideJournalServices();
   const [accounts, monthlySpending] = await Promise.all([
-    accountService.getAccounts(userId!),
-    journalService.getMonthlySpendingByAccount(userId!),
+    accountService.getAccounts(userId),
+    journalService.getMonthlySpendingByAccount(userId),
   ]);
   const spendingByAccount = Object.fromEntries(
     monthlySpending.map(({ accountId, amount, currency }) => [
