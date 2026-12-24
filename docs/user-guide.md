@@ -677,8 +677,8 @@ cashback") pill.
 ### 2. Add cashback categories
 
 Open the **Cài đặt** tab and press **Thêm danh mục** ("Add category"). A row
-named **Danh mục mới** ("New category") appears at 0%; every field saves when
-it loses focus:
+named **Danh mục mới** ("New category") appears at 0%. Every field stays a
+local draft until **Lưu thay đổi** ("Save changes") is pressed:
 
 - **Dining**: set **Tên** ("Name") to `Dining`, **Tỷ lệ** ("Rate") to `10`,
   untick **Không giới hạn** ("No cap") and set **Hạn mức tháng** ("Monthly
@@ -689,8 +689,10 @@ it loses focus:
 Then select the radio in **Mặc định** ("Default") on the Everyday row: the
 card's default is the category used by expenses that name none (the month
 breakdown marks it with the **mặc định** badge; the **Không có mặc định**
-("No default") radio clears it). Every save is confirmed by the toast "Đã lưu danh mục" ("Category
-saved").
+("No default") radio clears it). Added, edited and removed rows all stay
+drafts until **Lưu thay đổi** ("Save changes") commits the whole list in one
+go; the toast "Đã lưu danh mục" ("Category saved") confirms it. Unsaved edits
+are discarded if you leave the **Cài đặt** tab without saving.
 
 ![Cashback categories](user-guide/screenshots/09-card-cashback-02-categories.png)
 

@@ -1,6 +1,12 @@
 // Chapter 9 of docs/user-guide.md — credit-card cashback categories and the
 // monthly cashback / effective-cost view.
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type Response,
+} from "@playwright/test";
 import { ensureSignedIn } from "../helpers/auth";
 import { ACCOUNTS } from "../helpers/demo-data";
 import { openAccountsPage, openJournal } from "../helpers/navigation";
@@ -56,60 +62,50 @@ function monthStats(page: Page): Locator {
 }
 
 const SUMMARY_REFRESH_PATH = "/api/reports/cashback";
+const CATEGORIES_PATH = "/cashback-categories";
 
 function savedToast(page: Page): Locator {
   return page.getByText(SAVED_TOAST).last();
 }
 
 async function clearSavedToasts(page: Page): Promise<void> {
-  // Sonner queues toasts beyond its visible limit, so a burst of saved
-  // toasts drains slowly (about four seconds each); only clear them right
-  // before a screenshot that must not contain toasts.
+  // Only clear right before a screenshot that must not contain toasts.
   await expect(page.getByText(SAVED_TOAST)).toHaveCount(0, {
-    timeout: 90_000,
+    timeout: 15_000,
   });
 }
 
 /**
- * Runs a category action and waits for the summary refetch that
- * `refreshCurrent` fires after the categories list reloads and applies.
- * That proves the mutation settled and the rows remounted before the next
- * field edit.
+ * Clicks Save changes and waits for the batch PUT plus both refetches it
+ * triggers: the categories list reload and the summary refresh. That proves
+ * the saved rows took effect before the next assertions.
  */
-async function refreshAfterAction(
+async function saveCategories(
   page: Page,
-  action: () => Promise<void>
+  button: Locator
 ): Promise<void> {
-  const refreshed = page.waitForResponse(
+  const isCategories = (response: Response) =>
+    new URL(response.url()).pathname.endsWith(CATEGORIES_PATH);
+  const saved = page.waitForResponse(
+    (response) =>
+      isCategories(response) &&
+      response.request().method() === "PUT" &&
+      response.ok()
+  );
+  const refetched = page.waitForResponse(
+    (response) =>
+      isCategories(response) &&
+      response.request().method() === "GET" &&
+      response.ok()
+  );
+  const summary = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === SUMMARY_REFRESH_PATH &&
       response.request().method() === "POST" &&
       response.ok()
   );
-  await action();
-  const response = await refreshed;
-  await response.finished().catch(() => undefined);
-}
-
-/**
- * Commits one inline field and waits until its refetch-driven row remount,
- * so the next edit never races the remount.
- */
-async function commitField(
-  page: Page,
-  input: Locator,
-  value: string
-): Promise<void> {
-  await input.fill(value);
-  await input.evaluate((el) => el.setAttribute("data-e2e-stale", "true"));
-  await refreshAfterAction(page, () => input.press("Enter"));
-  await expect(savedToast(page)).toBeVisible();
-  // The refetch bumps the rows' key; a fresh unmarked input proves the
-  // remount happened before the next edit.
-  await expect
-    .poll(() => input.evaluate((el) => !el.hasAttribute("data-e2e-stale")))
-    .toBe(true);
-  await expect(input).toHaveValue(value);
+  await button.click();
+  await Promise.all([saved, refetched, summary]);
 }
 
 async function openSettingsTab(page: Page): Promise<void> {
@@ -212,61 +208,54 @@ test("Chapter 9: Track card cashback", async ({ page }) => {
     const addButton = categories.getByRole("button", {
       name: "Thêm danh mục",
     });
+    const saveButton = categories.getByRole("button", {
+      name: "Lưu thay đổi",
+    });
     await expect(
       categories.getByRole("radio", { name: "Không có mặc định" })
     ).toBeChecked();
     await expect(page.locator('input[aria-label="Tên"]')).toHaveCount(0);
+    await expect(saveButton).toBeDisabled();
 
-    // Dining: 10% with a 20,000 ₫ monthly cap.
-    await refreshAfterAction(page, () => addButton.click());
-    await expect(savedToast(page)).toBeVisible();
+    // Dining: 10% with a 20,000 ₫ monthly cap, edited as a draft.
+    await addButton.click();
     await expect(page.locator('input[aria-label="Tên"]')).toHaveCount(1);
-    await commitField(
-      page,
-      categoryRow(page, 0).locator('input[aria-label="Tên"]'),
-      "Dining"
-    );
-    await commitField(
-      page,
-      categoryRow(page, 0).locator('input[aria-label="Tỷ lệ"]'),
-      "10"
-    );
-    await refreshAfterAction(page, () =>
-      categoryRow(page, 0)
-        .getByRole("checkbox", { name: "Không giới hạn" })
-        .click()
-    );
-    await expect(savedToast(page)).toBeVisible();
+    await categoryRow(page, 0)
+      .locator('input[aria-label="Tên"]')
+      .fill("Dining");
+    await categoryRow(page, 0)
+      .locator('input[aria-label="Tỷ lệ"]')
+      .fill("10");
+    await categoryRow(page, 0)
+      .getByRole("checkbox", { name: "Không giới hạn" })
+      .click();
     await expect(
       categoryRow(page, 0).getByRole("checkbox", { name: "Không giới hạn" })
     ).not.toBeChecked();
-    await commitField(
-      page,
-      categoryRow(page, 0).locator('input[aria-label="Hạn mức tháng"]'),
-      "20000"
-    );
+    await categoryRow(page, 0)
+      .locator('input[aria-label="Hạn mức tháng"]')
+      .fill("20000");
 
     // Everyday: 0.3% with no cap, made the card's default.
-    await refreshAfterAction(page, () => addButton.click());
-    await expect(savedToast(page)).toBeVisible();
+    await addButton.click();
     await expect(page.locator('input[aria-label="Tên"]')).toHaveCount(2);
-    await commitField(
-      page,
-      categoryRow(page, 1).locator('input[aria-label="Tên"]'),
-      "Everyday"
-    );
-    await commitField(
-      page,
-      categoryRow(page, 1).locator('input[aria-label="Tỷ lệ"]'),
-      "0.3"
-    );
-    await refreshAfterAction(page, () =>
-      categoryRow(page, 1).getByRole("radio", { name: "Mặc định" }).click()
-    );
-    await expect(savedToast(page)).toBeVisible();
+    await categoryRow(page, 1)
+      .locator('input[aria-label="Tên"]')
+      .fill("Everyday");
+    await categoryRow(page, 1)
+      .locator('input[aria-label="Tỷ lệ"]')
+      .fill("0.3");
+    await categoryRow(page, 1)
+      .getByRole("radio", { name: "Mặc định" })
+      .click();
     await expect(
       categoryRow(page, 1).getByRole("radio", { name: "Mặc định" })
     ).toBeChecked();
+    await expect(saveButton).toBeEnabled();
+
+    // One explicit save commits the whole draft.
+    await saveCategories(page, saveButton);
+    await expect(savedToast(page)).toBeVisible();
 
     // The table keeps the saved values and the default radio.
     const names = page.locator('input[aria-label="Tên"]');
@@ -287,14 +276,39 @@ test("Chapter 9: Track card cashback", async ({ page }) => {
     await expect(
       categories.getByRole("radio", { name: "Không có mặc định" })
     ).not.toBeChecked();
+    await expect(saveButton).toBeDisabled();
 
     await clearSavedToasts(page);
     await snap(page, CHAPTER, 2, "categories", {
-      targets: [addButton, categoryRow(page, 0), categoryRow(page, 1)],
+      targets: [
+        addButton,
+        saveButton,
+        categoryRow(page, 0),
+        categoryRow(page, 1),
+      ],
     });
 
+    // Unsaved edits are discarded when the Settings tab is left.
+    await categoryRow(page, 0)
+      .locator('input[aria-label="Tên"]')
+      .fill("Unsaved Dining");
+    await expect(saveButton).toBeEnabled();
+    await page.getByRole("tab", { name: "Tổng quan" }).click();
+    await expect(page.getByRole("tab", { name: "Tổng quan" })).toHaveAttribute(
+      "data-state",
+      "active"
+    );
+    await expect(page.locator('input[aria-label="Tên"]')).toHaveCount(0);
+    await openSettingsTab(page);
+    await expect(
+      categoryRow(page, 0).locator('input[aria-label="Tên"]')
+    ).toHaveValue("Dining");
+    await expect(
+      categoriesCard(page).getByRole("button", { name: "Lưu thay đổi" })
+    ).toBeDisabled();
+
     // No reload: switching back to Overview must show the summary refetched
-    // after the category edits — the team dinner now earns Everyday's 0.3%.
+    // after the category save — the team dinner now earns Everyday's 0.3%.
     await page.getByRole("tab", { name: "Tổng quan" }).click();
     await expect(page.getByRole("tab", { name: "Tổng quan" })).toHaveAttribute(
       "data-state",
