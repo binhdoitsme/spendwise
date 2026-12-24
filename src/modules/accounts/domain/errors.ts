@@ -17,6 +17,14 @@ export const cashbackErrors = {
     code: "ACC-007",
     message: "Cashback cap must be zero or greater",
   } as ApplicationError,
+  multipleDefaultCashbackCategories: {
+    code: "ACC-008",
+    message: "Only one cashback category can be marked as the default",
+  } as ApplicationError,
+  duplicateCashbackCategoryId: {
+    code: "ACC-009",
+    message: "Duplicate cashback category id",
+  } as ApplicationError,
 } as const;
 
 export const accountErrors = {

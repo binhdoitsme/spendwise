@@ -2,6 +2,7 @@ import { provideCashbackServices } from "@/modules/accounts/account.module";
 import {
   CashbackCategoryCreateInput,
   CashbackCategoryDto,
+  CashbackCategorySaveInput,
 } from "@/modules/accounts/application/dto/dtos.types";
 import { getCurrentUserId } from "@/modules/auth/presentation/api/current-user";
 import { NextRequest } from "next/server";
@@ -47,6 +48,27 @@ export async function POST(
     const result = await cashbackService.create(id, body, userId);
     invalidateJournalCache(undefined, [`account:${id}`]);
     return created(result);
+  } catch (error) {
+    return handleError(error);
+  }
+}
+
+// PUT /api/accounts/{id}/cashback-categories -- replace all cashback categories on a credit account
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+  const userId = await getCurrentUserId(request.headers);
+  if (!userId) {
+    return unauthorized();
+  }
+  const cashbackService = provideCashbackServices();
+  try {
+    const body = (await request.json()) as CashbackCategorySaveInput;
+    const categories = await cashbackService.saveAll(id, body, userId);
+    invalidateJournalCache(undefined, [`account:${id}`]);
+    return ok({ categories });
   } catch (error) {
     return handleError(error);
   }

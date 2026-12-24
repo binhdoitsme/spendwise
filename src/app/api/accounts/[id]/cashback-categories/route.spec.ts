@@ -6,7 +6,7 @@ import { provideCashbackServices } from "@/modules/accounts/account.module";
 import { CashbackCategoryDto } from "@/modules/accounts/application/dto/dtos.types";
 import { NextRequest } from "next/server";
 import { invalidateJournalCache } from "../../../journals/invalidate-journal-cache";
-import { GET, POST } from "./route";
+import { GET, POST, PUT } from "./route";
 
 jest.mock("../../../../../modules/accounts/account.module", () => ({
   provideCashbackServices: jest.fn(),
@@ -27,7 +27,7 @@ const categories = [
   },
 ] as CashbackCategoryDto[];
 
-function req(method: "GET" | "POST", body?: unknown, userId?: string) {
+function req(method: "GET" | "POST" | "PUT", body?: unknown, userId?: string) {
   const headers: Record<string, string> = {};
   if (userId !== undefined) {
     headers["X-User-ID"] = JSON.stringify({ userId });
@@ -51,12 +51,14 @@ function ctx(id: string) {
 
 const list = jest.fn();
 const create = jest.fn();
+const saveAll = jest.fn();
 
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(provideCashbackServices).mockReturnValue({
     list,
     create,
+    saveAll,
   } as unknown as ReturnType<typeof provideCashbackServices>);
 });
 
@@ -96,6 +98,73 @@ describe("GET /api/accounts/[id]/cashback-categories", () => {
     });
     const res = await GET(req("GET", undefined, "user-1"), ctx("account-1"));
     expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({
+      statusCode: 400,
+      error: "Bad Request",
+    });
+  });
+});
+
+describe("PUT /api/accounts/[id]/cashback-categories", () => {
+  it("returns 401 when the caller is not authenticated", async () => {
+    const res = await PUT(
+      req("PUT", { categories: [] }),
+      ctx("account-1")
+    );
+    expect(res.status).toBe(401);
+    expect(saveAll).not.toHaveBeenCalled();
+    expect(invalidateJournalCache).not.toHaveBeenCalled();
+  });
+
+  it("returns 200 with the saved categories and invalidates the cache", async () => {
+    saveAll.mockResolvedValue(categories);
+    const body = {
+      categories: [
+        {
+          id: "category-1",
+          name: "Groceries",
+          rateBps: 500,
+          capPerMonth: null,
+          isDefault: false,
+        },
+      ],
+    };
+    const res = await PUT(req("PUT", body, "user-1"), ctx("account-1"));
+    expect(res.status).toBe(200);
+    expect(saveAll).toHaveBeenCalledWith("account-1", body, "user-1");
+    expect(invalidateJournalCache).toHaveBeenCalledWith(undefined, [
+      "account:account-1",
+    ]);
+    expect(await res.json()).toEqual({
+      statusCode: 200,
+      data: { categories },
+    });
+  });
+
+  it("returns 404 and does not invalidate for a foreign category", async () => {
+    saveAll.mockRejectedValue({
+      code: 404,
+      message: "Cashback category not found",
+    });
+    const res = await PUT(
+      req("PUT", { categories: [] }, "user-2"),
+      ctx("account-1")
+    );
+    expect(res.status).toBe(404);
+    expect(invalidateJournalCache).not.toHaveBeenCalled();
+  });
+
+  it("returns 400 and does not invalidate when multiple defaults are sent", async () => {
+    saveAll.mockRejectedValue({
+      code: "ACC-008",
+      message: "Only one cashback category can be marked as the default",
+    });
+    const res = await PUT(
+      req("PUT", { categories: [] }, "user-1"),
+      ctx("account-1")
+    );
+    expect(res.status).toBe(400);
+    expect(invalidateJournalCache).not.toHaveBeenCalled();
     expect(await res.json()).toMatchObject({
       statusCode: 400,
       error: "Bad Request",

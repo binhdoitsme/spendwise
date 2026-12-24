@@ -42,7 +42,13 @@ function buildCategory(
   });
 }
 
-function buildService(options: { category?: CashbackCategory } = {}) {
+function buildService(
+  options: {
+    category?: CashbackCategory;
+    categories?: CashbackCategory[];
+  } = {}
+) {
+  const seeded = options.categories ?? [options.category ?? buildCategory()];
   const accounts = [
     Account.credit(
       "Visa",
@@ -83,15 +89,16 @@ function buildService(options: { category?: CashbackCategory } = {}) {
     delete: jest.fn(async () => undefined),
   } as unknown as jest.Mocked<AccountRepository>;
 
-  const category = options.category ?? buildCategory();
+  const category = seeded[0];
   const categoryRepository = {
     findByAccount: jest.fn(async (id: AccountId) =>
-      id.equals(category.accountId) ? [category] : []
+      seeded.filter((entry) => entry.accountId.equals(id))
     ),
-    findById: jest.fn(async (id: { equals(other: unknown): boolean }) =>
-      id.equals(category.id) ? category : undefined
+    findById: jest.fn(async (id: CashbackCategoryId) =>
+      seeded.find((entry) => entry.id.equals(id))
     ),
     save: jest.fn(async () => undefined),
+    replaceAll: jest.fn(async () => undefined),
     delete: jest.fn(async () => undefined),
   } as unknown as jest.Mocked<CashbackCategoryRepository>;
 
@@ -326,6 +333,180 @@ describe("CashbackCategoryService", () => {
         message: "Cashback category not found",
       });
       expect(categoryRepository.save).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("saveAll", () => {
+    it("replaces the full set with edited, new and removed categories", async () => {
+      const first = buildCategory({
+        id: "cat-1",
+        name: "Groceries",
+        rateBps: 100,
+        isDefault: true,
+      });
+      const second = buildCategory({
+        id: "cat-2",
+        name: "Travel",
+        rateBps: 200,
+      });
+      const { service, categoryRepository } = buildService({
+        categories: [first, second],
+      });
+
+      const result = await service.saveAll(
+        accountId.value,
+        {
+          categories: [
+            {
+              id: "cat-1",
+              name: "Dining",
+              rateBps: 1000,
+              capPerMonth: 20000,
+              isDefault: true,
+            },
+            {
+              name: "Everyday",
+              rateBps: 30,
+              capPerMonth: null,
+            },
+          ],
+        },
+        ownerId.value
+      );
+
+      expect(categoryRepository.replaceAll).toHaveBeenCalledTimes(1);
+      const [replacedAccountId, desired, removedIds] =
+        categoryRepository.replaceAll.mock.calls[0];
+      expect(replacedAccountId.equals(accountId)).toBe(true);
+      expect(desired).toHaveLength(2);
+      expect(desired[0]).toBe(first);
+      expect(desired[0]).toMatchObject({
+        name: "Dining",
+        rateBps: 1000,
+        capPerMonth: 20000,
+        isDefault: true,
+      });
+      expect(desired[1].id.equals(first.id)).toBe(false);
+      expect(desired[1]).toMatchObject({
+        accountId,
+        name: "Everyday",
+        rateBps: 30,
+        capPerMonth: undefined,
+        isDefault: false,
+      });
+      expect(removedIds).toEqual([second.id]);
+      expect(result).toHaveLength(2);
+      expect(result[0]).toMatchObject({
+        id: "cat-1",
+        accountId: accountId.value,
+        name: "Dining",
+        rateBps: 1000,
+        capPerMonth: 20000,
+        isDefault: true,
+      });
+      expect(result[1]).toMatchObject({
+        accountId: accountId.value,
+        name: "Everyday",
+        rateBps: 30,
+        isDefault: false,
+      });
+      expect(result[1].capPerMonth).toBeUndefined();
+      expect(categoryRepository.save).not.toHaveBeenCalled();
+    });
+
+    it("clears a previously default category when isDefault is omitted", async () => {
+      const category = buildCategory({ id: "cat-1", isDefault: true });
+      const { service, categoryRepository } = buildService({ category });
+
+      await service.saveAll(
+        accountId.value,
+        {
+          categories: [
+            { id: "cat-1", name: "Groceries", rateBps: 100 },
+          ],
+        },
+        ownerId.value
+      );
+
+      expect(categoryRepository.replaceAll).toHaveBeenCalledTimes(1);
+      expect(category.isDefault).toBe(false);
+    });
+
+    it("rejects more than one default with ACC-008 without replacing", async () => {
+      const { service, categoryRepository } = buildService();
+
+      await expect(
+        service.saveAll(
+          accountId.value,
+          {
+            categories: [
+              {
+                name: "Dining",
+                rateBps: 1000,
+                isDefault: true,
+              },
+              {
+                name: "Everyday",
+                rateBps: 30,
+                isDefault: true,
+              },
+            ],
+          },
+          ownerId.value
+        )
+      ).rejects.toMatchObject({ code: "ACC-008" });
+      expect(categoryRepository.replaceAll).not.toHaveBeenCalled();
+    });
+
+    it("rejects a missing or foreign category id with 404 without replacing", async () => {
+      const { service, categoryRepository } = buildService();
+
+      await expect(
+        service.saveAll(
+          accountId.value,
+          {
+            categories: [
+              { id: "missing", name: "Dining", rateBps: 1000 },
+            ],
+          },
+          ownerId.value
+        )
+      ).rejects.toEqual({
+        code: 404,
+        message: "Cashback category not found",
+      });
+      expect(categoryRepository.replaceAll).not.toHaveBeenCalled();
+    });
+
+    it("rejects duplicate category ids with ACC-009 without replacing", async () => {
+      const { service, categoryRepository } = buildService();
+
+      await expect(
+        service.saveAll(
+          accountId.value,
+          {
+            categories: [
+              { id: "cat-1", name: "Dining", rateBps: 1000 },
+              { id: "cat-1", name: "Everyday", rateBps: 30 },
+            ],
+          },
+          ownerId.value
+        )
+      ).rejects.toMatchObject({ code: "ACC-009" });
+      expect(categoryRepository.replaceAll).not.toHaveBeenCalled();
+    });
+
+    it("rejects a non-credit account with ACC-004 without replacing", async () => {
+      const { service, categoryRepository } = buildService();
+
+      await expect(
+        service.saveAll(
+          debitAccountId.value,
+          { categories: [] },
+          ownerId.value
+        )
+      ).rejects.toMatchObject({ code: "ACC-004" });
+      expect(categoryRepository.replaceAll).not.toHaveBeenCalled();
     });
   });
 

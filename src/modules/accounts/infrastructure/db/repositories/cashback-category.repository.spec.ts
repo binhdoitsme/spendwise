@@ -74,6 +74,17 @@ describe("DrizzleCashbackCategoryRepository", () => {
           ),
         })),
       })),
+      delete: jest.fn((table: unknown) => ({
+        where: jest.fn((condition: SQL) => {
+          const { sql, params } = dialect.sqlToQuery(condition);
+          fakeDeletes.push({
+            table: getTableName(table as never),
+            sql,
+            params,
+          });
+          return Promise.resolve();
+        }),
+      })),
     };
 
     const dbInstance = {
@@ -190,6 +201,72 @@ describe("DrizzleCashbackCategoryRepository", () => {
       capPerMonth: null,
       isDefault: false,
     });
+  });
+
+  it("replaces a set in one transaction, deleting removed ids and saving the default last", async () => {
+    const { repository, dbInstance } = buildRepository();
+    const accountId = new AccountId("acc-1");
+    const defaultCategory = CashbackCategory.restore({
+      id: new CashbackCategoryId("cat-default"),
+      accountId,
+      name: "Dining",
+      rateBps: 1000,
+      isDefault: true,
+      createdAt: DateTime.fromISO("2026-01-01T00:00:00Z", { zone: "utc" }),
+      updatedAt: DateTime.fromISO("2026-01-02T00:00:00Z", { zone: "utc" }),
+    });
+    const plainCategory = CashbackCategory.restore({
+      id: new CashbackCategoryId("cat-plain"),
+      accountId,
+      name: "Everyday",
+      rateBps: 30,
+      isDefault: false,
+      createdAt: DateTime.fromISO("2026-01-01T00:00:00Z", { zone: "utc" }),
+      updatedAt: DateTime.fromISO("2026-01-02T00:00:00Z", { zone: "utc" }),
+    });
+
+    await repository.replaceAll(
+      accountId,
+      [defaultCategory, plainCategory],
+      [new CashbackCategoryId("cat-old")]
+    );
+
+    expect(dbInstance.transaction).toHaveBeenCalledTimes(1);
+    expect(fakeDeletes).toHaveLength(1);
+    expect(fakeDeletes[0].table).toBe("cashback_categories");
+    expect(fakeDeletes[0].sql).toContain(
+      '"cashback_categories"."account_id" = $1'
+    );
+    expect(fakeDeletes[0].sql).toContain('"cashback_categories"."id" in');
+    expect(fakeDeletes[0].params).toEqual(["acc-1", "cat-old"]);
+    expect(fakeInserts).toHaveLength(2);
+    expect(fakeInserts[0].values).toMatchObject({
+      id: "cat-plain",
+      isDefault: false,
+    });
+    expect(fakeInserts[1].values).toMatchObject({
+      id: "cat-default",
+      isDefault: true,
+    });
+    expect(fakeUpdates).toHaveLength(1);
+    expect(fakeUpdates[0].params).toEqual(["acc-1", true, "cat-default"]);
+  });
+
+  it("replaces without deleting when no categories were removed", async () => {
+    const { repository, dbInstance } = buildRepository();
+    const accountId = new AccountId("acc-1");
+    const category = CashbackCategory.create({
+      accountId,
+      name: "Fuel",
+      rateBps: 200,
+    });
+
+    await repository.replaceAll(accountId, [category], []);
+
+    expect(dbInstance.transaction).toHaveBeenCalledTimes(1);
+    expect(fakeDeletes).toEqual([]);
+    expect(fakeUpdates).toEqual([]);
+    expect(fakeInserts).toHaveLength(1);
   });
 
   it("finds categories by account ordered by created_at then id and maps them", async () => {

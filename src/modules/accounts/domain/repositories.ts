@@ -27,5 +27,10 @@ export abstract class CashbackCategoryRepository {
   abstract findByAccount(accountId: AccountId): Promise<CashbackCategory[]>;
   abstract findById(id: CashbackCategoryId): Promise<CashbackCategory | undefined>;
   abstract save(category: CashbackCategory): Promise<void>;
+  abstract replaceAll(
+    accountId: AccountId,
+    categories: CashbackCategory[],
+    removedIds: CashbackCategoryId[]
+  ): Promise<void>;
   abstract delete(id: CashbackCategoryId): Promise<void>;
 }

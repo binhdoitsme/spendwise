@@ -14,6 +14,7 @@ import {
   CashbackCategoryCreateInput,
   CashbackCategoryDto,
   CashbackCategoryEditInput,
+  CashbackCategorySaveInput,
 } from "../dto/dtos.types";
 import { mapCashbackCategoryToDto } from "../dto/mappers";
 
@@ -85,6 +86,79 @@ export class CashbackCategoryService {
     await this.getOwnCreditAccount(accountId, userId);
     const category = await this.getOwnCategory(accountId, categoryId);
     await this.categoryRepository.delete(category.id);
+  }
+
+  async saveAll(
+    accountId: string,
+    input: CashbackCategorySaveInput,
+    userId: string
+  ): Promise<CashbackCategoryDto[]> {
+    const account = await this.getOwnCreditAccount(accountId, userId);
+    const existing = await this.categoryRepository.findByAccount(account.id);
+    const existingById = new Map(
+      existing.map((category) => [category.id.value, category])
+    );
+    const seenIds = new Set<string>();
+    const desired: CashbackCategory[] = [];
+    let defaultCount = 0;
+
+    for (const item of input.categories) {
+      const isDefault = item.isDefault === true;
+      if (isDefault) {
+        defaultCount += 1;
+      }
+      const capPerMonth =
+        item.capPerMonth === null ? undefined : item.capPerMonth;
+
+      if (item.id !== undefined) {
+        if (seenIds.has(item.id)) {
+          throw accountErrors.duplicateCashbackCategoryId;
+        }
+        seenIds.add(item.id);
+        const category = existingById.get(item.id);
+        if (!category) {
+          throw { code: 404, message: "Cashback category not found" };
+        }
+        if (item.name.trim() !== category.name) {
+          category.rename(item.name);
+        }
+        if (item.rateBps !== category.rateBps) {
+          category.setRate(item.rateBps);
+        }
+        if (capPerMonth !== category.capPerMonth) {
+          category.setCap(capPerMonth);
+        }
+        if (isDefault !== category.isDefault) {
+          if (isDefault) {
+            category.markDefault();
+          } else {
+            category.clearDefault();
+          }
+        }
+        desired.push(category);
+      } else {
+        desired.push(
+          CashbackCategory.create({
+            accountId: account.id,
+            name: item.name,
+            rateBps: item.rateBps,
+            capPerMonth,
+            isDefault,
+          })
+        );
+      }
+    }
+
+    if (defaultCount > 1) {
+      throw accountErrors.multipleDefaultCashbackCategories;
+    }
+
+    const keptIds = new Set(desired.map((category) => category.id.value));
+    const removedIds = existing
+      .filter((category) => !keptIds.has(category.id.value))
+      .map((category) => category.id);
+    await this.categoryRepository.replaceAll(account.id, desired, removedIds);
+    return desired.map(mapCashbackCategoryToDto);
   }
 
   private async getOwnCreditAccount(

@@ -122,3 +122,15 @@ export interface CashbackCategoryEditInput {
   capPerMonth?: number | null;
   isDefault?: boolean;
 }
+
+export interface CashbackCategorySaveItemInput {
+  id?: string;
+  name: string;
+  rateBps: number;
+  capPerMonth?: number | null;
+  isDefault?: boolean;
+}
+
+export interface CashbackCategorySaveInput {
+  categories: CashbackCategorySaveItemInput[];
+}
