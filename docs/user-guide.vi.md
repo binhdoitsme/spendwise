@@ -611,10 +611,11 @@ số hoàn tiền và lịch sử giao dịch.
 
 ### 1. Mở mục hoàn tiền của thẻ tín dụng
 
-Mở **Tài khoản tiêu dùng** và bấm **Techcombank Visa (**** 5678)**. Dưới
-**Tổng quan chi tiêu** là thẻ **Hoàn tiền** tóm tắt tháng đang chọn và thẻ
-**Danh mục hoàn tiền** quản lý các danh mục của thẻ. Khi chưa có danh mục
-nào, tháng chỉ có khoản ăn tối sẵn có: **Chi tiêu trên thẻ** `1.200.000 ₫`,
+Mở **Tài khoản tiêu dùng** và bấm **Techcombank Visa (**** 5678)**. Trang có
+hai thẻ tab: **Tổng quan**, phần báo cáo của tháng, và **Cài đặt**, nơi quản
+lý danh mục hoàn tiền của thẻ. Ở **Tổng quan**, dưới **Tổng quan chi tiêu**,
+thẻ **Hoàn tiền** tóm tắt tháng đang chọn. Khi chưa có danh mục nào, tháng
+chỉ có khoản ăn tối sẵn có: **Chi tiêu trên thẻ** `1.200.000 ₫`,
 **Hoàn tiền nhận được** `−0 ₫`, **Chi phí thực tế** `1.200.000 ₫`, và khoản ăn
 tối mang nhãn **không hoàn tiền**.
 
@@ -622,8 +623,8 @@ tối mang nhãn **không hoàn tiền**.
 
 ### 2. Thêm danh mục hoàn tiền
 
-Bấm **Thêm danh mục**. Một dòng tên **Danh mục mới** xuất hiện ở mức 0%; mỗi
-trường được lưu khi rời khỏi ô:
+Mở thẻ tab **Cài đặt** và bấm **Thêm danh mục**. Một dòng tên **Danh mục
+mới** xuất hiện ở mức 0%; mỗi trường được lưu khi rời khỏi ô:
 
 - **Dining**: đặt **Tên** là `Dining`, **Tỷ lệ** là `10`, bỏ tick **Không
   giới hạn** và đặt **Hạn mức tháng** là `20000`.

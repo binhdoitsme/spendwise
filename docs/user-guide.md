@@ -663,11 +663,11 @@ cashback numbers and the transaction history.
 ### 1. Open the credit card's cashback section
 
 Open **Tài khoản tiêu dùng** ("Accounts") and click **Techcombank Visa
-(**** 5678)**. Under **Tổng quan chi tiêu** ("Spending Summary") the
-**Hoàn tiền** ("Cashback") card summarises the selected month and the
-**Danh mục hoàn tiền** ("Cashback categories") card manages the card's
-categories. With no categories yet, the month only has the existing team
-dinner: **Chi tiêu trên thẻ** ("Spent on card") `1.200.000 ₫`, **Hoàn tiền
+(**** 5678)**. The page has two tabs: **Tổng quan** ("Overview"), the month's
+report, and **Cài đặt** ("Settings"), the card's cashback categories. On
+**Tổng quan**, under **Tổng quan chi tiêu** ("Spending Summary"), the
+**Hoàn tiền** ("Cashback") card summarises the selected month. With no
+categories yet, the month only has the existing team dinner: **Chi tiêu trên thẻ** ("Spent on card") `1.200.000 ₫`, **Hoàn tiền
 nhận được** ("Cashback earned") `−0 ₫`, **Chi phí thực tế** ("Effective
 cost") `1.200.000 ₫`, and the dinner carries the **không hoàn tiền** ("no
 cashback") pill.
@@ -676,8 +676,9 @@ cashback") pill.
 
 ### 2. Add cashback categories
 
-Press **Thêm danh mục** ("Add category"). A row named **Danh mục mới** ("New
-category") appears at 0%; every field saves when it loses focus:
+Open the **Cài đặt** tab and press **Thêm danh mục** ("Add category"). A row
+named **Danh mục mới** ("New category") appears at 0%; every field saves when
+it loses focus:
 
 - **Dining**: set **Tên** ("Name") to `Dining`, **Tỷ lệ** ("Rate") to `10`,
   untick **Không giới hạn** ("No cap") and set **Hạn mức tháng** ("Monthly

@@ -60,24 +60,36 @@ function savedToast(page: Page): Locator {
 }
 
 /** Fills an inline category field, blurs it and waits for the refetch. */
-async function commitField(
-  page: Page,
-  input: Locator,
-  value: string,
-  settled: string | RegExp
-): Promise<void> {
-  await input.fill(value);
-  await input.press("Enter");
-  await expect(savedToast(page)).toBeVisible();
-  await expect(monthCard(page)).toContainText(settled);
-}
-
 async function clearSavedToasts(page: Page): Promise<void> {
   // Sonner queues toasts beyond its visible limit, so a burst of saved
   // toasts drains slowly (about four seconds each); give it room.
   await expect(page.getByText(SAVED_TOAST)).toHaveCount(0, {
     timeout: 90_000,
   });
+}
+
+/**
+ * Commits one inline field and waits until the refetch-driven row remount
+ * and all saved toasts are done, so the next edit never races a remount.
+ */
+async function commitField(
+  page: Page,
+  input: Locator,
+  value: string
+): Promise<void> {
+  await input.fill(value);
+  await input.press("Enter");
+  await expect(savedToast(page)).toBeVisible();
+  await expect(input).toHaveValue(value);
+  await clearSavedToasts(page);
+}
+
+async function openSettingsTab(page: Page): Promise<void> {
+  await page.getByRole("tab", { name: "Cài đặt" }).click();
+  await expect(page.getByRole("tab", { name: "Cài đặt" })).toHaveAttribute(
+    "data-state",
+    "active"
+  );
 }
 
 /** Transaction row titles (the h4 in each row). */
@@ -147,6 +159,10 @@ test("Chapter 9: Track card cashback", async ({ page }) => {
     await ensureSignedIn(page);
     await openCreditCard(page);
 
+    // The page splits the month's report from the card's settings.
+    await expect(page.getByRole("tab", { name: "Tổng quan" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Cài đặt" })).toBeVisible();
+
     const month = monthCard(page);
     await expect(month.getByText("Hoàn tiền", { exact: true })).toBeVisible();
     await expect(month.getByText("Chi tiêu trên thẻ")).toBeVisible();
@@ -157,74 +173,65 @@ test("Chapter 9: Track card cashback", async ({ page }) => {
     await expect(month).toContainText(/−0\s*₫/);
     await expect(month.getByText("không hoàn tiền")).toBeVisible();
 
+    await snap(page, CHAPTER, 1, "cashback-section", {
+      targets: [monthStats(page), page.getByRole("tablist")],
+    });
+  });
+
+  await test.step("Add cashback categories", async () => {
+    await openSettingsTab(page);
     const categories = categoriesCard(page);
     const addButton = categories.getByRole("button", {
       name: "Thêm danh mục",
     });
-    await expect(addButton).toBeVisible();
     await expect(
       categories.getByRole("radio", { name: "Không có mặc định" })
     ).toBeChecked();
     await expect(page.locator('input[aria-label="Tên"]')).toHaveCount(0);
 
-    await snap(page, CHAPTER, 1, "cashback-section", {
-      targets: [monthStats(page), addButton],
-    });
-  });
-
-  await test.step("Add cashback categories", async () => {
-    const categories = categoriesCard(page);
-    const addButton = categories.getByRole("button", {
-      name: "Thêm danh mục",
-    });
-
     // Dining: 10% with a 20,000 ₫ monthly cap.
     await addButton.click();
+    await expect(savedToast(page)).toBeVisible();
+    await clearSavedToasts(page);
     await expect(page.locator('input[aria-label="Tên"]')).toHaveCount(1);
     await commitField(
       page,
       categoryRow(page, 0).locator('input[aria-label="Tên"]'),
-      "Dining",
       "Dining"
     );
     await commitField(
       page,
       categoryRow(page, 0).locator('input[aria-label="Tỷ lệ"]'),
-      "10",
-      "10%"
+      "10"
     );
     await categoryRow(page, 0)
       .getByRole("checkbox", { name: "Không giới hạn" })
       .click();
     await expect(savedToast(page)).toBeVisible();
-    await expect(monthCard(page)).toContainText(/trên hạn mức 0\s*₫/);
+    await clearSavedToasts(page);
     await commitField(
       page,
       categoryRow(page, 0).locator('input[aria-label="Hạn mức tháng"]'),
-      "20000",
-      /trên hạn mức 20\.000\s*₫/
+      "20000"
     );
 
     // Everyday: 0.3% with no cap, made the card's default.
     await addButton.click();
+    await expect(savedToast(page)).toBeVisible();
+    await clearSavedToasts(page);
     await expect(page.locator('input[aria-label="Tên"]')).toHaveCount(2);
     await commitField(
       page,
       categoryRow(page, 1).locator('input[aria-label="Tên"]'),
-      "Everyday",
       "Everyday"
     );
     await commitField(
       page,
       categoryRow(page, 1).locator('input[aria-label="Tỷ lệ"]'),
-      "0.3",
-      "0.3%"
+      "0.3"
     );
     await categoryRow(page, 1).getByRole("radio", { name: "Mặc định" }).click();
     await expect(savedToast(page)).toBeVisible();
-    await expect(
-      monthCard(page).getByText("mặc định", { exact: true })
-    ).toBeVisible();
 
     // The table keeps the saved values and the default radio.
     const names = page.locator('input[aria-label="Tên"]');
